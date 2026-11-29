@@ -212,8 +212,7 @@ function vFact() {
       : cur.length
         ? `<div class="dh">Este mes</div>${by(cur, fxDate)}`
         : '') +
-    (rest.length ? `<div class="dh">Próximos</div>${by(rest, f => fxState(f).next)}` : '') +
-    (paus.length ? `<div class="dh">En pausa</div>${paus.map(fxPauseItem).join('')}` : '');
+    (rest.length ? `<div class="dh">Próximos</div>${by(rest, f => fxState(f).next)}` : '');
   const C = {
     det:
       det.length &&
@@ -243,13 +242,22 @@ function vFact() {
       'fact',
       'pag',
       `${I('receipt')} Pagos <span class="cnt">· ${cap(mes)}: <b class="neg">${eur(tot)}</b></span>`,
-      pays.length || paus.length ? pag : empty('Sin pagos todavía.'),
+      pays.length ? pag : empty('Sin pagos todavía.'),
       'wide'
-    )
+    ),
+    pau:
+      paus.length &&
+      panel(
+        'fact',
+        'pau',
+        `${I('circle-pause')} En pausa <span class="cnt">· ${paus.length}</span>`,
+        paus.map(fxPauseItem).join(''),
+        'wide'
+      )
   };
   VIS.fact = ord(
     'fact',
-    ['det', 'ing', 'pag'].filter(k => C[k])
+    ['det', 'ing', 'pag', 'pau'].filter(k => C[k])
   );
   return `<div class="hdr"><div><h2>Facturas</h2><div class="sub help">Pagos e ingresos que se repiten. Se marcan como pagados solos cuando llega el cargo del banco; la app ya no apunta gastos por su cuenta.</div></div><div class="hact"><button class="btn" data-a="fxn">${I('plus')} Añadir</button></div></div>
   <div class="grid">${VIS.fact.map(k => C[k]).join('')}</div>`;
