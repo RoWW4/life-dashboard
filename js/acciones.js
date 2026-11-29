@@ -639,17 +639,31 @@ const A = {
     if (r.error || M[r.data]) return toast(r.error ? 'No se pudo pedir al banco: ' + (r.error.message || r.error) : M[r.data]);
     bnowAt = Date.now();
     render();
-    toast('🏦 Pedido al banco. En 1-2 minutos se actualizan los movimientos y el saldo');
-    const t0 = BANK && BANK.last_sync;
-    [60, 90, 120, 160, 220, 300].forEach(s =>
-      setTimeout(async () => {
-        if (!bnowAt) return;
-        const c = await pull();
-        const done = BANK && BANK.last_sync !== t0;
-        if (done || s === 300) bnowAt = 0;
-        if (c || done || s === 300) render();
-      }, s * 1000)
-    );
+    toast('🏦 Pedido al banco: tarda unos segundos');
+    // Se mira cada 6 s si ya ha terminado (suele tardar unos 20 s); como mucho 3 minutos.
+    const t0 = BANK && BANK.last_sync,
+      e0 = BANK && BANK.last_error,
+      n0 = S.tx.filter(fromBank).length,
+      at = bnowAt;
+    const mira = async () => {
+      if (bnowAt !== at) return;
+      await pull();
+      const ok = BANK && BANK.last_sync !== t0,
+        mal = BANK && BANK.last_error && BANK.last_error !== e0,
+        fin = Date.now() - at > 180e3;
+      if (!ok && !mal && !fin) return setTimeout(mira, 6000);
+      bnowAt = 0;
+      render();
+      const n = S.tx.filter(fromBank).length - n0;
+      toast(
+        ok
+          ? `✅ Banco actualizado · ${n > 0 ? n + (n === 1 ? ' movimiento nuevo' : ' movimientos nuevos') : 'sin movimientos nuevos'}`
+          : mal
+            ? '⚠️ El banco no ha respondido; se volverá a intentar en la próxima sincronización'
+            : 'El banco está tardando más de lo normal; lo nuevo aparecerá al volver a abrir el panel'
+      );
+    };
+    setTimeout(mira, 12000);
   },
   fxi: k => {
     S.fxIgn.push(k);
