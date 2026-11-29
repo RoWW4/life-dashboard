@@ -432,10 +432,14 @@ function acctHTML() {
   const b = acctBal(),
     eye = `<button class="ib" data-a="money" aria-label="${showMoney ? 'Ocultar saldo' : 'Mostrar saldo'}" title="${showMoney ? 'Ocultar saldo' : 'Mostrar saldo'}">${I(showMoney ? 'eye' : 'eye-off')}</button>`;
   return (
-    `<div class="acct ${showMoney ? '' : 'priv'}">${finDeco()}<div class="k">${I('landmark')} Saldo de la cuenta <span class="bk">(Openbank)</span>${eye}<button class="ib" data-a="accedit" aria-label="Cambiar saldo" title="Cambiar saldo a mano">${I('pencil')}</button></div>` +
+    `<div class="acct ${showMoney ? '' : 'priv'}">${finDeco()}<div class="k">${I('landmark')} Saldo de la cuenta <span class="bk">(Openbank)</span>${eye}<button class="ib" data-a="accedit" aria-label="Cambiar saldo" title="Cambiar saldo a mano">${I('pencil')}</button>${
+      user && BANK && BANK.session_id
+        ? `<button class="ib${bnowOn() ? ' spin' : ''}" data-a="bnow" aria-label="Actualizar banco" title="Actualizar banco ahora (no gasta las sincronizaciones automáticas)">${I('refresh-cw')}</button>`
+        : ''
+    }</div>` +
     (b.v === null
       ? `<b>—</b>`
-      : `<b>${money(eur(b.v))}</b><span class="d">${b.bank ? 'Del banco · ' + ago(b.d) : 'Actualizado a ' + fd(b.d)}</span>`) +
+      : `<b>${money(eur(b.v))}</b><span class="d">${bnowOn() ? 'Pidiendo al banco… (1-2 min)' : b.bank ? 'Del banco · ' + ago(b.d) : 'Actualizado a ' + fd(b.d)}</span>`) +
     `</div>`
   );
 }

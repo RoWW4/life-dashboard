@@ -10,11 +10,11 @@ import { heldBalance } from '../scripts/eb.mjs';
 const { privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
 const PEM = privateKey.export({ type: 'pkcs8', format: 'pem' });
 
-async function run({ supa503 = 0, probar = '', pdngStatus = 200, balances = [], txs = null } = {}) {
+async function run({ supa503 = 0, probar = '', pdngStatus = 200, balances = [], txs = null, delante = '', psu = null } = {}) {
   const calls = []; let fails = supa503;
   const srv = createServer((q, r) => {
     let b = ''; q.on('data', c => b += c); q.on('end', () => {
-      calls.push({ m: q.method, u: decodeURIComponent(q.url), body: b ? JSON.parse(b) : null });
+      calls.push({ m: q.method, u: decodeURIComponent(q.url), body: b ? JSON.parse(b) : null, ip: q.headers['psu-ip-address'] || '', ua: q.headers['psu-user-agent'] || '' });
       const json = (code, v) => { r.writeHead(code, { 'content-type': 'application/json' }); r.end(v === undefined ? '' : JSON.stringify(v)); };
       const u = q.url;
       if (u.startsWith('/sessions/')) return json(200, { status: 'AUTHORIZED', accounts: ['cuenta-prueba'], access: { valid_until: '2027-01-01T00:00:00Z' } });
@@ -28,6 +28,7 @@ async function run({ supa503 = 0, probar = '', pdngStatus = 200, balances = [], 
         { status: 'PDNG', transaction_date: '2026-11-09', transaction_amount: { amount: '3.00', currency: 'EUR' }, credit_debit_indicator: 'DBIT', remittance_information: ['Pendiente'] }] });
       if (u.includes('/balances')) return json(200, { balances });
       if (q.method === 'GET' && u.startsWith('/rest/v1/bank_connections')) return json(200, [{ session_id: 'sesion', last_sync: '2026-11-01T00:00:00Z', fail_count: 0 }]);
+      if (q.method === 'GET' && u.startsWith('/rest/v1/bank_psu')) return json(200, psu ? [psu] : []);
       if (q.method === 'GET' && u.startsWith('/rest/v1/bank_tx')) { if (fails-- > 0) return json(503, { message: 'unavailable' }); return json(200, []); }
       json(q.method === 'POST' ? 201 : 204);
     });
@@ -36,7 +37,7 @@ async function run({ supa503 = 0, probar = '', pdngStatus = 200, balances = [], 
   const url = `http://localhost:${srv.address().port}`;
   const code = await new Promise(res => spawn(process.execPath, ['scripts/bank-sync.mjs'], { env: { ...process.env,
     EB_API: url, EB_APP_ID: 'app', EB_PRIVATE_KEY: PEM, SUPABASE_URL: url, SUPABASE_SERVICE_KEY: 'clave-de-prueba',
-    LDB_USER_ID: '00000000-0000-0000-0000-000000000000', GITHUB_STEP_SUMMARY: '', SIN_CORREO: '1', PROBAR_RETENCIONES: probar } }).on('exit', res));
+    LDB_USER_ID: '00000000-0000-0000-0000-000000000000', GITHUB_STEP_SUMMARY: '', SIN_CORREO: '1', PROBAR_RETENCIONES: probar, DELANTE: delante } }).on('exit', res));
   srv.close();
   return { code, calls };
 }
@@ -130,4 +131,22 @@ test('si el banco sí manda las retenciones, no se añade la del total', async (
   const { calls } = await run({ balances: [bal('CLBD', 500), bal('CLAV', 497)] });
   const ins = calls.find(c => c.m === 'POST' && c.u.startsWith('/rest/v1/bank_pending'));
   assert.ok(ins.body.every(r => r.description !== 'Retenido por el banco (sin detalle)'));
+});
+
+test('«Actualizar banco»: con la usuaria delante, cada consulta al banco lleva su IP y su navegador', async () => {
+  const psu = { ip: '203.0.113.7', ua: 'Navegador de prueba', asked_at: new Date().toISOString(), used_at: null };
+  const { code, calls } = await run({ delante: 'true', psu });
+  assert.equal(code, 0);
+  const banco = calls.filter(c => !c.u.startsWith('/rest/'));
+  assert.ok(banco.length && banco.every(c => c.ip === psu.ip && c.ua === psu.ua), 'todas las llamadas al banco llevan los datos');
+  assert.ok(calls.some(c => c.m === 'PATCH' && c.u.startsWith('/rest/v1/bank_psu') && c.body.used_at), 'se marcan como usados');
+});
+
+test('sincronización automática o petición vieja: sin datos de la usuaria', async () => {
+  const vieja = { ip: '203.0.113.7', ua: 'x', asked_at: new Date(Date.now() - 60 * 60e3).toISOString(), used_at: null };
+  for (const o of [{}, { delante: 'true', psu: vieja }, { delante: 'true', psu: { ...vieja, asked_at: new Date().toISOString(), used_at: new Date().toISOString() } }]) {
+    const { code, calls } = await run(o);
+    assert.equal(code, 0);
+    assert.ok(calls.filter(c => !c.u.startsWith('/rest/')).every(c => !c.ip), 'sin cabeceras de la usuaria');
+  }
 });

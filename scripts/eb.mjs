@@ -27,12 +27,18 @@ export const FAILMAX = 3;
 /* Errores del banco que suelen ser momentáneos: no merecen correo de GitHub a la primera. */
 export const transient = e => e.status === 0 || e.status === 429 || e.status >= 500 || /ASPSP_(ERROR|TIMEOUT|RATE_LIMIT)/.test(e.body || '');
 
+/* Datos de la usuaria cuando ella misma pide la sincronización desde el panel («Actualizar banco»): con ellos el banco
+   sabe que está delante y no cuenta la consulta entre las 4 automáticas del día. Nunca se escriben en logs ni resúmenes. */
+let PSU = {};
+export const setPsu = ({ ip, ua } = {}) => (PSU = ip ? { 'Psu-Ip-Address': ip, ...(ua ? { 'Psu-User-Agent': ua } : {}) } : {});
+export const psuOn = () => !!PSU['Psu-Ip-Address'];
+
 export async function eb(path, { method = 'GET', body } = {}, tries = 2) {
   let r, t;
   try {
     r = await fetch(API + path, {
       method,
-      headers: { Authorization: 'Bearer ' + jwt(), 'Content-Type': 'application/json' },
+      headers: { Authorization: 'Bearer ' + jwt(), 'Content-Type': 'application/json', ...PSU },
       body: body ? JSON.stringify(body) : undefined,
       signal: AbortSignal.timeout(30000) // una llamada colgada no bloquea la sincronización: a los 30 s cuenta como fallo de red
     });

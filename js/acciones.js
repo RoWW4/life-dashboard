@@ -621,6 +621,36 @@ const A = {
     ch();
     toast('Añadido a Facturas');
   },
+  // «Actualizar banco»: lo pide Supabase con la IP y el navegador de quien pulsa (así el banco no lo cuenta entre las 4
+  // sincronizaciones automáticas del día) y se recoge lo nuevo al rato, sin tener que hacer nada.
+  bnow: async () => {
+    if (bnowOn()) return toast('Ya se está actualizando: tarda 1-2 minutos');
+    let r;
+    try {
+      r = await sb.rpc('bank_sync_now');
+    } catch (e) {
+      r = { error: e };
+    }
+    const M = {
+      espera: 'Lo acabas de pedir: espera unos minutos',
+      'sin-ip': 'No se pudo leer tu conexión; prueba otra vez',
+      'sin-banco': 'El banco no está conectado'
+    };
+    if (r.error || M[r.data]) return toast(r.error ? 'No se pudo pedir al banco: ' + (r.error.message || r.error) : M[r.data]);
+    bnowAt = Date.now();
+    render();
+    toast('🏦 Pedido al banco. En 1-2 minutos se actualizan los movimientos y el saldo');
+    const t0 = BANK && BANK.last_sync;
+    [60, 90, 120, 160, 220, 300].forEach(s =>
+      setTimeout(async () => {
+        if (!bnowAt) return;
+        const c = await pull();
+        const done = BANK && BANK.last_sync !== t0;
+        if (done || s === 300) bnowAt = 0;
+        if (c || done || s === 300) render();
+      }, s * 1000)
+    );
+  },
   fxi: k => {
     S.fxIgn.push(k);
     ch();

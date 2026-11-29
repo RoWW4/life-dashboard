@@ -2,7 +2,7 @@
 // Solo la conexión de gastos (openbank); la cuenta de ahorro la sincroniza savings-sync.mjs en sus propias tablas.
 // El panel los recoge al abrirse, los clasifica y evita duplicados con fijos y facturas.
 import crypto from 'node:crypto';
-import { eb, sb, uid, getStatus, setStatus, summary, transient, FAILMAX, pickBalance, heldBalance } from './eb.mjs';
+import { eb, sb, uid, getStatus, setStatus, summary, transient, FAILMAX, pickBalance, heldBalance, setPsu, psuOn } from './eb.mjs';
 import { log, job, guard, redact } from './log.mjs';
 
 guard('bank-sync');
@@ -14,6 +14,18 @@ const day = n => new Date(Date.now() - n * 864e5).toISOString().slice(0, 10);
 
 const st = await getStatus(CONN).catch(async e => { await log('ERROR', 'bank-sync', 'No se pudo leer el estado del banco en Supabase', { func: 'getStatus', err: e }); await job('bank-sync', 'fail', e.message); summary('## ❌ ' + redact(e.message)); process.exit(process.env.SIN_CORREO === '1' ? 0 : 1); });
 if (!st || !st.session_id) { await job('bank-sync', 'ok'); summary('Banco aún no conectado: ejecuta antes «Conectar banco».'); process.exit(0); }
+
+// Pedida desde el panel («Actualizar banco»): se usan la IP y el navegador con los que se pulsó, si son de hace menos de 15 min.
+if (/^(1|true)$/.test(process.env.DELANTE || '')) {
+  try {
+    const [p] = await sb(`bank_psu?user_id=eq.${uid()}&select=ip,ua,asked_at,used_at`);
+    if (p && !p.used_at && Date.now() - new Date(p.asked_at).getTime() < 15 * 60e3) {
+      setPsu(p);
+      await sb(`bank_psu?user_id=eq.${uid()}`, { method: 'PATCH', body: { used_at: new Date().toISOString() }, prefer: 'return=minimal' });
+    }
+  } catch (e) { await log('WARNING', 'bank-sync', 'No se pudieron leer los datos de «Actualizar banco»', { func: 'psu', err: e }); }
+}
+const quien = () => (psuOn() ? ' (pedida desde el panel, con la usuaria delante)' : '');
 
 const diag = [];
 const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid' }).format(new Date()); // AAAA-MM-DD en España
@@ -148,9 +160,9 @@ try {
   if (pend.size) await sb('bank_pending?on_conflict=id', { method: 'POST', body: [...pend.values()], prefer: 'resolution=merge-duplicates,return=minimal' });
   await sb(`bank_pending?user_id=eq.${uid()}&conn=eq.${CONN}${pend.size ? `&id=not.in.(${[...pend.keys()].join(',')})` : ''}`, { method: 'DELETE', prefer: 'return=minimal' });
   await setStatus({ last_sync: new Date().toISOString(), last_error: null, fail_count: 0, valid_until: (sess.access && sess.access.valid_until) || st.valid_until, ...(bal || {}) }, CONN);
-  await log('INFO', 'bank-sync', 'Sincronización correcta', { func: 'main', detail: `${total} revisados, ${rows.size} nuevos, ${pend.size} pendientes${diag.length ? ', con consulta reducida' : ''}${prueba.length ? ' | Prueba de retenciones: ' + prueba.join(' | ') : ''}${held ? ` | Saldos del banco: ${held.types.join(', ') || 'ninguno'}${held.pair ? ` (${held.pair}): ${held.held < 0 ? 'hay dinero retenido' : 'sin retenciones'}` : ''}` : ''}` });
+  await log('INFO', 'bank-sync', 'Sincronización correcta' + quien(), { func: 'main', detail: `${total} revisados, ${rows.size} nuevos, ${pend.size} pendientes${diag.length ? ', con consulta reducida' : ''}${prueba.length ? ' | Prueba de retenciones: ' + prueba.join(' | ') : ''}${held ? ` | Saldos del banco: ${held.types.join(', ') || 'ninguno'}${held.pair ? ` (${held.pair}): ${held.held < 0 ? 'hay dinero retenido' : 'sin retenciones'}` : ''}` : ''}` });
   await job('bank-sync', 'ok');
-  summary(`## ✅ Sincronizado\n\n${total} movimientos revisados (${rows.size} nuevos) y ${pend.size} pendientes en ${accounts.length} cuenta(s). Los repetidos se ignoran.` +
+  summary(`## ✅ Sincronizado${quien()}\n\n${total} movimientos revisados (${rows.size} nuevos) y ${pend.size} pendientes en ${accounts.length} cuenta(s). Los repetidos se ignoran.` +
     (bal ? `\n\nSaldo de la cuenta guardado (tipo ${bal.balance_type}).` : '\n\nEl banco no dio el saldo de la cuenta: se mantiene el último.') +
     (diag.length ? `\n\n### ⚠️ La consulta normal falló y se usó una más corta\n${diag.map(d => '- ' + redact(d)).join('\n')}` : '') +
     (held ? `\n\nSaldos que da el banco: ${held.types.join(', ') || 'ninguno'}${held.pair ? ` · ${held.held < 0 ? 'hay dinero retenido (se apunta como pendiente)' : 'sin retenciones'}` : ''}.` : '') +
@@ -160,7 +172,7 @@ try {
   const soft = transient(e), fc = soft ? (st.fail_count || 0) + 1 : FAILMAX, quiet = soft && fc < FAILMAX;
   const msg = (String(e.message).slice(0, 300) + (e.rid ? ` · id ${e.rid}` : '') + (diag.length ? ' | ' + diag.join(' | ') : '')).slice(0, 1200);
   await setStatus({ last_error: msg, fail_count: fc }, CONN).catch(e2 => log('ERROR', 'bank-sync', 'No se pudo guardar el error en bank_connections', { func: 'setStatus', err: e2 }));
-  await log(quiet ? 'WARNING' : 'ERROR', 'bank-sync', quiet ? `El banco no respondió (fallo ${fc} de ${FAILMAX})` : 'Error al sincronizar', { func: 'main', err: e, detail: (e.rid ? 'id petición ' + e.rid : '') + (diag.length ? ' | ' + diag.join(' | ') : '') });
+  await log(quiet ? 'WARNING' : 'ERROR', 'bank-sync', (quiet ? `El banco no respondió (fallo ${fc} de ${FAILMAX})` : 'Error al sincronizar') + quien(), { func: 'main', err: e, detail: (e.rid ? 'id petición ' + e.rid : '') + (diag.length ? ' | ' + diag.join(' | ') : '') });
   await job('bank-sync', 'fail', msg);
   summary(`## ${quiet ? `⚠️ El banco no respondió (fallo ${fc} de ${FAILMAX} antes de avisar)` : '❌ Error al sincronizar'}\n\n\`\`\`\n${redact(e.message)}\n\`\`\`` +
     (e.rid ? `\nID de la petición: \`${e.rid}\`` : '') +

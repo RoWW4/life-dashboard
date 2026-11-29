@@ -95,6 +95,7 @@ Cómo se trabaja con Claude en este proyecto (historial, pendientes, cuándo se 
   - la categoría **Traspasos** (dinero entre cuentas propias);
   - los gastos marcados **extraordinarios**;
   - los marcados **encargo** (compras para otra persona que paga en mano).
+- **«Actualizar banco»** (botón de flechas en el saldo de la cuenta): llama a `bank_sync_now()` en Supabase, que guarda la IP y el navegador de quien pulsa en `bank_psu` (sin acceso desde la app) y lanza «Sincronizar banco» con `delante`. La sincronización los manda a Enable Banking como `Psu-Ip-Address`/`Psu-User-Agent`, así el banco no la cuenta entre las 4 automáticas (PSD2). La IP nunca pasa por GitHub. Como mucho una vez cada 3 minutos (29/11/2026).
 - **Plan B** si el banco falla: importar el archivo `.xls` o el PDF de movimientos de la cuenta desde **Ajustes → Banco** (el PDF se lee con pdf.js, que se descarga de cdnjs al usarlo). Pasa por el mismo sistema anti-duplicados.
 
 ## Actualizar la app en el móvil
