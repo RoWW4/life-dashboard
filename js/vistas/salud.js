@@ -314,6 +314,23 @@ function fitFila(e) {
   ].join('');
   return `<li style="--c:${t.c}"><span class="fitic">${I(t.ic)}</span><div class="fitn"><small>${fitDia(e.day)}</small><b>${t.n}</b><span>${dat.join(' · ')}</span></div><div class="fitr">${der}</div></li>`;
 }
+/* Lista de entrenos agrupada por día: si un día tiene varios, encima va el total de ese día (km y tiempo de todos sus entrenos). */
+function fitLista(L) {
+  let d0 = '';
+  return L.map(e => {
+    let h = '';
+    if (e.day !== d0) {
+      d0 = e.day;
+      const D = fitDe(d0);
+      if (D.length > 1) {
+        const km = D.reduce((a, x) => a + (x.dist_m || 0), 0),
+          min = D.reduce((a, x) => a + (x.dur_min || 0), 0);
+        h = `<li class="fitdh"><span>${fitDia(d0)} · ${D.length} entrenos</span><span>${km ? `<b>${hlKm(km)}</b>` : ''}${km && min ? ' · ' : ''}${min ? fitMin(min) : ''}</span></li>`;
+      }
+    }
+    return h + fitFila(e);
+  }).join('');
+}
 const fitMes = new Intl.DateTimeFormat('es-ES', { month: 'short' });
 let fitW = 0, // semana que se ve: 0 = esta, -1 = la anterior…
   fitN = 5; // cuántos de los últimos entrenos se ven (crece con «Ver más»)
@@ -346,7 +363,7 @@ function fitHTML() {
   return `<div class="hlw fitw"><div class="hlwh fith"><b>Entrenos</b><div class="fitnav"><button class="btn ghost sm ico" data-a="fitw" data-i="-1" ${viejo ? 'disabled' : ''} aria-label="Semana anterior">${I('chevron-left', 'sm')}</button><span>${rango}</span><button class="btn ghost sm ico" data-a="fitw" data-i="1" ${fitW >= 0 ? 'disabled' : ''} aria-label="Semana siguiente">${I('chevron-right', 'sm')}</button></div><button class="btn ghost sm" data-a="fitm">${I('calendar-days', 'sm')} Mes</button></div>
     <div class="fitwk" role="group" aria-label="Entrenos de la semana">${semana}</div>
     ${fitW ? `<div class="mu fitsub">${L.length ? L.length + (L.length === 1 ? ' entreno esa semana' : ' entrenos esa semana') : 'Sin entrenos esa semana'}</div>` : `<div class="mu fitsub">Últimos entrenos</div>`}
-    <ul class="fitl">${L.map(fitFila).join('')}</ul>${!fitW && HLE.length > fitN ? `<button class="btn ghost sm fitmas" data-a="fitmas">${I('chevron-down', 'sm')} Ver más</button>` : ''}</div>`;
+    <ul class="fitl">${fitLista(L)}</ul>${!fitW && HLE.length > fitN ? `<button class="btn ghost sm fitmas" data-a="fitmas">${I('chevron-down', 'sm')} Ver más</button>` : ''}</div>`;
 }
 /* ---------- Mes de entrenos (ventana) ----------
    Calendario del mes (de lunes a domingo) con los días de entreno marcados; al tocar un día se ven sus entrenos. */
@@ -378,7 +395,7 @@ function fitMHTML() {
   return `<div class="hlxh fitmh"><button class="btn ghost sm ico" data-a="fitmm" data-i="-1" ${m <= tope ? 'disabled' : ''} aria-label="Mes anterior">${I('chevron-left', 'sm')}</button><h3>${cap(new Intl.DateTimeFormat('es-ES', { month: 'long', year: 'numeric' }).format(new Date(ini + 'T12:00')))}</h3><button class="btn ghost sm ico" data-a="fitmm" data-i="1" ${m >= min ? 'disabled' : ''} aria-label="Mes siguiente">${I('chevron-right', 'sm')}</button></div>
     <div class="mu fitsub">${mes.length ? `${mes.length} ${mes.length === 1 ? 'entreno' : 'entrenos'}: ${cuenta.map(([n, c, k]) => `<span class="fitcnt" style="--c:${c}"><i></i>${k} ${n.toLowerCase()}</span>`).join(' ')}` : 'Sin entrenos este mes'}</div>
     <div class="fitcal">${['L', 'M', 'X', 'J', 'V', 'S', 'D'].map(l => `<b>${l}</b>`).join('')}${celdas}</div>
-    ${sel.length ? `<ul class="fitl">${sel.map(fitFila).join('')}</ul>` : mes.length ? `<div class="hlxi mu">${I('info', 'sm')} Toca un día marcado para ver sus entrenos</div>` : ''}
+    ${sel.length ? `<ul class="fitl">${fitLista(sel)}</ul>` : mes.length ? `<div class="hlxi mu">${I('info', 'sm')} Toca un día marcado para ver sus entrenos</div>` : ''}
     <div class="acts"><span class="sp"></span><button class="btn ghost" data-close>Cerrar</button></div>`;
 }
 /* ---------- Histórico (ventana) ----------

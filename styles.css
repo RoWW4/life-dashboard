@@ -1508,3 +1508,4 @@ input.sw:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
 .nv .badge{display:block}
 /* En el menú del móvil, burbuja roja maciza con el número en blanco para que se lea bien encima del icono. */
 @media(max-width:760px){.nv .badge,.nv.on .badge{padding:4px 4px;font-size:10.5px;min-width:17px;background:#e5484d;color:#fff;box-shadow:0 0 0 1.5px var(--nav)}}
+.fitl li.fitdh{background:none;padding:6px 4px 0;justify-content:space-between;gap:8px;font-size:13px;color:var(--mu)}.fitl li.fitdh b{color:var(--tx);font-weight:700}
