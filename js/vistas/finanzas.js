@@ -694,7 +694,7 @@ function planBody() {
         : `<div class="plr ok">${I('circle-check', 'sm')} Vas bien de ritmo</div>`;
   const top = `<div class="plbar" role="img" aria-label="Reparto: fijos ${eur(fx.tot)}, gasto ${eur(tope)}, ahorro ${eur(sav)}"><i class="fx" style="width:${w(fx.tot)}%"></i><i class="gv" style="width:${w(tope)}%"></i><i class="sv" style="width:${w(sav)}%"></i></div>
   <div class="plk">
-    <div class="fx"><span><i></i>Fijos</span><b>${eur(fx.tot)}</b><small>${fx.tot - fx.paid > 0.005 ? `Faltan ${eurR(fx.tot - fx.paid)}` : 'Todo pagado'}</small></div>
+    <div class="fx"><span><i></i>Fijos</span><b>${eur(fx.tot)}</b><small>${fx.pz > 0.005 ? `${eurR(fx.pz)} de plazos · ` : ''}${fx.tot - fx.paid > 0.005 ? `Faltan ${eurR(fx.tot - fx.paid)}` : 'Todo pagado'}</small></div>
     <div class="gv"><span><i></i>Para gastar</span><b>${eur(tope)}</b><small><a href="#" data-a="ptope">Cambiar ${I('pencil', 'sm')}</a></small></div>
     <div class="sv"><span><i></i>Ahorro</span><b class="${sav < 0 ? 'er' : ''}">${eur(sav)}</b><small>${inc ? `${Math.round((sav / inc) * 100)} % de lo que entra` : 'Sin ingresos'}</small></div>
   </div>

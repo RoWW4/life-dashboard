@@ -128,6 +128,8 @@ const fxVarItem = f => {
     '≈ ' + eur(f.amt)
   );
 };
+/* Plazo: pago con fecha de fin (compra a plazos), frente a los fijos de siempre. */
+const fxIsPz = f => !!fxPz(f);
 /* Pagos de Facturas de este mes: total previsto (lo real si ya llegó), lo pagado y la lista (incluye lo atrasado del mes anterior). */
 function fxMonth() {
   const now = new Date(),
@@ -135,7 +137,8 @@ function fxMonth() {
     a = m + '-01',
     b = m + '-' + p2(new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate());
   let tot = 0,
-    paid = 0;
+    paid = 0,
+    pz = 0;
   const cur = S.fixed
     .filter(f => f.t === 'g' && fxLive(f))
     .filter(f => {
@@ -153,10 +156,11 @@ function fxMonth() {
         const x = S.tx.find(x => x.fid === f.id && Math.abs(dd(x.date, d)) <= 10);
         tot += x ? x.amt : f.amt;
         if (x) paid += x.amt;
+        if (fxIsPz(f)) pz += x ? x.amt : f.amt;
       });
       return oc.length || (d && d < a);
     });
-  return { tot, paid, cur };
+  return { tot, paid, cur, pz };
 }
 /* Lo que aún falta por cobrarse de Facturas este mes: se descuenta del «Disponible». */
 const fxLeft = () => {
@@ -178,7 +182,12 @@ function vFact() {
     ings = act.filter(f => f.t === 'i'),
     det = fxDetect().filter(o => !o.f);
   // Este mes: lo que se cobra en el mes (pagado o no) y lo atrasado del mes anterior que no llegó.
-  const { tot, paid, cur } = fxMonth();
+  const { tot, paid, cur, pz } = fxMonth();
+  const curF = cur.filter(f => !fxIsPz(f)),
+    curP = cur.filter(fxIsPz),
+    ult = curP.map(f => f.until).sort().pop() || '',
+    ultM = ult && MS[+ult.slice(5, 7)] + (ult.slice(0, 4) === TD().slice(0, 4) ? '' : ' ' + ult.slice(0, 4));
+  const fxDate = f => fxOcc(f, a, b)[0] || fxState(f).due;
   const rest = pays.filter(f => !cur.includes(f));
   const paus = S.fixed.filter(f => f.pause);
   const mes = new Intl.DateTimeFormat('es-ES', { month: 'long' }).format(now),
@@ -192,8 +201,17 @@ function vFact() {
       0
     );
   const pag =
+    (curP.length
+      ? `<div class="fxsp"><div class="fx"><span><i></i>Fijos mensuales</span><b>${eur(tot - pz)}</b><small>Lo de siempre</small></div><div class="pz"><span><i></i>Plazos</span><b>${eur(pz)}</b><small>Acaban en ${ultM}</small></div></div>`
+      : '') +
     `<div class="mu">Pagado ${eur(paid)} · Falta ${eur(tot - paid)}</div>${tot ? `<div class="bar fxbar" role="img" aria-label="Pagado el ${Math.round((paid / tot) * 100)} % de los pagos del mes"><div style="width:${Math.min(100, (paid / tot) * 100)}%;background:var(--ok)"></div></div>` : ''}` +
-    (cur.length ? `<div class="dh">Este mes</div>${by(cur, f => fxOcc(f, a, b)[0] || fxState(f).due)}` : '') +
+    (curP.length
+      ? (curF.length ? `<div class="dh">Fijos mensuales</div>${by(curF, fxDate)}` : '') +
+        `<div class="dh">Plazos · se acaban</div>${by(curP, fxDate)}` +
+        `<div class="fxfin">${I('trending-down', 'sm')}<span>Cuando acaben los plazos (el último en ${ultM}), pagarás ${eur(pz)} menos al mes</span></div>`
+      : cur.length
+        ? `<div class="dh">Este mes</div>${by(cur, fxDate)}`
+        : '') +
     (rest.length ? `<div class="dh">Próximos</div>${by(rest, f => fxState(f).next)}` : '') +
     (paus.length ? `<div class="dh">En pausa</div>${paus.map(fxPauseItem).join('')}` : '');
   const C = {
