@@ -1497,3 +1497,13 @@ input.sw:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
 .bdnx{white-space:nowrap}
 .ic.bdt{position:relative}
 .ic.bdt b{position:absolute;right:-5px;bottom:-4px;min-width:15px;height:15px;padding:0 3px;box-sizing:border-box;border-radius:8px;background:color-mix(in srgb,var(--bday) 55%,#5b0a66);color:#fff;font-size:9.5px;font-weight:700;line-height:15px;text-align:center;font-variant-numeric:tabular-nums;box-shadow:0 0 0 2px var(--card)}
+/* Botones principales, micrófono y burbujas: estilo cristal (fondo translúcido con borde del color), esquinas redondeadas sin llegar a píldora. */
+.btn:not(.ghost):not(.done):not(.danger){background:color-mix(in srgb,var(--ac) 16%,transparent);color:var(--ac2);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ac) 45%,transparent);border-radius:10px}
+.btn:not(.ghost):not(.done):not(.danger):hover{filter:none;background:color-mix(in srgb,var(--ac) 24%,transparent)}
+.fab:not(.alt){background:color-mix(in srgb,var(--ac) 22%,var(--card));color:var(--ac2);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ac) 55%,transparent),0 10px 24px -12px var(--ac);border-radius:14px}
+.dtabs .badge,.nv .badge,.nv.on .badge{background:color-mix(in srgb,var(--er) 20%,var(--card));color:color-mix(in srgb,var(--er) 65%,var(--tx));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--er) 50%,transparent);border-radius:5px}
+.nv.on .e{border-radius:10px}
+.badge{line-height:1}
+.nv .badge{box-sizing:border-box;padding:1px 6px 0}
+@media(max-width:760px){.nv .badge{padding:2px 4px 0}}
+.dtabs .badge{box-sizing:border-box;padding:1px 4px 0}
