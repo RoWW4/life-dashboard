@@ -191,6 +191,18 @@ function fxDetect() {
     });
   return Object.entries(g)
     .flatMap(([k, L]) => {
+      // Pago a plazos («Paypal · Pago 3 plazos»): se sabe desde el primer cargo, sin esperar a que se repita.
+      const pz = +((concept(L[0]).match(/(\d+)\s*plazos/i) || [])[1] || 0);
+      if (pz > 1) {
+        const x = L.reduce((p, x) => (x.date > p.date ? x : p)),
+          P = L.filter(y => Math.abs(y.amt - x.amt) <= x.amt * 0.1);
+        if (
+          S.fxIgn.some(w => w === k || fxKey(w) === k) ||
+          S.fixed.some(f => f.k && fxKey(f.k) === k && !f.pause && P.some(y => fxOcc(f, addD(y.date, -10), addD(y.date, 10)).length))
+        )
+          return [];
+        return [{ k, L: P, f: null, x, n: new Set(P.map(y => mon(y.date))).size, pz }];
+      }
       const ms = new Set(L.map(x => mon(x.date))),
         a = L.map(x => x.amt).sort((p, q) => p - q),
         med = a[a.length >> 1];
@@ -232,5 +244,33 @@ function fxLearn() {
         n++;
       }
     });
+  // Compras a plazos nuevas: se añaden solas a Facturas con su inicio y su fin (id fijo para que dos dispositivos no la dupliquen).
+  fxDetect()
+    .filter(o => o.pz)
+    .forEach(o => {
+      const id = 'fx-pz-' + o.L.reduce((p, y) => (y.date < p.date ? y : p)).id;
+      if (S.fixed.some(f => f.id === id)) return;
+      const f = fxPzNew(o, id);
+      o.L.forEach(y => (y.fid = f.id));
+      S.fixed.push(f);
+      n++;
+    });
   return n;
+}
+/* Pago de Facturas para una compra a plazos detectada: empieza en el mes del primer cargo y acaba el último día del mes del último plazo. */
+function fxPzNew(o, id) {
+  const x = o.x,
+    from = o.L.reduce((m, y) => (mon(y.date) < m ? mon(y.date) : m), mon(x.date)),
+    last = mAdd(from, o.pz - 1);
+  return {
+    id,
+    name: concept(x),
+    t: 'g',
+    amt: x.amt,
+    cat: x.cat,
+    day: +x.date.slice(8),
+    k: o.k,
+    from,
+    until: last + '-' + p2(new Date(+last.slice(0, 4), +last.slice(5, 7), 0).getDate())
+  };
 }

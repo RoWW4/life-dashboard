@@ -408,6 +408,7 @@ async function pullBank() {
     rows.map(d => ({ id: d.id, date: d.booking_date, amt: +d.amount, desc: d.description || '' })),
     'bank'
   );
+  if (r.add) fxLearn(); // una compra a plazos nueva pasa a Facturas en cuanto llega su primer cargo
   S.bankLast = rows[rows.length - 1].created_at;
   S.bankLastId = rows[rows.length - 1].id;
   save();

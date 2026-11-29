@@ -606,7 +606,7 @@ const A = {
     const o = fxDetect().find(y => y.k === k);
     if (!o) return;
     const x = o.x;
-    const f = {
+    const f = o.pz ? fxPzNew(o, 'fx-pz-' + o.L.reduce((p, y) => (y.date < p.date ? y : p)).id) : {
       id: 'fx-' + id(),
       name: concept(x),
       t: 'g',

@@ -223,7 +223,7 @@ function vFact() {
         det
           .map(
             o =>
-              `<div class="row brow">${tile(CI[o.x.cat] || 'receipt', col(o.x.cat))}<span class="g"><span class="tt">${esc(concept(o.x))}</span><br><span class="mu">${o.n} meses seguidos · Último ${fdc(o.x.date)} · ${esc(o.x.cat)}</span></span><span class="amt">${eur(o.x.amt)}</span><button class="btn sm" data-a="fxa" data-i="${esc(o.k)}">Añadir</button><button class="btn sm ghost" data-a="fxi" data-i="${esc(o.k)}">Ignorar</button></div>`
+              `<div class="row brow">${tile(CI[o.x.cat] || 'receipt', col(o.x.cat))}<span class="g"><span class="tt">${esc(concept(o.x))}</span><br><span class="mu">${o.pz ? `Pago a plazos · ${o.n} de ${o.pz}` : `${o.n} meses seguidos`} · Último ${fdc(o.x.date)} · ${esc(o.x.cat)}</span></span><span class="amt">${eur(o.x.amt)}</span><button class="btn sm" data-a="fxa" data-i="${esc(o.k)}">Añadir</button><button class="btn sm ghost" data-a="fxi" data-i="${esc(o.k)}">Ignorar</button></div>`
           )
           .join(''),
         'wide'
