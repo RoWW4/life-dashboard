@@ -451,7 +451,7 @@ function hlxHTML() {
   const meta = m === 'steps' ? M.pasos : m === 'sleep_min' ? M.sueno : null;
   const seg = (a, cur, L) =>
     `<div class="seg">${L.map(([k, n]) => `<button class="${String(cur) === String(k) ? 'on' : ''}" data-a="${a}" data-i="${k}">${n}</button>`).join('')}</div>`;
-  const head = `<div class="hlxh"><span class="hico" style="--c:${c}">${I(ic)}</span><h3>Histórico de ${nom.toLowerCase()}</h3></div>
+  const head = `<div class="hlxh"><span class="hico" style="--c:${c}">${I(ic)}</span><h3>Histórico de ${m === 'rhr' ? 'pulso en reposo' : nom.toLowerCase()}</h3></div>
     <div class="hlxt">${seg(
       'hlxm',
       m,
@@ -471,6 +471,8 @@ function hlxHTML() {
     avg = vals.reduce((a, v) => a + v, 0) / vals.length;
   const best = R.reduce((b, r) => ((m === 'rhr' ? r[m] < b[m] : r[m] > b[m]) ? r : b), R[0]);
   const ok = meta ? R.filter(r => r[m] >= meta).length : null;
+  // Pulso: el más alto en reposo (no el de los entrenos), con su día.
+  const worst = R.reduce((b, r) => (r[m] > b[m] ? r : b), R[0]);
   // Barras: por día (30 días y 3 meses) o media por mes (1 año).
   let B;
   if (d <= 90) {
@@ -518,8 +520,8 @@ function hlxHTML() {
   const tile = (k, v, sub) => `<div class="hlxk"><span>${k}</span><b>${v}</b>${sub ? `<small>${sub}</small>` : ''}</div>`;
   return (
     head +
-    `<div class="hlxs${meta || m === 'rhr' ? '' : ' dos'}" style="--c:${c}">${tile(d > 90 ? 'Media diaria' : 'Media', hlxF(m, avg), R.length + (R.length === 1 ? ' día con datos' : ' días con datos'))}${tile(m === 'rhr' ? 'Más bajo' : 'Mejor día', hlxF(m, best[m]), fd(best.day))}${meta ? tile('Objetivo cumplido', ok + ' de ' + R.length, Math.round((ok / R.length) * 100) + ' % de los días') : m === 'rhr' ? tile('Más alto', hlxF(m, Math.max(...vals)), '') : ''}</div>
-    <div class="hlxi mu">${I('info', 'sm')} Toca una barra para ver su dato</div>
+    `<div class="hlxs${meta || m === 'rhr' ? '' : ' dos'}" style="--c:${c}">${tile(d > 90 ? 'Media diaria' : 'Media', hlxF(m, avg), R.length + (R.length === 1 ? ' día con datos' : ' días con datos'))}${tile(m === 'rhr' ? 'Más bajo' : 'Mejor día', hlxF(m, best[m]), fd(best.day))}${meta ? tile('Objetivo cumplido', ok + ' de ' + R.length, Math.round((ok / R.length) * 100) + ' % de los días') : m === 'rhr' ? tile('Más alto', hlxF(m, worst[m]), fd(worst.day)) : ''}</div>
+    <div class="hlxi mu">${I('info', 'sm')} ${m === 'rhr' ? 'Pulso en reposo de cada día (no el de caminar o entrenar). Toca una barra para ver su dato' : 'Toca una barra para ver su dato'}</div>
     <div class="hlxc${d > 90 ? ' yr' : d > 30 ? ' dense' : ''}${hlx.s != null ? ' picked' : ''}" style="--c:${c};--g:${h(meta || avg).toFixed(1)}%" role="group" aria-label="${nom}: ${d === 365 ? 'media de cada mes del último año' : 'cada día de los últimos ' + d + ' días'}">${B.map((b, j) => `<div class="${hlx.s === j ? 'on' : ''}" data-a="hlxs" data-i="${j}" title="${b.t}: ${hlxF(m, b.v)}" role="button" tabindex="0" aria-label="${b.t}: ${hlxF(m, b.v)}"><div class="tr"><i style="height:${h(b.v).toFixed(1)}%"></i></div><em>${b.l}</em></div>`).join('')}<span class="hlgoal${meta ? '' : ' hlavg'}" aria-hidden="true"></span>${hlxBur(B, hlx.s, h, m, meta)}</div>` +
     (meta
       ? `<div class="mu hlxl"><i></i>Objetivo: ${hlxF(m, meta)}</div>`
