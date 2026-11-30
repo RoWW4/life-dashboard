@@ -6,6 +6,11 @@ name: Sincronizar ahorro
 # También se puede lanzar a mano (Run workflow).
 on:
   workflow_dispatch:
+    inputs:
+      delante:
+        description: 'Pedida desde el panel con «Actualizar» (la lanza Supabase; no marcar a mano)'
+        type: boolean
+        default: false
 
 concurrency:
   group: savings-sync
@@ -32,3 +37,4 @@ jobs:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
           LDB_USER_ID: ${{ secrets.LDB_USER_ID }}
+          DELANTE: ${{ inputs.delante }}

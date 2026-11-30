@@ -3,7 +3,7 @@
 // de Finanzas no se mezclan con el ahorro. La app junta estos datos con los apuntes a mano al mostrar Inversiones.
 // Termina siempre «bien»: el fallo queda en bank_connections y job_health, y es el vigilante quien avisa.
 import crypto from 'node:crypto';
-import { eb, sb, uid, getStatus, setStatus, summary, transient, FAILMAX, pickBalance, savKind } from './eb.mjs';
+import { eb, sb, uid, getStatus, setStatus, summary, transient, FAILMAX, pickBalance, savKind, setPsu } from './eb.mjs';
 import { log, job, guard, redact } from './log.mjs';
 
 guard('savings-sync');
@@ -20,6 +20,18 @@ const st = await getStatus(CONN).catch(async e => {
   process.exit(0);
 });
 if (!st || !st.session_id) { await job('savings-sync', 'ok'); summary(`Cuenta de ahorro (${CONN}) aún no conectada: ejecuta antes «Conectar banco».`); process.exit(0); }
+
+// Pedida desde el panel («Actualizar»): se usan la IP y el navegador con los que se pulsó, si son de hace menos de 15 min,
+// para que el banco sepa que la usuaria está delante y no la cuente entre las consultas automáticas del día.
+if (/^(1|true)$/.test(process.env.DELANTE || '')) {
+  try {
+    const [p] = await sb(`sav_psu?user_id=eq.${uid()}&select=ip,ua,asked_at,used_at`);
+    if (p && !p.used_at && Date.now() - new Date(p.asked_at).getTime() < 15 * 60e3) {
+      setPsu(p);
+      await sb(`sav_psu?user_id=eq.${uid()}`, { method: 'PATCH', body: { used_at: new Date().toISOString() }, prefer: 'return=minimal' });
+    }
+  } catch (e) { await log('WARNING', 'savings-sync', 'No se pudieron leer los datos de «Actualizar»', { func: 'psu', err: e }); }
+}
 
 const accUrl = acc => `/accounts/${encodeURIComponent(acc)}`;
 async function fetchTx(acc, params) {

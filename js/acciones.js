@@ -606,16 +606,18 @@ const A = {
     const o = fxDetect().find(y => y.k === k);
     if (!o) return;
     const x = o.x;
-    const f = o.pz ? fxPzNew(o, 'fx-pz-' + o.L.reduce((p, y) => (y.date < p.date ? y : p)).id) : {
-      id: 'fx-' + id(),
-      name: concept(x),
-      t: 'g',
-      amt: x.amt,
-      cat: x.cat,
-      day: +x.date.slice(8),
-      k,
-      from: o.L.reduce((m, y) => (mon(y.date) < m ? mon(y.date) : m), mon(x.date))
-    };
+    const f = o.pz
+      ? fxPzNew(o, 'fx-pz-' + o.L.reduce((p, y) => (y.date < p.date ? y : p)).id)
+      : {
+          id: 'fx-' + id(),
+          name: concept(x),
+          t: 'g',
+          amt: x.amt,
+          cat: x.cat,
+          day: +x.date.slice(8),
+          k,
+          from: o.L.reduce((m, y) => (mon(y.date) < m ? mon(y.date) : m), mon(x.date))
+        };
     o.L.forEach(y => (y.fid = f.id));
     S.fixed.push(f);
     ch();
@@ -658,6 +660,46 @@ const A = {
       toast(
         ok
           ? `✅ Banco actualizado · ${n > 0 ? n + (n === 1 ? ' movimiento nuevo' : ' movimientos nuevos') : 'sin movimientos nuevos'}`
+          : mal
+            ? '⚠️ El banco no ha respondido; se volverá a intentar en la próxima sincronización'
+            : 'El banco está tardando más de lo normal; lo nuevo aparecerá al volver a abrir el panel'
+      );
+    };
+    setTimeout(mira, 12000);
+  },
+  // «Actualizar ahorro»: igual que «Actualizar banco», para la cuenta de ahorro (Inversiones).
+  savnow: async () => {
+    if (savNowOn()) return toast('Ya se está actualizando: tarda 1-2 minutos');
+    let r;
+    try {
+      r = await sb.rpc('savings_sync_now');
+    } catch (e) {
+      r = { error: e };
+    }
+    const M = {
+      espera: 'Lo acabas de pedir: espera unos minutos',
+      'sin-ip': 'No se pudo leer tu conexión; prueba otra vez',
+      'sin-banco': 'La cuenta de ahorro no está conectada'
+    };
+    if (r.error || M[r.data]) return toast(r.error ? 'No se pudo pedir al banco: ' + (r.error.message || r.error) : M[r.data]);
+    savNowAt = Date.now();
+    render();
+    toast('🏦 Pedido al banco: tarda unos segundos');
+    const t0 = SAVC && SAVC.last_sync,
+      e0 = SAVC && SAVC.last_error,
+      at = savNowAt;
+    const mira = async () => {
+      if (savNowAt !== at) return;
+      await pull();
+      const ok = SAVC && SAVC.last_sync !== t0,
+        mal = SAVC && SAVC.last_error && SAVC.last_error !== e0,
+        fin = Date.now() - at > 180e3;
+      if (!ok && !mal && !fin) return setTimeout(mira, 6000);
+      savNowAt = 0;
+      render();
+      toast(
+        ok
+          ? '✅ Ahorro actualizado'
           : mal
             ? '⚠️ El banco no ha respondido; se volverá a intentar en la próxima sincronización'
             : 'El banco está tardando más de lo normal; lo nuevo aparecerá al volver a abrir el panel'

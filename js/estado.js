@@ -212,6 +212,8 @@ function seed() {
     S.tx.filter(x => fromBank(x) && x.date >= addD(TD(), -90)).forEach(fxMatch);
   });
   // Cargos del banco cuya palabra clave venía detrás de « · » y no se enlazaron con su pago de Facturas.
+  // «¿Cuánto ganarías?» pasó a ser un panel aparte de Inversiones: empieza oculto (se enciende en «Mostrar u ocultar paneles»).
+  once('ganar-oculto-v1', () => (S.hidP.inv = [...new Set([...(S.hidP.inv || []), 'ganar'])]));
   once('fx-desc-v1', () => S.tx.filter(x => fromBank(x) && !x.fid && x.date >= addD(TD(), -60)).forEach(fxMatch));
   // «events» (agenda antigua) y «bills» (facturas antiguas) ya pasaron a Tareas y Facturas: se quitan de los datos.
   for (const k of ['events', 'bills'])

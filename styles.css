@@ -514,6 +514,8 @@ input[type=checkbox].ck:focus-visible{outline:2px solid var(--ac);outline-offset
 /* Saldo de ahorro: mismo bloque protagonista que el saldo de Finanzas */
 .savk>div.bal{position:relative;isolation:isolate;overflow:hidden;color:var(--hero-tx);box-shadow:var(--sh2);padding:14px 16px}
 .savk>div.bal>span,.savk .bal em{color:var(--hero-mu)}
+.savk .bal .k{font-size:12.5px;font-weight:500;color:var(--hero-mu);display:flex;align-items:center;gap:6px}.savk .bal .k .i{width:15px;height:15px;color:var(--hero-mu)}
+.savk .bal .k .ib:first-of-type{margin-left:auto}.savk .bal .ib{color:var(--hero-mu)}.savk .bal .ib:hover{background:var(--hero-tile);color:#fff}
 .savk .bal b{font-size:30px;color:var(--hero-tx);font-weight:700;letter-spacing:-.03em}
 .savk .up b{font-size:26px;color:var(--ok);font-weight:700}
 .savk em.fin{font-size:13px;color:var(--tx);font-weight:600}
@@ -753,7 +755,7 @@ input[type=checkbox].ck:focus-visible{outline:2px solid var(--ac);outline-offset
 .fdeco>:nth-child(n+5){display:none}
 /* Inversiones (recuadro pequeño) y móvil: menos dibujos y solo donde no hay texto */
 .savk .fdeco>:nth-child(n+3){display:none}.savk .fdeco>:nth-child(1){width:60px;height:60px;right:10px;bottom:8px}.savk .fdeco>:nth-child(2){font-size:30px;right:84px;top:auto;bottom:12px}
-@media(max-width:760px){.fintop .fdeco>:nth-child(4){display:none}.fintop .fdeco>:nth-child(1){width:66px;height:66px;right:12px;bottom:10px}.fintop .fdeco>:nth-child(2){font-size:32px;right:96px;top:auto;bottom:14px}.fintop .fdeco>:nth-child(3){display:none}.savk .fdeco>:nth-child(2){display:none}.savk .fdeco>:nth-child(1){width:52px;height:52px;top:14px;right:14px;bottom:auto}}
+@media(max-width:760px){.fintop .fdeco>:nth-child(4){display:none}.fintop .fdeco>:nth-child(1){width:66px;height:66px;right:12px;bottom:10px}.fintop .fdeco>:nth-child(2){font-size:32px;right:96px;top:auto;bottom:14px}.fintop .fdeco>:nth-child(3){display:none}.savk .fdeco>:nth-child(2){display:none}.savk .fdeco>:nth-child(1){width:52px;height:52px;top:auto;right:14px;bottom:12px}}
 /* Azul dinero: degradado azul con brillo y los dibujos de finDeco en azul claro */
 :is(.fintop .acct,.savk>div.bal){background:linear-gradient(160deg,#123566 0%,#0c2347 55%,#08162e 100%);border-color:rgba(130,180,255,.2);box-shadow:0 16px 36px -18px rgba(47,155,255,.55),var(--sh2)}
 :is(.fintop .acct,.savk>div.bal)::before{background:radial-gradient(34% 40% at 75% 25%,rgba(70,160,255,.42),transparent 70%),radial-gradient(30% 34% at 25% 80%,rgba(40,120,230,.25),transparent 70%)}

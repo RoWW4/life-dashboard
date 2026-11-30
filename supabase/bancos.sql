@@ -136,3 +136,49 @@ begin
 end $$;
 revoke all on function public.bank_sync_now() from public, anon;
 grant execute on function public.bank_sync_now() to authenticated;
+
+-- «Actualizar ahorro» desde el panel (30/11/2026): igual que «Actualizar banco», pero para la cuenta de ahorro
+-- (conexión de tipo «ahorro») y la sincronización «Sincronizar ahorro». Tabla propia para que las dos no se pisen.
+create table if not exists public.sav_psu (
+  user_id   uuid primary key references auth.users on delete cascade,
+  ip        text not null,
+  ua        text,
+  asked_at  timestamptz not null default now(),
+  used_at   timestamptz
+);
+alter table public.sav_psu enable row level security; -- sin políticas: solo service_role
+revoke all on public.sav_psu from anon, authenticated;
+grant all on public.sav_psu to service_role;
+
+create or replace function public.savings_sync_now() returns text
+language plpgsql security definer set search_path = public as $$
+declare
+  h json := coalesce(nullif(current_setting('request.headers', true), ''), '{}')::json;
+  ip text;
+  prev timestamptz;
+begin
+  if auth.uid() is null then raise exception 'Sin sesión'; end if;
+  if not exists (select 1 from bank_connections where user_id = auth.uid() and purpose = 'ahorro' and session_id is not null) then
+    return 'sin-banco';
+  end if;
+  ip := nullif(trim(coalesce(h->>'cf-connecting-ip', h->>'x-real-ip', split_part(h->>'x-forwarded-for', ',', 1))), '');
+  if ip is null then return 'sin-ip'; end if;
+  select asked_at into prev from sav_psu where user_id = auth.uid();
+  if prev is not null and prev > now() - interval '3 minutes' then return 'espera'; end if;
+  insert into sav_psu (user_id, ip, ua, asked_at, used_at)
+    values (auth.uid(), ip, left(h->>'user-agent', 300), now(), null)
+    on conflict (user_id) do update set ip = excluded.ip, ua = excluded.ua, asked_at = now(), used_at = null;
+  perform net.http_post(
+    url := 'https://api.github.com/repos/RoWW4/life-dashboard/actions/workflows/savings-sync.yml/dispatches',
+    body := '{"ref":"main","inputs":{"delante":"true"}}'::jsonb,
+    headers := jsonb_build_object(
+      'Authorization', 'Bearer ' || (select decrypted_secret from vault.decrypted_secrets where name = 'github_dispatch_token'),
+      'Accept', 'application/vnd.github+json',
+      'X-GitHub-Api-Version', '2022-11-28',
+      'User-Agent', 'panel-rocio-supabase',
+      'Content-Type', 'application/json'),
+    timeout_milliseconds := 10000);
+  return 'ok';
+end $$;
+revoke all on function public.savings_sync_now() from public, anon;
+grant execute on function public.savings_sync_now() to authenticated;

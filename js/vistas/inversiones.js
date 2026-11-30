@@ -215,7 +215,7 @@ function savCard() {
     tax = s.tax ?? SAV_TAX;
   const body = st
     ? `<div class="savk">
-      <div class="bal">${finDeco()}<span>Saldo hoy${st.est ? ' (estimado)' : ''}</span><b>${money(eur(st.now))}</b><em>${st.last.auto ? 'Saldo del banco del' : 'Último saldo real apuntado:'} ${fd(st.last.d)}</em></div>
+      <div class="bal">${finDeco()}<div class="k">${I('piggy-bank')} Saldo hoy${st.est ? ' (estimado)' : ''}<button class="ib" data-a="money" aria-label="${showMoney ? 'Ocultar importes' : 'Mostrar importes'}" title="${showMoney ? 'Ocultar importes' : 'Mostrar importes'}">${I(showMoney ? 'eye' : 'eye-off')}</button><button class="ib" data-a="savcfg" aria-label="Editar cuenta" title="Editar cuenta">${I('pencil')}</button>${SAVC && user ? `<button class="ib${savNowOn() ? ' spin' : ''}" data-a="savnow" aria-label="Actualizar ahorro" title="Actualizar ahora con el banco (no gasta la sincronización automática)">${I('refresh-cw')}</button>` : ''}</div><b>${money(eur(st.now))}</b><em>${savNowOn() ? 'Pidiendo al banco… (1-2 min)' : `${st.last.auto ? 'Saldo del banco del' : 'Último saldo real apuntado:'} ${fd(st.last.d)}`}</em></div>
       <div class="up"><span>Ganado este mes</span><b>${money('+' + eur(st.acc))}</b><em>Neto hasta ayer · Se abona el ${fd(st.next)}</em><em>${money(eur(st.accG))} brutos (lo que enseña el banco)</em><em>Total cobrado desde ${fd(st.L[0].d)}: ${money('+' + eur(st.gain))}</em></div>
       <div class="hi"><span>Rentabilidad anual</span><b>${pct(st.net * 100)}</b><em>${pct(savRate(s, TD()) * 100)} bruto − ${tax} % impuestos</em>${s.rate2 != null && s.from2 > TD() ? `<em>Desde el ${fd(s.from2)}: ${pct(s.rate2)} bruto</em>` : ''}</div>
       <div class="up"><span>En 12 meses</span><b>${money('+' + eur(st.y1 - st.now))}</b><em class="fin">Saldo final ≈ ${money(eur(st.y1))}</em></div>
@@ -230,10 +230,6 @@ function savCard() {
       ),
       3
     )}
-    <h4 class="savh">¿Cuánto ganaría si lo mantengo?</h4>
-    <div class="pzap"><span>Si además meto</span><span class="pzin"><button class="ib" data-a="savap" data-i="-50" aria-label="50 € menos">${I('minus')}</button><input id="savap" inputmode="decimal" value="${savAp || ''}" placeholder="0" aria-label="Euros que meto al mes"><button class="ib" data-a="savap" data-i="50" aria-label="50 € más">${I('plus')}</button></span><span>€ al mes</span></div>
-    <div id="savpz">${savPz(st)}</div>
-    <div class="mu pznota">Con ${pct(savRate(s, TD()) * 100)} bruto${s.rate2 != null && s.from2 > TD() ? ` hasta el ${fd(s.from2)} y ${pct(s.rate2)} desde ahí` : ''}, menos ${tax} % de impuestos. Los intereses se cobran cada mes y vuelven a generar intereses. Lo que pongas al mes es solo para el cálculo: no se guarda.</div>
     ${st.real !== null ? `<div class="mu" style="margin:8px 0">Rentabilidad real con lo apuntado hasta hoy: ≈ ${pct(st.real)} anual. La previsión se recalcula cada vez que apuntas el saldo real.</div>` : ''}
     <h4 class="savh">Apuntes</h4>
     ${fold(
@@ -254,18 +250,37 @@ function savCard() {
   return panel(
     'inv',
     'ahorro',
-    `${I('piggy-bank')} ${esc(s.name)} <span class="cnt">· Ahorro</span> <button class="ib" data-a="money" aria-label="${showMoney ? 'Ocultar importes' : 'Mostrar importes'}" title="${showMoney ? 'Ocultar importes' : 'Mostrar importes'}">${I(showMoney ? 'eye' : 'eye-off')}</button><button class="ib" data-a="savcfg" aria-label="Editar cuenta">${I('pencil')}</button>`,
+    // Los botones (ver importes, editar y actualizar) van dentro del cuadro del saldo, como en Movimientos.
+    `${I('piggy-bank')} ${esc(s.name)} <span class="cnt">· Ahorro</span>${st ? '' : ` <button class="ib" data-a="savcfg" aria-label="Editar cuenta">${I('pencil')}</button>`}`,
     conn +
       `<div class="${showMoney ? '' : 'priv'}">${body}</div>` +
       (auto
-        ? '<div class="mu" style="margin-top:10px">El saldo y los movimientos llegan solos del banco una vez al día.</div>'
+        ? `<div class="mu" style="margin-top:10px">El saldo y los movimientos llegan solos del banco una vez al día. Para traerlos ahora, el botón de actualizar del saldo.</div>`
         : `<div class="f" style="margin:10px 0 0"><input id="sv1" type="date" value="${TD()}" aria-label="Fecha"><input id="sv2" inputmode="decimal" placeholder="Saldo real (€)"><input id="sv3" inputmode="decimal" placeholder="Metido (+) o sacado (−)" title="Opcional: dinero que metiste o sacaste ese día"><button class="btn" data-a="savadd">Apuntar saldo real</button></div>`),
     'wide'
   );
 }
+/* «¿Cuánto ganarías?»: panel aparte (se puede ocultar; empieza oculto) con lo que daría el ahorro en 1, 2, 5… años. */
+function ganarCard() {
+  const s = S.sav,
+    st = s && savStats();
+  if (!st) return '';
+  const tax = s.tax ?? SAV_TAX;
+  return panel(
+    'inv',
+    'ganar',
+    `${I('trending-up')} ¿Cuánto ganarías?`,
+    `<div class="${showMoney ? '' : 'priv'}">
+    <div class="pzap"><span>Si además meto</span><span class="pzin"><button class="ib" data-a="savap" data-i="-50" aria-label="50 € menos">${I('minus')}</button><input id="savap" inputmode="decimal" value="${savAp || ''}" placeholder="0" aria-label="Euros que meto al mes"><button class="ib" data-a="savap" data-i="50" aria-label="50 € más">${I('plus')}</button></span><span>€ al mes</span></div>
+    <div id="savpz">${savPz(st)}</div>
+    <div class="mu pznota">Con ${pct(savRate(s, TD()) * 100)} bruto${s.rate2 != null && s.from2 > TD() ? ` hasta el ${fd(s.from2)} y ${pct(s.rate2)} desde ahí` : ''}, menos ${tax} % de impuestos. Los intereses se cobran cada mes y vuelven a generar intereses. Lo que pongas al mes es solo para el cálculo: no se guarda.</div>
+    </div>`,
+    'wide'
+  );
+}
 function vInv() {
-  const C = { ahorro: savCard(), plan: planCard() }; // «Plan de ahorro» (del mes en curso) está en finanzas.js
-  VIS.inv = ord('inv', ['ahorro', 'plan']);
+  const C = { ahorro: savCard(), ganar: ganarCard(), plan: planCard() }; // «Plan de ahorro» (del mes en curso) está en finanzas.js
+  VIS.inv = ord('inv', ['ahorro', 'ganar', 'plan']);
   return `<div class="hdr"><div><h2>Inversiones</h2><div class="sub help">Tus ahorros y lo que rinden · Los importes se muestran con el ojo</div></div></div>
   <div class="grid">${VIS.inv.map(k => C[k]).join('')}</div>`;
 }

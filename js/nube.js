@@ -4,6 +4,9 @@
 /* «Actualizar banco»: cuándo se pidió (0 = nada en marcha). Se da por terminado al llegar la sincronización o a los 5 min. */
 let bnowAt = 0;
 const bnowOn = () => !!bnowAt && Date.now() - bnowAt < 5 * 60e3;
+/* «Actualizar ahorro»: lo mismo para la cuenta de ahorro. */
+let savNowAt = 0;
+const savNowOn = () => !!savNowAt && Date.now() - savNowAt < 5 * 60e3;
 let sb = null,
   user = null,
   cloudOK = false,
