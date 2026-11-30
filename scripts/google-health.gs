@@ -2,7 +2,7 @@
  * Salud del panel (Google Apps Script, en la cuenta de Google de la dueña del panel).
  *
  * Cada hora (y cuando el panel pulsa «Sincronizar ahora») lee de Google Health los últimos días:
- *   pasos, kcal y distancia (dailyRollUp), sueño (sesiones, sin siestas: minutos, fases y horas), pulso en reposo y entrenos,
+ *   pasos, kcal y distancia (dailyRollUp), sueño (sesiones, sin siestas: minutos, fases y horas), pulso en reposo, pulso de todo el día (media, máximo y mínimo) y entrenos,
  * y los deja en Supabase: tabla health_daily (un día por fila), health_exercise (un entreno por fila) y health_status (hora, error, batería del reloj
  * y la dirección de esta app web, que el panel usa para el botón «Sincronizar ahora»).
  *
@@ -182,6 +182,23 @@ function pulso(desde, hasta) {
   });
   return out;
 }
+/* Pulso de todo el día (también al caminar o entrenar): media, máximo y mínimo de cada día (dailyRollUp de heart-rate). */
+function pulsoDia(desde, hasta) {
+  const out = { hr_avg: {}, hr_max: {}, hr_min: {} }; let tok = '';
+  do {
+    const cuerpo = { range: { start: civil(desde), end: civil(hasta) }, windowSizeDays: 1 };
+    if (tok) cuerpo.pageToken = tok;
+    const j = gh('heart-rate/dataPoints:dailyRollUp', { method: 'post', payload: JSON.stringify(cuerpo) });
+    (j.rollupDataPoints || []).forEach(p => {
+      const d = deCivil(p.civilStartTime); if (!d) return;
+      [['hr_avg', 'beatsPerMinuteAvg'], ['hr_max', 'beatsPerMinuteMax'], ['hr_min', 'beatsPerMinuteMin']].forEach(([c, k]) => {
+        const v = valor(p, k); if (v != null && v > 0) out[c][d] = Math.round(v);
+      });
+    });
+    tok = j.nextPageToken || '';
+  } while (tok);
+  return out;
+}
 
 /* Entrenos que empezaron en [desde, hasta) (Google solo deja filtrar los entrenos por la hora de inicio): tipo, nombre,
    inicio y fin, minutos activos (sin pausas), kcal, metros, pulso medio y pasos (del resumen metricsSummary). */
@@ -263,6 +280,7 @@ function leerYGuardar(token, desde, hasta) {
     distancia: () => ({ dist_m: distancia(desde, hasta) }),
     sueño: () => sueno(desde, hasta),
     pulso: () => ({ rhr: pulso(desde, hasta) }),
+    'pulso del día': () => pulsoDia(desde, hasta),
   };
   for (const t in tipos) { try { Object.assign(datos, tipos[t]()); } catch (e) { avisos.push(t + ': ' + e.message); } }
   try { const E = entrenos(desde, hasta); if (E.length) guardar(token, 'health_exercise', E.map(x => Object.assign(x, { updated_at: ahora })), 'user_id,id'); }
