@@ -274,8 +274,8 @@ const txNewest = () => {
 };
 /* Lista de movimientos con filtros (texto, categoría, periodo y tipo) */
 function txListHTML() {
-  // Cada movimiento va al mes al que cuenta (la nómina que llega desde el día 25, al mes siguiente, como en Ingresos).
-  // Al buscar por texto se mira en todos los meses.
+  // Cada movimiento sale en el mes en que llega; la nómina que llega desde el día 25 sale también en el mes siguiente,
+  // que es al que cuenta (como en Ingresos): en el total de ingresos solo suma en ese. Al buscar por texto se mira en todos los meses.
   const m = finMonth(),
     q = nt(txf.q).trim(),
     qa = /^\s*\d+([.,]\d{1,2})?\s*€?\s*$/.test(txf.q) ? pnum(txf.q) : null,
@@ -285,8 +285,7 @@ function txListHTML() {
   const L = S.tx
     .filter(
       x =>
-        incMon(x) >= from &&
-        incMon(x) <= to &&
+        ((incMon(x) >= from && incMon(x) <= to) || (mon(x.date) >= from && mon(x.date) <= to)) &&
         (!txf.cat || txp(x).some(p => p.cat === txf.cat)) &&
         (!txf.t || x.t === txf.t) &&
         (!q ||
@@ -318,7 +317,10 @@ function txListHTML() {
   const g = L.flatMap(txp)
       .filter(p => !txf.cat || p.cat === txf.cat)
       .reduce((a, x) => a + gAmt(x), 0),
-    i = L.filter(x => x.t === 'i' && x.cat !== NOCNT && !isDev(x) && !x.pdev).reduce((a, x) => a + x.amt, 0);
+    i = L.filter(x => x.t === 'i' && x.cat !== NOCNT && !isDev(x) && !x.pdev && incMon(x) >= from && incMon(x) <= to).reduce(
+      (a, x) => a + x.amt,
+      0
+    );
   const on = txf.q || txf.cat || txf.t || txf.per !== 'mes';
   let lastD = '';
   const rows = L.map(x => {
