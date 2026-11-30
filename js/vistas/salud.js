@@ -171,7 +171,7 @@ function hlKpi(c, ic, k, v, sub, pct, m) {
    la hora de inicio, la de en medio y la de fin. r.stages = {s: inicio, f: [[minuto desde el inicio, minutos, a|r|l|d]]}. */
 const HLL = { a: 0, r: 1, l: 2, d: 3 }; // letra de la fase → posición en HLF
 let hlTr = null; // tramo tocado en la línea de tiempo (minuto de inicio): debajo se ve su hora exacta
-function hlLinea(st) {
+function hlLinea(st, r) {
   const f = st && Array.isArray(st.f) ? st.f.filter(x => Array.isArray(x) && HLL[x[2]] != null) : [];
   if (!f.length || !st.s) return '';
   const t0 = new Date(st.s).getTime(),
@@ -186,12 +186,12 @@ function hlLinea(st) {
     };
   return (
     `<div class="hlln" role="img" aria-label="Fases de la noche según la hora">` +
-    HLF.map(([, n, c], i) => {
+    HLF.map(([k, n, c], i) => {
       const T = f.filter(x => HLL[x[2]] === i),
         sel = T.find(([o]) => o === hlTr);
-      return `<div class="hllr" style="--c:${c}"><span>${n}</span><div>${T.map(([o, d]) => `<i class="${hlTr === o ? 'on' : ''}" style="left:${pc(o)};width:${pc(d)}" data-a="hlt" data-i="${o}" role="button" tabindex="0" aria-label="${n}: de ${hm(o)} a ${hm(o + d)}"></i>`).join('')}${sel ? burbuja(sel[0], sel[1], n) : ''}</div></div>`;
+      return `<div class="hllr" style="--c:${c}"><span>${n}</span><div>${T.map(([o, d]) => `<i class="${hlTr === o ? 'on' : ''}" style="left:${pc(o)};width:${pc(d)}" data-a="hlt" data-i="${o}" role="button" tabindex="0" aria-label="${n}: de ${hm(o)} a ${hm(o + d)}"></i>`).join('')}${sel ? burbuja(sel[0], sel[1], n) : ''}</div><b class="hllt">${r && r[k] != null ? hlD(r[k]) : ''}</b></div>`;
     }).join('') +
-    `<div class="hllx"><span></span><div><small>${hm(0)}</small><small>${hm(tot / 2)}</small><small>${hm(tot)}</small></div></div></div>`
+    `<div class="hllx"><span></span><div><small>${hm(0)}</small><small>${hm(tot / 2)}</small><small>${hm(tot)}</small></div><span></span></div></div>`
   );
 }
 /* Última noche: hora de dormirse → despertar, línea de tiempo de las fases (o, si no la hay, barra con el reparto) y una ficha por fase. */
@@ -204,13 +204,17 @@ function hlNoche(r) {
       ? `<span class="hlhr">${I('moon', 'sm')}${hlHM(r.bed_at)}<i>→</i>${I('sunrise', 'sm')}${hlHM(r.wake_at)}</span>`
       : '';
   if (!tot && !hrs) return '';
+  // Con línea de tiempo, cada fila lleva al final el total de esa fase (una sola gráfica); sin ella, la barra y la lista.
+  const lin = tot ? hlLinea(r.stages, r) : '';
   return (
     `<div class="hln" style="--c:${HLC.sueno}"><div class="hlnh"><span class="hico">${I('bed')}</span><b>Última noche</b>${hrs}</div>` +
     (tot
-      ? (hlLinea(r.stages) ||
+      ? (lin ||
           `<div class="hlst" role="img" aria-label="Fases del sueño">${F.map(([k, n, c]) => (r[k] ? `<i style="flex:${r[k]};--c:${c}" title="${n}: ${hlH(r[k])}"></i>` : '')).join('')}</div>`) +
-        `
-      <div class="hlleg">${F.map(([k, n, c]) => `<div style="--c:${c};--w:${Math.round((r[k] / tot) * 100)}%" title="${Math.round((r[k] / tot) * 100)} % de la noche"><span><i></i>${n}</span><b>${hlD(r[k])}</b><small>${Math.round((r[k] / tot) * 100)} %</small></div>`).join('')}</div>`
+        (lin
+          ? ''
+          : `
+      <div class="hlleg">${F.map(([k, n, c]) => `<div style="--c:${c};--w:${Math.round((r[k] / tot) * 100)}%" title="${Math.round((r[k] / tot) * 100)} % de la noche"><span><i></i>${n}</span><b>${hlD(r[k])}</b><small>${Math.round((r[k] / tot) * 100)} %</small></div>`).join('')}</div>`)
       : '') +
     `</div>`
   );
