@@ -308,8 +308,8 @@ input[type=checkbox].ck:focus-visible{outline:2px solid var(--ac);outline-offset
 .hlxk{display:flex;flex-direction:column;gap:2px;min-width:0;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--c) 10%,transparent);border:1px solid color-mix(in srgb,var(--c) 20%,var(--bd))}
 .hlxk span{font-size:12px;color:var(--mu)}.hlxk b{font-size:18px;font-weight:650;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.hlxk small{font-size:11px;color:var(--mu)}
 .hlxc.picked{padding-top:54px;--tt:54px}
-.hlxb{position:absolute;top:0;z-index:3;display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 10px;border-radius:10px;background:var(--el);border:1px solid color-mix(in srgb,var(--c) 55%,transparent);box-shadow:var(--sh2);white-space:nowrap;pointer-events:none;animation:pop .15s ease;font-variant-numeric:tabular-nums}
-.hlxb b{font-size:14px}.hlxb small{font-size:12px;color:var(--mu)}.hlxb .ok{color:#34d399}
+.hlxtip{position:absolute;top:0;z-index:3;display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 10px;border-radius:10px;background:var(--el);border:1px solid color-mix(in srgb,var(--c) 55%,transparent);box-shadow:var(--sh2);white-space:nowrap;pointer-events:none;animation:pop .15s ease;font-variant-numeric:tabular-nums}
+.hlxtip b{font-size:14px}.hlxtip small{font-size:12px;color:var(--mu)}.hlxtip .ok{color:#34d399}
 .hlxc{position:relative;display:flex;gap:2px;align-items:flex-end;margin-top:10px}
 .hlxc>div{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:4px}
 .hlxc .tr{position:relative;height:140px;width:100%;display:flex;align-items:flex-end;padding:0}

@@ -440,7 +440,7 @@ function hlxBur(B, j, h, m, meta) {
           ? `right:${((B.length - j - 1) / B.length) * 100}%`
           : `left:${c.toFixed(2)}%;transform:translateX(-50%)`,
     ok = meta && b.v != null && m !== 'rhr' ? (b.v >= meta ? ' <span class="ok">✓</span>' : '') : '';
-  return `<span class="hlxb" style="${pos}"><b>${b.v == null ? 'Sin datos' : hlxF(m, b.v)}${ok}</b><small>${b.s || b.t}</small></span>`;
+  return `<span class="hlxtip" style="${pos}"><b>${b.v == null ? 'Sin datos' : hlxF(m, b.v)}${ok}</b><small>${b.s || b.t}</small></span>`;
 }
 function hlxHTML() {
   const { m, d } = hlx,
