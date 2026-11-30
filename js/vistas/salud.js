@@ -472,13 +472,17 @@ function hlxHTML() {
   if (HLX === null) return head + `<div class="mu" style="padding:24px 0">Cargando…</div>` + close;
   const R = HLX.filter(r => r.day >= desde && r.day <= td && r[m] != null);
   if (!R.length) return head + empty('Aún no hay datos de esos días.') + close;
-  const vals = R.map(r => r[m]),
+  // Hoy aún no ha terminado: sus pasos, kcal y pulso salen en su barra, pero no cuentan en la media ni en los totales
+  // (el sueño de hoy es el de anoche, que ya está completo).
+  const Rp = m === 'sleep_min' ? R : R.filter(r => r.day !== td),
+    Rs = Rp.length ? Rp : R;
+  const vals = Rs.map(r => r[m]),
     avg = vals.reduce((a, v) => a + v, 0) / vals.length;
-  const best = R.reduce((b, r) => ((m === 'rhr' ? r[m] < b[m] : r[m] > b[m]) ? r : b), R[0]);
-  const ok = meta ? R.filter(r => r[m] >= meta).length : null;
+  const best = Rs.reduce((b, r) => ((m === 'rhr' ? r[m] < b[m] : r[m] > b[m]) ? r : b), Rs[0]);
+  const ok = meta ? Rs.filter(r => r[m] >= meta).length : null;
   // Pulso: el más alto y el más bajo de todo el periodo (máximo y mínimo de cada día), con su día.
-  const hi = R.reduce((b, r) => ((r.hr_max ?? -1) > (b.hr_max ?? -1) ? r : b), R[0]),
-    lw = R.reduce((b, r) => ((r.hr_min ?? 999) < (b.hr_min ?? 999) ? r : b), R[0]);
+  const hi = Rs.reduce((b, r) => ((r.hr_max ?? -1) > (b.hr_max ?? -1) ? r : b), Rs[0]),
+    lw = Rs.reduce((b, r) => ((r.hr_min ?? 999) < (b.hr_min ?? 999) ? r : b), Rs[0]);
   // Barras: por día (30 días y 3 meses) o media por mes (1 año).
   let B;
   if (d <= 90) {
@@ -504,7 +508,7 @@ function hlxHTML() {
     });
   } else {
     const G = {};
-    R.forEach(r => (G[r.day.slice(0, 7)] = G[r.day.slice(0, 7)] || []).push(r[m]));
+    Rs.forEach(r => (G[r.day.slice(0, 7)] = G[r.day.slice(0, 7)] || []).push(r[m]));
     const meses = [...Array(12)].map((_, i) => {
       const x = new Date(td + 'T12:00');
       x.setDate(1);
@@ -528,7 +532,7 @@ function hlxHTML() {
   const tile = (k, v, sub) => `<div class="hlxk"><span>${k}</span><b>${v}</b>${sub ? `<small>${sub}</small>` : ''}</div>`;
   return (
     head +
-    `<div class="hlxs${meta || m === 'rhr' ? '' : ' dos'}" style="--c:${c}">${tile(d > 90 ? 'Media diaria' : 'Media', hlxF(m, avg), R.length + (R.length === 1 ? ' día con datos' : ' días con datos'))}${m === 'rhr' ? tile('Más bajo', hlxF(m, lw.hr_min), fd(lw.day)) : tile('Mejor día', hlxF(m, best[m]), fd(best.day))}${meta ? tile('Objetivo cumplido', ok + ' de ' + R.length, Math.round((ok / R.length) * 100) + ' % de los días') : m === 'rhr' ? tile('Más alto', hlxF(m, hi.hr_max), fd(hi.day)) : ''}</div>
+    `<div class="hlxs${meta || m === 'rhr' ? '' : ' dos'}" style="--c:${c}">${tile(d > 90 ? 'Media diaria' : 'Media', hlxF(m, avg), Rs.length + (Rs.length === 1 ? ' día con datos' : ' días con datos'))}${m === 'rhr' ? tile('Más bajo', hlxF(m, lw.hr_min), fd(lw.day)) : tile('Mejor día', hlxF(m, best[m]), fd(best.day))}${meta ? tile('Objetivo cumplido', ok + ' de ' + Rs.length, Math.round((ok / Rs.length) * 100) + ' % de los días') : m === 'rhr' ? tile('Más alto', hlxF(m, hi.hr_max), fd(hi.day)) : ''}</div>
     <div class="hlxi mu">${I('info', 'sm')} ${m === 'rhr' ? 'Pulso de todo el día, también al caminar o entrenar. Toca una barra para ver la media, el máximo, el mínimo y el de reposo' : 'Toca una barra para ver su dato'}</div>
     <div class="hlxc${d > 90 ? ' yr' : d > 30 ? ' dense' : ''}${hlx.s != null ? ' picked' : ''}" style="--c:${c};--g:${h(meta || avg).toFixed(1)}%" role="group" aria-label="${nom}: ${d === 365 ? 'media de cada mes del último año' : 'cada día de los últimos ' + d + ' días'}">${B.map((b, j) => `<div class="${hlx.s === j ? 'on' : ''}" data-a="hlxs" data-i="${j}" title="${b.t}: ${hlxF(m, b.v)}" role="button" tabindex="0" aria-label="${b.t}: ${hlxF(m, b.v)}"><div class="tr"><i style="height:${h(b.v).toFixed(1)}%"></i></div><em>${b.l}</em></div>`).join('')}<span class="hlgoal${meta ? '' : ' hlavg'}" aria-hidden="true"></span>${hlxBur(B, hlx.s, h, m, meta)}</div>` +
     (meta
