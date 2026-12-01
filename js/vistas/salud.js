@@ -24,6 +24,24 @@ function salStats() {
     durHab: s.dur || SAL_DUR
   };
 }
+/* Recordatorio de cuántos días duró: la última vez sin final apuntado, desde el día después de cuando debería haber
+   terminado y hasta 14 días después del inicio (salvo «Ahora no»). Propone lo que duró la última vez apuntada
+   (si no hay ninguna, la duración de Ajustes). */
+function salFinPend() {
+  const st = salStats(),
+    s = S.salud || {};
+  if (!st.last || st.f || s.finNo === st.last) return null;
+  const K = Object.keys(st.fin).sort(),
+    k = K[K.length - 1],
+    ref = k ? dd(st.fin[k], k) + 1 : st.durHab,
+    n = dd(TD(), st.last);
+  return n >= ref && n <= 14 ? { ini: st.last, ref } : null;
+}
+function salFinHTML() {
+  const p = salFinPend();
+  if (!p) return '';
+  return `<div class="sfin"><div><b>¿Ya terminó?</b><span class="mu">Empezó el ${fdc(p.ini)}. Apunta cuántos días duró: así la previsión se ajusta sola.</span></div><div class="sfinr"><div class="stp"><button class="ib" data-a="safd" data-i="-1" aria-label="Un día menos">${I('minus')}</button><b id="safn">${p.ref}</b><span class="mu">días</span><button class="ib" data-a="safd" data-i="1" aria-label="Un día más">${I('plus')}</button></div><button class="btn" data-a="saf" data-i="${p.ini}">${I('check', 'sm')} Guardar</button><button class="link txl mu" data-a="safno" data-i="${p.ini}">Ahora no</button></div></div>`;
+}
 /* Inicio al que pertenece un día (hasta 11 días después de un inicio), para ajustar en el calendario dónde termina. */
 function salIni(d) {
   const L = ((S.salud || {}).ini || []).filter(i => i < d && dd(d, i) <= 11).sort();
@@ -587,7 +605,7 @@ function vSalud() {
           <div class="mu">Ciclo de ${st.avg} días · ${st.gaps.length ? (st.gaps.length === 1 ? 'Según el último ciclo' : 'Media de los últimos ' + st.gaps.length) : 'duración habitual'}</div>
           
           <div class="mu">${I('clock', 'sm')} Aviso por Telegram 3 días antes.</div></div></div>
-        ${add}<div class="sact"><button class="btn ghost" data-a="sah">${I('calendar-days')} Ver histórico</button><button class="link txl mu" data-a="sad" data-i="${st.last}">Quitar la última fecha (${fd(st.last)})</button></div>`
+        ${salFinHTML()}${add}<div class="sact"><button class="btn ghost" data-a="sah">${I('calendar-days')} Ver histórico</button><button class="link txl mu" data-a="sad" data-i="${st.last}">Quitar la última fecha (${fd(st.last)})</button></div>`
         : empty('Apunta el día de inicio para empezar a calcular el siguiente.') + add,
       'wide'
     ),

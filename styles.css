@@ -1513,3 +1513,4 @@ input.sw:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
 @keyframes bnspin{to{transform:rotate(360deg)}}.ib.spin svg{animation:bnspin 1.2s linear infinite}
 
 .card h3 .t .hlsb{float:right;margin-top:-2px}.ib.hlsb:disabled{opacity:1;cursor:default}
+.sfin{margin-top:14px;padding:12px 14px;border-radius:14px;background:color-mix(in srgb,#ec4899 10%,transparent);border:1px solid color-mix(in srgb,#ec4899 30%,transparent);display:flex;flex-direction:column;gap:10px}.sfin>div:first-child{display:flex;flex-direction:column;gap:2px;font-size:13.5px}.sfinr{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.sfin .stp{display:flex;align-items:center;gap:4px}.sfin .stp b{min-width:22px;text-align:center;font-size:17px;font-variant-numeric:tabular-nums}.sfin .stp .mu{margin-right:4px}

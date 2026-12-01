@@ -45,6 +45,23 @@ Object.assign(A, {
     ch();
     toast('Apuntado');
   },
+  /* Recordatorio «¿Ya terminó?»: cambiar los días, guardarlo o dejarlo para otra vez. */
+  safd: k => {
+    const e = document.getElementById('safn');
+    if (e) e.textContent = Math.min(12, Math.max(1, +e.textContent + +k));
+  },
+  saf: i => {
+    const e = document.getElementById('safn'),
+      n = e ? +e.textContent : 0;
+    if (!(n >= 1)) return;
+    S.salud.fin = { ...(S.salud.fin || {}), [i]: addD(i, n - 1) };
+    ch();
+    toast('Guardado: ' + n + ' días');
+  },
+  safno: i => {
+    S.salud.finNo = i;
+    ch();
+  },
   /* Calendario: último día de esa vez, en un día de los marcados o poco después. */
   dmf: d => {
     document.querySelectorAll('.ov').forEach(o => o.remove());
