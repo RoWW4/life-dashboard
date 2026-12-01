@@ -1,838 +1,1132 @@
 'use strict';
-/* Sección «Menú»: recetas, menú de la semana, lista de lo que hace falta y menús guardados.
-   Datos en S.cocina (se crea al usarla):
-   - rec: recetas [{id, n, d, photo, sv (raciones), tp/tc (min de preparación y cocción), dif ('f','m','d'), cat, ml (comidas: des/com/mer/cen),
-          ing: [{n, q, u}], st: [pasos], tags, fav, src, ts}]
-   - plan: {'AAAA-MM-DD': {des|com|mer|cen: [{id, r (receta), sv} | {id, t (nota: «Sobras», «Comer fuera»…)}]}}
-   - tpl: menús guardados [{id, n, d: [7 días como en plan, lunes primero]}]
-   - pref: {sv (comensales), ml (comidas que se planifican), no (alimentos que se evitan)}
-   - lst: lista de cada semana {'lunes': {ok: {clave: 1} comprado o en casa, no: {clave: 1} quitado, q: {clave: cantidad a mano},
-          x: [{id, n, q}] añadidos a mano, sh: {clave: id en Compra}}}
-   Las ventanas están en formularios-comidas.js y los botones en acciones-comidas.js. */
-const ML = [
-  ['des', 'Desayuno', 'coffee'],
-  ['com', 'Comida', 'utensils'],
-  ['mer', 'Merienda', 'cookie'],
-  ['cen', 'Cena', 'moon']
+/* Sección «Menú»: ¿qué cocino hoy? Por pasos: para cuántas personas, qué apetece y qué ingredientes hay o gustan;
+   con eso propone recetas de un recetario de cocina casera que va en el propio panel (CK_REC, abajo).
+   Se guarda poco en S.cocina: {pers (personas de la última vez), fav: [ids de recetas favoritas]}.
+   La ficha de la receta y el modo cocina están en formularios-comidas.js; los botones, en acciones-comidas.js. */
+
+/* Ingredientes que se pueden elegir: [id, nombre, dibujo, grupo]. */
+const CK_ING = [
+  ['huevo', 'Huevos', '🥚', 'b'],
+  ['patata', 'Patatas', '🥔', 'v'],
+  ['cebolla', 'Cebolla', '🧅', 'v'],
+  ['ajo', 'Ajo', '🧄', 'v'],
+  ['tomate', 'Tomate', '🍅', 'v'],
+  ['pimiento', 'Pimiento', '🫑', 'v'],
+  ['calabacin', 'Calabacín', '🥒', 'v'],
+  ['berenjena', 'Berenjena', '🍆', 'v'],
+  ['zanahoria', 'Zanahoria', '🥕', 'v'],
+  ['champi', 'Champiñones', '🍄', 'v'],
+  ['espinaca', 'Espinacas', '🥬', 'v'],
+  ['brocoli', 'Brócoli', '🥦', 'v'],
+  ['lechuga', 'Lechuga', '🥗', 'v'],
+  ['aguacate', 'Aguacate', '🥑', 'v'],
+  ['calabaza', 'Calabaza', '🎃', 'v'],
+  ['maiz', 'Maíz', '🌽', 'v'],
+  ['limon', 'Limón', '🍋', 'v'],
+  ['platano', 'Plátano', '🍌', 'v'],
+  ['pollo', 'Pollo', '🍗', 'c'],
+  ['picada', 'Carne picada', '🥩', 'c'],
+  ['lomo', 'Lomo de cerdo', '🍖', 'c'],
+  ['jamon', 'Jamón o bacon', '🥓', 'c'],
+  ['salmon', 'Salmón', '🐟', 'c'],
+  ['merluza', 'Merluza', '🐠', 'c'],
+  ['gambas', 'Gambas', '🦐', 'c'],
+  ['atun', 'Atún en lata', '🥫', 'c'],
+  ['queso', 'Queso', '🧀', 'b'],
+  ['leche', 'Leche o nata', '🥛', 'b'],
+  ['mantequilla', 'Mantequilla', '🧈', 'b'],
+  ['pasta', 'Pasta', '🍝', 'd'],
+  ['arroz', 'Arroz', '🍚', 'd'],
+  ['garbanzos', 'Garbanzos', '🫘', 'd'],
+  ['lentejas', 'Lentejas', '🫛', 'd'],
+  ['pan', 'Pan', '🍞', 'd'],
+  ['tortilla', 'Tortillas de trigo', '🌯', 'd'],
+  ['harina', 'Harina', '🌾', 'd']
 ];
-const mlName = k => (ML.find(m => m[0] === k) || [, k])[1];
-const CK_CAT = [
-  'Desayunos',
-  'Entrantes',
-  'Ensaladas',
-  'Sopas y cremas',
-  'Verduras',
-  'Legumbres',
-  'Arroces',
-  'Pasta',
-  'Carnes',
-  'Pescados',
-  'Huevos',
-  'Bocadillos',
-  'Postres',
-  'Otros'
+const CK_GR = [
+  ['v', 'Verdura y fruta'],
+  ['c', 'Carne y pescado'],
+  ['b', 'Huevos y lácteos'],
+  ['d', 'Despensa']
 ];
-/* Color e icono de cada categoría (para el fondo de las recetas sin foto). */
-const CK_CI = {
-  Desayunos: ['coffee', '#f0a83a'],
-  Entrantes: ['utensils', '#f472b6'],
-  Ensaladas: ['salad', '#34c77b'],
-  'Sopas y cremas': ['soup', '#fb923c'],
-  Verduras: ['carrot', '#34c77b'],
-  Legumbres: ['bean', '#b08968'],
-  Arroces: ['wheat', '#e5b85c'],
-  Pasta: ['wheat', '#f5d33d'],
-  Carnes: ['beef', '#ef4444'],
-  Pescados: ['fish', '#38bdf8'],
-  Huevos: ['egg', '#f5d33d'],
-  Bocadillos: ['sandwich', '#e5b85c'],
-  Postres: ['cake', '#ec84f7'],
-  Otros: ['cooking-pot', '#f97362']
-};
-const ckCI = c => CK_CI[c] || CK_CI.Otros;
-const DIF = { f: 'Fácil', m: 'Media', d: 'Difícil' };
-const CK_DAYS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
-const isObjC = o => o && typeof o === 'object' && !Array.isArray(o);
-/* S.cocina siempre con su forma (también si llega a medias de otro dispositivo). */
-function CK() {
-  const c = (S.cocina = isObjC(S.cocina) ? S.cocina : {});
-  if (!Array.isArray(c.rec)) c.rec = [];
-  if (!isObjC(c.plan)) c.plan = {};
-  if (!Array.isArray(c.tpl)) c.tpl = [];
-  if (!isObjC(c.lst)) c.lst = {};
-  if (!isObjC(c.pref)) c.pref = {};
-  const p = c.pref;
-  if (!(p.sv > 0)) p.sv = 2;
-  if (!Array.isArray(p.ml) || !p.ml.length) p.ml = ML.map(m => m[0]);
-  if (!Array.isArray(p.no)) p.no = [];
-  return c;
-}
-const ckRec = i => CK().rec.find(r => r.id === i);
-const ckML = () => ML.filter(m => CK().pref.ml.includes(m[0]));
-/* Estado de la pantalla (no se guarda en la nube): pestaña, semana que se ve y filtros de Recetas. */
-let ckTab = (() => {
-  try {
-    return localStorage.getItem('ldb-cktab') || 'ini';
-  } catch (e) {
-    return 'ini';
+const ckIng = i => CK_ING.find(x => x[0] === i) || [i, i, '🍽️', 'd'];
+/* Lo que apetece: [id, nombre, dibujo, explicación]. */
+const CK_WANT = [
+  ['', 'Lo que sea', '🍽️', 'Cualquier receta'],
+  ['rap', 'Algo rápido', '⚡', '30 minutos o menos'],
+  ['lig', 'Algo ligero', '🥗', 'Verduras, pescado, ensaladas'],
+  ['cuc', 'De cuchara', '🥣', 'Guisos, cremas y sopas'],
+  ['pa', 'Pasta o arroz', '🍝', 'Platos de pasta y arroces'],
+  ['dul', 'Algo dulce', '🍰', 'Postres y meriendas']
+];
+/* Recetario (cantidades para 2 personas). n nombre · e dibujo · t minutos · d dificultad (f fácil, m media) ·
+   k etiquetas (lig ligero, cuc de cuchara, dul dulce) · i ingredientes [id, cantidad, unidad] · b básicos que se dan por hechos · s pasos. */
+const CK_REC = [
+  {
+    id: 'tortilla-patatas',
+    n: 'Tortilla de patatas',
+    e: '🍳',
+    t: 40,
+    d: 'm',
+    k: [],
+    i: [
+      ['huevo', 4],
+      ['patata', 3],
+      ['cebolla', 1]
+    ],
+    b: 'aceite de oliva y sal',
+    s: [
+      'Pela y corta las patatas en láminas finas y la cebolla en tiras.',
+      'Fríelas a fuego medio-bajo en abundante aceite unos 20 min, hasta que estén tiernas.',
+      'Escúrrelas y mézclalas con los huevos batidos y sal.',
+      'Cuaja la mezcla en una sartén con un poco de aceite 3 min, dale la vuelta con un plato y deja 2 min más.'
+    ]
+  },
+  {
+    id: 'huevos-rotos',
+    n: 'Huevos rotos con jamón',
+    e: '🍳',
+    t: 30,
+    d: 'f',
+    k: [],
+    i: [
+      ['patata', 3],
+      ['huevo', 4],
+      ['jamon', 80, 'g']
+    ],
+    b: 'aceite de oliva y sal',
+    s: [
+      'Corta las patatas en bastones o rodajas finas.',
+      'Fríelas en aceite caliente unos 15 min hasta que estén doradas. Sálalas.',
+      'Fríe los huevos en el mismo aceite.',
+      'Pon los huevos sobre las patatas con el jamón y rómpelos al servir.'
+    ]
+  },
+  {
+    id: 'revuelto-champi',
+    n: 'Revuelto de champiñones',
+    e: '🍄',
+    t: 15,
+    d: 'f',
+    k: ['lig'],
+    i: [
+      ['huevo', 4],
+      ['champi', 200, 'g'],
+      ['ajo', 2, 'diente']
+    ],
+    b: 'aceite de oliva y sal',
+    s: [
+      'Limpia y lamina los champiñones; pica el ajo.',
+      'Saltéalos en una sartén con un poco de aceite 5 min.',
+      'Añade los huevos batidos con sal y remueve a fuego bajo hasta que cuajen jugosos.'
+    ]
+  },
+  {
+    id: 'tortilla-francesa',
+    n: 'Tortilla francesa con queso',
+    e: '🧀',
+    t: 10,
+    d: 'f',
+    k: ['lig'],
+    i: [
+      ['huevo', 3],
+      ['queso', 40, 'g']
+    ],
+    b: 'aceite de oliva y sal',
+    s: [
+      'Bate los huevos con una pizca de sal.',
+      'Cuájalos en una sartén con unas gotas de aceite a fuego medio.',
+      'Pon el queso en el centro, dobla la tortilla y sirve.'
+    ]
+  },
+  {
+    id: 'shakshuka',
+    n: 'Huevos en salsa de tomate',
+    e: '🍅',
+    t: 30,
+    d: 'f',
+    k: ['lig'],
+    i: [
+      ['huevo', 4],
+      ['tomate', 4],
+      ['pimiento', 1],
+      ['cebolla', 1],
+      ['ajo', 1, 'diente']
+    ],
+    b: 'aceite, sal, comino y pimentón',
+    s: [
+      'Pica la cebolla, el pimiento y el ajo y sofríelos 8 min.',
+      'Añade el tomate troceado, sal, comino y pimentón, y cuece 10 min.',
+      'Haz huecos en la salsa, casca los huevos dentro y tapa 6 min, hasta que la clara cuaje.'
+    ]
+  },
+  {
+    id: 'patatas-pobre',
+    n: 'Patatas a lo pobre con huevo',
+    e: '🥔',
+    t: 35,
+    d: 'f',
+    k: [],
+    i: [
+      ['patata', 3],
+      ['pimiento', 1],
+      ['cebolla', 1],
+      ['huevo', 2]
+    ],
+    b: 'aceite de oliva y sal',
+    s: [
+      'Corta las patatas en rodajas, el pimiento y la cebolla en tiras.',
+      'Ponlo todo en una sartén con bastante aceite a fuego medio 25 min, tapado al principio.',
+      'Escurre, sala y sirve con un huevo frito encima.'
+    ]
+  },
+  {
+    id: 'carbonara',
+    n: 'Espaguetis a la carbonara',
+    e: '🍝',
+    t: 20,
+    d: 'f',
+    k: [],
+    i: [
+      ['pasta', 200, 'g'],
+      ['huevo', 2],
+      ['jamon', 100, 'g'],
+      ['queso', 50, 'g']
+    ],
+    b: 'sal y pimienta',
+    s: [
+      'Cuece la pasta en agua con sal.',
+      'Dora el bacon o jamón en una sartén sin aceite.',
+      'Bate los huevos con el queso rallado y pimienta.',
+      'Fuera del fuego, mezcla la pasta escurrida con el bacon y el huevo, añadiendo un chorrito del agua de cocer hasta que quede cremosa.'
+    ]
+  },
+  {
+    id: 'bolonesa',
+    n: 'Macarrones a la boloñesa',
+    e: '🍝',
+    t: 35,
+    d: 'f',
+    k: [],
+    i: [
+      ['pasta', 200, 'g'],
+      ['picada', 250, 'g'],
+      ['tomate', 3],
+      ['cebolla', 1],
+      ['ajo', 1, 'diente']
+    ],
+    b: 'aceite, sal y orégano',
+    s: [
+      'Sofríe la cebolla y el ajo picados 5 min.',
+      'Añade la carne, sal y dórala 5 min.',
+      'Agrega el tomate rallado y el orégano y cuece 15 min.',
+      'Mezcla con la pasta cocida y escurrida.'
+    ]
+  },
+  {
+    id: 'pasta-gambas',
+    n: 'Espaguetis con gambas al ajillo',
+    e: '🦐',
+    t: 20,
+    d: 'f',
+    k: ['lig'],
+    i: [
+      ['pasta', 200, 'g'],
+      ['gambas', 200, 'g'],
+      ['ajo', 3, 'diente'],
+      ['limon', 0.5]
+    ],
+    b: 'aceite de oliva, sal y guindilla',
+    s: [
+      'Cuece la pasta en agua con sal.',
+      'Dora el ajo laminado en aceite con un poco de guindilla.',
+      'Añade las gambas peladas 2 min y un chorrito de limón.',
+      'Mezcla con la pasta escurrida.'
+    ]
+  },
+  {
+    id: 'pasta-atun',
+    n: 'Pasta con atún y tomate',
+    e: '🍝',
+    t: 20,
+    d: 'f',
+    k: [],
+    i: [
+      ['pasta', 200, 'g'],
+      ['atun', 2, 'lata'],
+      ['tomate', 3],
+      ['cebolla', 1]
+    ],
+    b: 'aceite, sal y orégano',
+    s: [
+      'Cuece la pasta en agua con sal.',
+      'Sofríe la cebolla picada 5 min y añade el tomate rallado, sal y orégano; cuece 10 min.',
+      'Añade el atún escurrido y mezcla con la pasta.'
+    ]
+  },
+  {
+    id: 'pasta-verduras',
+    n: 'Pasta con verduras salteadas',
+    e: '🥒',
+    t: 25,
+    d: 'f',
+    k: ['lig'],
+    i: [
+      ['pasta', 200, 'g'],
+      ['calabacin', 1],
+      ['pimiento', 1],
+      ['champi', 150, 'g'],
+      ['ajo', 1, 'diente']
+    ],
+    b: 'aceite de oliva y sal',
+    s: [
+      'Cuece la pasta en agua con sal.',
+      'Corta las verduras en trozos pequeños.',
+      'Saltéalas con el ajo a fuego fuerte 8 min.',
+      'Mezcla con la pasta y un chorrito de aceite.'
+    ]
+  },
+  {
+    id: 'ensalada-pasta',
+    n: 'Ensalada de pasta',
+    e: '🥗',
+    t: 20,
+    d: 'f',
+    k: ['lig'],
+    i: [
+      ['pasta', 150, 'g'],
+      ['atun', 1, 'lata'],
+      ['tomate', 2],
+      ['maiz', 100, 'g'],
+      ['huevo', 2]
+    ],
+    b: 'aceite, vinagre y sal',
+    s: [
+      'Cuece la pasta y los huevos (10 min) y enfríalos.',
+      'Trocea el tomate y los huevos.',
+      'Mézclalo todo con el atún y el maíz, y aliña.'
+    ]
+  },
+  {
+    id: 'arroz-cubana',
+    n: 'Arroz a la cubana',
+    e: '🍚',
+    t: 25,
+    d: 'f',
+    k: [],
+    i: [
+      ['arroz', 150, 'g'],
+      ['huevo', 2],
+      ['tomate', 3],
+      ['ajo', 1, 'diente']
+    ],
+    b: 'aceite, sal y azúcar',
+    s: [
+      'Dora el ajo en aceite, añade el arroz y el doble de agua con sal; cuece 18 min.',
+      'Haz una salsa con el tomate rallado, sal y una pizca de azúcar (10 min).',
+      'Fríe los huevos y sirve con el arroz y la salsa.'
+    ]
+  },
+  {
+    id: 'arroz-pollo',
+    n: 'Arroz con pollo',
+    e: '🥘',
+    t: 45,
+    d: 'm',
+    k: ['cuc'],
+    i: [
+      ['arroz', 150, 'g'],
+      ['pollo', 300, 'g'],
+      ['pimiento', 1],
+      ['tomate', 1],
+      ['cebolla', 1],
+      ['ajo', 2, 'diente']
+    ],
+    b: 'aceite, sal, pimentón y azafrán o colorante',
+    s: [
+      'Dora el pollo troceado con sal y apártalo.',
+      'Sofríe la cebolla, el pimiento y el ajo 8 min; añade el tomate rallado y el pimentón.',
+      'Vuelve a poner el pollo, el arroz y 3 veces su volumen de agua con sal y azafrán.',
+      'Cuece 18 min y deja reposar 5 min.'
+    ]
+  },
+  {
+    id: 'arroz-verduras',
+    n: 'Arroz con verduras',
+    e: '🍚',
+    t: 35,
+    d: 'f',
+    k: ['lig'],
+    i: [
+      ['arroz', 150, 'g'],
+      ['calabacin', 1],
+      ['pimiento', 1],
+      ['zanahoria', 1],
+      ['cebolla', 1]
+    ],
+    b: 'aceite, sal y pimentón',
+    s: [
+      'Corta las verduras en daditos y sofríelas 10 min.',
+      'Añade el arroz, el pimentón y el doble y medio de agua con sal.',
+      'Cuece 18 min a fuego medio y reposa 5 min.'
+    ]
+  },
+  {
+    id: 'lentejas',
+    n: 'Lentejas estofadas',
+    e: '🍲',
+    t: 50,
+    d: 'f',
+    k: ['cuc'],
+    i: [
+      ['lentejas', 200, 'g'],
+      ['zanahoria', 2],
+      ['patata', 1],
+      ['cebolla', 1],
+      ['pimiento', 1],
+      ['ajo', 2, 'diente']
+    ],
+    b: 'aceite, sal, pimentón y laurel',
+    s: [
+      'Pica la cebolla, el pimiento, el ajo y la zanahoria y sofríelos 10 min.',
+      'Añade el pimentón, las lentejas, la patata troceada, el laurel y agua que cubra de sobra.',
+      'Cuece 35 min a fuego suave y sala al final.'
+    ]
+  },
+  {
+    id: 'garbanzos-espinacas',
+    n: 'Garbanzos con espinacas',
+    e: '🫘',
+    t: 20,
+    d: 'f',
+    k: ['cuc', 'lig'],
+    i: [
+      ['garbanzos', 400, 'g'],
+      ['espinaca', 200, 'g'],
+      ['ajo', 2, 'diente'],
+      ['pan', 1, 'rebanada']
+    ],
+    b: 'aceite, sal, comino y pimentón',
+    s: [
+      'Fríe el ajo y el pan en aceite y májalos con comino y pimentón.',
+      'Saltea las espinacas en la misma sartén 3 min.',
+      'Añade los garbanzos cocidos, el majado y un vaso de agua; cuece 10 min.'
+    ]
+  },
+  {
+    id: 'ensalada-garbanzos',
+    n: 'Ensalada de garbanzos',
+    e: '🥗',
+    t: 15,
+    d: 'f',
+    k: ['lig'],
+    i: [
+      ['garbanzos', 400, 'g'],
+      ['tomate', 2],
+      ['pimiento', 1],
+      ['cebolla', 0.5],
+      ['atun', 1, 'lata']
+    ],
+    b: 'aceite, vinagre y sal',
+    s: ['Escurre y lava los garbanzos cocidos.', 'Pica el tomate, el pimiento y la cebolla.', 'Mézclalo con el atún y aliña.']
+  },
+  {
+    id: 'crema-calabacin',
+    n: 'Crema de calabacín',
+    e: '🥣',
+    t: 30,
+    d: 'f',
+    k: ['cuc', 'lig'],
+    i: [
+      ['calabacin', 2],
+      ['patata', 1],
+      ['cebolla', 1],
+      ['queso', 40, 'g']
+    ],
+    b: 'aceite y sal',
+    s: [
+      'Sofríe la cebolla 5 min.',
+      'Añade el calabacín y la patata troceados y agua que casi los cubra; cuece 20 min.',
+      'Tritura con el queso y sala al gusto.'
+    ]
+  },
+  {
+    id: 'crema-calabaza',
+    n: 'Crema de calabaza',
+    e: '🎃',
+    t: 35,
+    d: 'f',
+    k: ['cuc', 'lig'],
+    i: [
+      ['calabaza', 500, 'g'],
+      ['zanahoria', 1],
+      ['cebolla', 1],
+      ['leche', 100, 'ml']
+    ],
+    b: 'aceite, sal y nuez moscada',
+    s: [
+      'Sofríe la cebolla 5 min.',
+      'Añade la calabaza y la zanahoria troceadas y agua que casi las cubra; cuece 25 min.',
+      'Tritura con la leche o nata y una pizca de nuez moscada.'
+    ]
+  },
+  {
+    id: 'sopa-pollo',
+    n: 'Sopa de pollo con fideos',
+    e: '🍜',
+    t: 40,
+    d: 'f',
+    k: ['cuc', 'lig'],
+    i: [
+      ['pollo', 200, 'g'],
+      ['pasta', 80, 'g'],
+      ['zanahoria', 1],
+      ['cebolla', 1]
+    ],
+    b: 'sal',
+    s: [
+      'Pon el pollo, la zanahoria y la cebolla en una olla con 1,5 l de agua y sal.',
+      'Cuece 30 min, saca el pollo y desmígalo.',
+      'Añade los fideos al caldo 5 min y vuelve a poner el pollo.'
+    ]
+  },
+  {
+    id: 'ramen',
+    n: 'Ramen casero',
+    e: '🍜',
+    t: 40,
+    d: 'f',
+    k: ['cuc'],
+    i: [
+      ['pollo', 300, 'g'],
+      ['pasta', 160, 'g'],
+      ['huevo', 2],
+      ['champi', 100, 'g'],
+      ['cebolla', 1],
+      ['ajo', 2, 'diente']
+    ],
+    b: 'salsa de soja, jengibre, aceite (mejor de sésamo) y sal',
+    s: [
+      'Cuece los huevos 6 min, enfríalos en agua fría y pélalos (quedan con la yema jugosa).',
+      'Dora el pollo en tiras con un poco de aceite y apártalo.',
+      'En la misma olla sofríe el ajo, un poco de jengibre rallado y la cebolla 3 min; añade 1 l de agua, 4 cucharadas de soja y cuece 15 min.',
+      'Añade los champiñones laminados 5 min y cuece los fideos (de ramen o espaguetis finos) aparte.',
+      'Sirve los fideos en cuencos con el caldo, el pollo y medio huevo por encima.'
+    ]
+  },
+  {
+    id: 'pollo-ajillo',
+    n: 'Pollo al ajillo',
+    e: '🍗',
+    t: 40,
+    d: 'f',
+    k: [],
+    i: [
+      ['pollo', 500, 'g'],
+      ['ajo', 6, 'diente'],
+      ['limon', 0.5]
+    ],
+    b: 'aceite, sal, laurel y un chorro de vino blanco (si hay)',
+    s: [
+      'Sala el pollo troceado y dóralo bien en aceite.',
+      'Añade los ajos enteros chafados y el laurel 3 min.',
+      'Echa el vino o un chorrito de agua y el limón, tapa y cuece 20 min.'
+    ]
+  },
+  {
+    id: 'pollo-horno',
+    n: 'Pollo al horno con patatas',
+    e: '🍗',
+    t: 60,
+    d: 'f',
+    k: [],
+    i: [
+      ['pollo', 500, 'g'],
+      ['patata', 3],
+      ['cebolla', 1],
+      ['limon', 1],
+      ['ajo', 2, 'diente']
+    ],
+    b: 'aceite, sal y hierbas',
+    s: [
+      'Precalienta el horno a 200 °C.',
+      'Pon las patatas y la cebolla en rodajas en una bandeja, con sal y aceite.',
+      'Encima, el pollo con sal, hierbas, ajo y el zumo del limón.',
+      'Hornea 50 min, dándole la vuelta a mitad.'
+    ]
+  },
+  {
+    id: 'pollo-verduras',
+    n: 'Pollo salteado con verduras',
+    e: '🥕',
+    t: 25,
+    d: 'f',
+    k: ['lig'],
+    i: [
+      ['pollo', 300, 'g'],
+      ['pimiento', 1],
+      ['calabacin', 1],
+      ['zanahoria', 1],
+      ['cebolla', 1]
+    ],
+    b: 'aceite, sal y salsa de soja (si hay)',
+    s: [
+      'Corta el pollo y las verduras en tiras.',
+      'Dora el pollo a fuego fuerte y apártalo.',
+      'Saltea las verduras 8 min, vuelve a poner el pollo y un chorrito de soja.'
+    ]
+  },
+  {
+    id: 'fajitas',
+    n: 'Fajitas de pollo',
+    e: '🌯',
+    t: 25,
+    d: 'f',
+    k: [],
+    i: [
+      ['pollo', 300, 'g'],
+      ['pimiento', 2],
+      ['cebolla', 1],
+      ['tortilla', 4],
+      ['aguacate', 1]
+    ],
+    b: 'aceite, sal, comino y pimentón',
+    s: [
+      'Corta el pollo, los pimientos y la cebolla en tiras.',
+      'Saltéalo todo a fuego fuerte con las especias 12 min.',
+      'Calienta las tortillas y rellénalas con el pollo y el aguacate en láminas.'
+    ]
+  },
+  {
+    id: 'quesadillas',
+    n: 'Quesadillas',
+    e: '🌮',
+    t: 15,
+    d: 'f',
+    k: [],
+    i: [
+      ['tortilla', 4],
+      ['queso', 100, 'g'],
+      ['pollo', 150, 'g'],
+      ['pimiento', 1]
+    ],
+    b: 'aceite',
+    s: [
+      'Saltea el pollo y el pimiento en tiras 8 min.',
+      'Reparte el relleno y el queso sobre dos tortillas y tápalas con las otras dos.',
+      'Dóralas en una sartén 2 min por cada lado y corta en triángulos.'
+    ]
+  },
+  {
+    id: 'albondigas',
+    n: 'Albóndigas en salsa',
+    e: '🍝',
+    t: 50,
+    d: 'm',
+    k: ['cuc'],
+    i: [
+      ['picada', 400, 'g'],
+      ['huevo', 1],
+      ['pan', 1, 'rebanada'],
+      ['cebolla', 1],
+      ['tomate', 3],
+      ['ajo', 1, 'diente'],
+      ['harina', 1, 'cda']
+    ],
+    b: 'aceite y sal',
+    s: [
+      'Mezcla la carne con el huevo, el pan mojado en leche o agua, ajo picado y sal.',
+      'Forma bolitas, pásalas por harina y dóralas. Apártalas.',
+      'Sofríe la cebolla 5 min, añade el tomate rallado y cuece 10 min.',
+      'Vuelve a poner las albóndigas en la salsa con un poco de agua y cuece 15 min.'
+    ]
+  },
+  {
+    id: 'hamburguesas',
+    n: 'Hamburguesas caseras',
+    e: '🍔',
+    t: 25,
+    d: 'f',
+    k: [],
+    i: [
+      ['picada', 300, 'g'],
+      ['huevo', 1],
+      ['pan', 2, 'bollo'],
+      ['lechuga', 0.5],
+      ['tomate', 1],
+      ['queso', 2, 'loncha']
+    ],
+    b: 'sal y pimienta',
+    s: [
+      'Mezcla la carne con el huevo, sal y pimienta y forma dos hamburguesas.',
+      'Hazlas a la plancha 4 min por cada lado; pon el queso al final.',
+      'Monta los panes con lechuga, tomate y la hamburguesa.'
+    ]
+  },
+  {
+    id: 'berenjenas-rellenas',
+    n: 'Berenjenas rellenas',
+    e: '🍆',
+    t: 60,
+    d: 'm',
+    k: [],
+    i: [
+      ['berenjena', 2],
+      ['picada', 250, 'g'],
+      ['cebolla', 1],
+      ['tomate', 2],
+      ['queso', 60, 'g']
+    ],
+    b: 'aceite y sal',
+    s: [
+      'Parte las berenjenas a lo largo, haz cortes en la carne y hornéalas 25 min a 200 °C.',
+      'Vacíalas y sofríe su pulpa con la cebolla, la carne y el tomate 15 min.',
+      'Rellénalas, cubre con queso y gratina 10 min.'
+    ]
+  },
+  {
+    id: 'lomo-pimientos',
+    n: 'Lomo con pimientos',
+    e: '🍖',
+    t: 25,
+    d: 'f',
+    k: [],
+    i: [
+      ['lomo', 300, 'g'],
+      ['pimiento', 2],
+      ['ajo', 2, 'diente']
+    ],
+    b: 'aceite y sal',
+    s: [
+      'Corta los pimientos en tiras y fríelos a fuego medio con el ajo 15 min.',
+      'Haz el lomo a la plancha con sal, 2 min por cada lado.',
+      'Sirve el lomo con los pimientos por encima.'
+    ]
+  },
+  {
+    id: 'salmon-horno',
+    n: 'Salmón al horno con verduras',
+    e: '🐟',
+    t: 35,
+    d: 'f',
+    k: ['lig'],
+    i: [
+      ['salmon', 300, 'g'],
+      ['patata', 2],
+      ['calabacin', 1],
+      ['limon', 1]
+    ],
+    b: 'aceite, sal y eneldo o perejil',
+    s: [
+      'Precalienta el horno a 200 °C.',
+      'Hornea la patata y el calabacín en rodajas con sal y aceite 15 min.',
+      'Añade el salmón con sal, limón y las hierbas, y hornea 12 min más.'
+    ]
+  },
+  {
+    id: 'merluza-verde',
+    n: 'Merluza en salsa verde',
+    e: '🐠',
+    t: 25,
+    d: 'f',
+    k: ['lig'],
+    i: [
+      ['merluza', 400, 'g'],
+      ['ajo', 3, 'diente'],
+      ['harina', 1, 'cda'],
+      ['gambas', 100, 'g']
+    ],
+    b: 'aceite, sal, perejil y un chorrito de vino blanco (si hay)',
+    s: [
+      'Dora el ajo picado en aceite y añade la harina 1 min.',
+      'Echa el vino o un vaso de agua y remueve hasta que espese.',
+      'Pon la merluza con sal y las gambas, y cuece 6 min moviendo la cazuela. Termina con perejil.'
+    ]
+  },
+  {
+    id: 'gambas-ajillo',
+    n: 'Gambas al ajillo',
+    e: '🦐',
+    t: 10,
+    d: 'f',
+    k: ['lig'],
+    i: [
+      ['gambas', 300, 'g'],
+      ['ajo', 4, 'diente'],
+      ['pan', 4, 'rebanada']
+    ],
+    b: 'aceite de oliva, sal y guindilla',
+    s: [
+      'Calienta bastante aceite con el ajo laminado y la guindilla.',
+      'Cuando el ajo empiece a dorarse, añade las gambas peladas y sal.',
+      'Cocina 2 min y sirve con pan para mojar.'
+    ]
+  },
+  {
+    id: 'ensalada-mixta',
+    n: 'Ensalada completa',
+    e: '🥗',
+    t: 15,
+    d: 'f',
+    k: ['lig'],
+    i: [
+      ['lechuga', 1],
+      ['tomate', 2],
+      ['atun', 2, 'lata'],
+      ['huevo', 2],
+      ['maiz', 80, 'g'],
+      ['cebolla', 0.5]
+    ],
+    b: 'aceite, vinagre y sal',
+    s: [
+      'Cuece los huevos 10 min y enfríalos.',
+      'Lava y corta la lechuga, el tomate y la cebolla.',
+      'Añade el atún, el maíz y los huevos en cuartos, y aliña.'
+    ]
+  },
+  {
+    id: 'pisto',
+    n: 'Pisto con huevo',
+    e: '🍆',
+    t: 45,
+    d: 'f',
+    k: ['lig'],
+    i: [
+      ['calabacin', 1],
+      ['berenjena', 1],
+      ['pimiento', 1],
+      ['tomate', 3],
+      ['cebolla', 1],
+      ['huevo', 2]
+    ],
+    b: 'aceite, sal y azúcar',
+    s: [
+      'Pica todas las verduras en dados.',
+      'Pocha la cebolla y el pimiento 10 min; añade la berenjena y el calabacín 10 min.',
+      'Añade el tomate rallado, sal y una pizca de azúcar y cuece 15 min.',
+      'Sirve con un huevo frito o cuajado encima.'
+    ]
+  },
+  {
+    id: 'brocoli-gratinado',
+    n: 'Brócoli gratinado',
+    e: '🥦',
+    t: 30,
+    d: 'f',
+    k: ['lig'],
+    i: [
+      ['brocoli', 1],
+      ['queso', 80, 'g'],
+      ['leche', 250, 'ml'],
+      ['harina', 1, 'cda'],
+      ['mantequilla', 20, 'g']
+    ],
+    b: 'sal y nuez moscada',
+    s: [
+      'Cuece el brócoli en ramitos 5 min y escúrrelo.',
+      'Haz una bechamel: mantequilla y harina 1 min, añade la leche poco a poco hasta que espese.',
+      'Cubre el brócoli con la bechamel y el queso, y gratina 10 min.'
+    ]
+  },
+  {
+    id: 'tostas-aguacate',
+    n: 'Tostas de aguacate y huevo',
+    e: '🥑',
+    t: 15,
+    d: 'f',
+    k: ['lig'],
+    i: [
+      ['pan', 4, 'rebanada'],
+      ['aguacate', 1],
+      ['huevo', 2],
+      ['tomate', 1]
+    ],
+    b: 'aceite, sal y pimienta',
+    s: [
+      'Tuesta el pan.',
+      'Machaca el aguacate con sal y un chorrito de aceite.',
+      'Cubre el pan con el aguacate, tomate en rodajas y un huevo a la plancha o escalfado.'
+    ]
+  },
+  {
+    id: 'sandwich-mixto',
+    n: 'Sándwich mixto',
+    e: '🥪',
+    t: 10,
+    d: 'f',
+    k: [],
+    i: [
+      ['pan', 4, 'rebanada'],
+      ['jamon', 4, 'loncha'],
+      ['queso', 4, 'loncha'],
+      ['mantequilla', 15, 'g']
+    ],
+    b: '',
+    s: [
+      'Monta los sándwiches con jamón y queso.',
+      'Unta el pan por fuera con mantequilla.',
+      'Dóralos en una sartén 2 min por cada lado, aplastando un poco.'
+    ]
+  },
+  {
+    id: 'pizza-tortilla',
+    n: 'Pizza rápida en tortilla',
+    e: '🍕',
+    t: 20,
+    d: 'f',
+    k: [],
+    i: [
+      ['tortilla', 2],
+      ['tomate', 2],
+      ['queso', 100, 'g'],
+      ['jamon', 60, 'g'],
+      ['champi', 80, 'g']
+    ],
+    b: 'aceite, sal y orégano',
+    s: [
+      'Precalienta el horno a 220 °C.',
+      'Unta las tortillas con tomate rallado y sal.',
+      'Pon el queso, el jamón y los champiñones laminados, y orégano.',
+      'Hornea 8-10 min hasta que el borde esté crujiente.'
+    ]
+  },
+  {
+    id: 'tortitas',
+    n: 'Tortitas',
+    e: '🥞',
+    t: 20,
+    d: 'f',
+    k: ['dul'],
+    i: [
+      ['harina', 150, 'g'],
+      ['leche', 200, 'ml'],
+      ['huevo', 1],
+      ['mantequilla', 20, 'g']
+    ],
+    b: 'azúcar y levadura (o una pizca de bicarbonato)',
+    s: [
+      'Mezcla la harina, 1 cucharada de azúcar y la levadura.',
+      'Añade la leche, el huevo y la mantequilla derretida, y bate sin grumos.',
+      'Haz las tortitas en una sartén con unas gotas de mantequilla, 1 min por cada lado.'
+    ]
+  },
+  {
+    id: 'arroz-leche',
+    n: 'Arroz con leche',
+    e: '🍮',
+    t: 45,
+    d: 'f',
+    k: ['dul'],
+    i: [
+      ['arroz', 80, 'g'],
+      ['leche', 750, 'ml'],
+      ['limon', 1]
+    ],
+    b: 'azúcar y canela',
+    s: [
+      'Calienta la leche con la piel del limón y una rama de canela.',
+      'Añade el arroz y cuece a fuego suave 35 min, removiendo a menudo.',
+      'Añade 70 g de azúcar 5 min antes de terminar. Sirve con canela.'
+    ]
+  },
+  {
+    id: 'bizcocho-platano',
+    n: 'Bizcocho de plátano',
+    e: '🍌',
+    t: 55,
+    d: 'f',
+    k: ['dul'],
+    i: [
+      ['platano', 3],
+      ['harina', 200, 'g'],
+      ['huevo', 2],
+      ['mantequilla', 80, 'g']
+    ],
+    b: 'azúcar y levadura',
+    s: [
+      'Precalienta el horno a 180 °C.',
+      'Machaca los plátanos y mézclalos con los huevos, la mantequilla derretida y 100 g de azúcar.',
+      'Añade la harina con la levadura y mezcla lo justo.',
+      'Hornea en un molde 40 min (un palillo debe salir limpio).'
+    ]
+  },
+  {
+    id: 'torrijas',
+    n: 'Torrijas',
+    e: '🍞',
+    t: 25,
+    d: 'f',
+    k: ['dul'],
+    i: [
+      ['pan', 6, 'rebanada'],
+      ['leche', 300, 'ml'],
+      ['huevo', 2],
+      ['limon', 1]
+    ],
+    b: 'aceite, azúcar y canela',
+    s: [
+      'Calienta la leche con la piel del limón, canela y 2 cucharadas de azúcar; deja templar.',
+      'Empapa el pan en la leche y pásalo por huevo batido.',
+      'Fríelas en aceite caliente y rebózalas en azúcar con canela.'
+    ]
   }
-})();
-const ckMon = d => {
-  const x = new Date(d + 'T12:00'),
-    w = (x.getDay() + 6) % 7;
-  return addD(d, -w);
-};
-let ckWk = ckMon(TD());
-const ckF = { q: '', fav: false, t: 0, cat: '', ml: '', ord: 'rec', have: '' };
-const ckWeek = (w = ckWk) => Array.from({ length: 7 }, (_, i) => addD(w, i));
-const ckDayN = d => CK_DAYS[(new Date(d + 'T12:00').getDay() + 6) % 7];
-const ckWkLabel = w => {
-  const a = w,
-    b = addD(w, 6),
-    o = dd(w, ckMon(TD())) / 7;
-  const t = o === 0 ? 'Esta semana' : o === 1 ? 'La semana que viene' : o === -1 ? 'La semana pasada' : '';
-  return {
-    t,
-    r: `${+a.slice(8)}${a.slice(5, 7) === b.slice(5, 7) ? '' : ' ' + MS[+a.slice(5, 7)]} – ${+b.slice(8)} ${MS[+b.slice(5, 7)]}`
-  };
-};
+];
+const CK_SV = 2; // las cantidades del recetario son para 2
+const ckRec = i => CK_REC.find(r => r.id === i);
+const ckWant = r => ({
+  rap: r.t <= 30,
+  lig: r.k.includes('lig'),
+  cuc: r.k.includes('cuc'),
+  dul: r.k.includes('dul'),
+  pa: r.i.some(x => x[0] === 'pasta' || x[0] === 'arroz') && !r.k.includes('dul')
+});
 
 /* ---------- Cantidades ---------- */
-const UNI = [
-  ['kg', /^(kg|kgs|kilo|kilos|kilogramos?)$/],
-  ['g', /^(g|gr|grs|gramos?)$/],
-  ['l', /^(l|lt|litros?)$/],
-  ['ml', /^(ml|mililitros?)$/],
-  ['cl', /^(cl|centilitros?)$/],
-  ['cda', /^(cda|cdas|cucharadas?)$/],
-  ['cdta', /^(cdta|cdtas|cucharaditas?)$/],
-  ['taza', /^tazas?$/],
-  ['vaso', /^vasos?$/],
-  ['diente', /^dientes?$/],
-  ['lata', /^latas?$/],
-  ['bote', /^botes?$/],
-  ['sobre', /^sobres?$/],
-  ['paquete', /^paquetes?$/],
-  ['pizca', /^pizcas?$/],
-  ['puñado', /^puñados?$/],
-  ['rebanada', /^rebanadas?$/],
-  ['loncha', /^lonchas?$/],
-  ['filete', /^filetes?$/],
-  ['ramita', /^ramitas?$/],
-  ['hoja', /^hojas?$/],
-  ['chorro', /^chorros?$/],
-  ['manojo', /^manojos?$/]
-];
-const FRAC = { '½': 0.5, '¼': 0.25, '¾': 0.75, '⅓': 1 / 3, '⅔': 2 / 3, '⅛': 0.125 };
-const numTxt = s => {
-  s = String(s).trim().replace(',', '.');
-  let m;
-  if ((m = s.match(/^(\d+)\s*([½¼¾⅓⅔⅛])$/))) return +m[1] + FRAC[m[2]];
-  if (FRAC[s]) return FRAC[s];
-  if ((m = s.match(/^(\d+)\s+(\d+)\/(\d+)$/))) return +m[1] + m[2] / m[3];
-  if ((m = s.match(/^(\d+)\/(\d+)$/))) return m[1] / m[2];
-  const n = parseFloat(s);
-  return n > 0 ? n : 0;
-};
-/* «200 g de arroz», «2 tomates», «1/2 cebolla», «Sal al gusto» → {n, q, u}. */
-function parseIng(line) {
-  let s = String(line || '')
-    .replace(/^[\s\-•*·–—]+/, '')
-    .trim();
-  if (!s) return null;
-  const m = s.match(/^(\d+(?:[.,]\d+)?(?:\s*[½¼¾⅓⅔⅛]|\s+\d+\/\d+|\/\d+)?|[½¼¾⅓⅔⅛])(?:\s*[-–a]\s*\d+(?:[.,]\d+)?)?\s*(.*)$/i);
-  if (!m) return { n: cap(s), q: 0, u: '' };
-  const q = numTxt(m[1]);
-  let rest = m[2].trim(),
-    u = '';
-  const w = rest.match(/^([a-záéíóúñ]+)\.?\s*(.*)$/i);
-  if (w) {
-    const un = UNI.find(([, r]) => r.test(w[1].toLowerCase()));
-    if (un && w[2]) {
-      u = un[0];
-      rest = w[2];
-    }
-  }
-  rest = rest.replace(/^de\s+/i, '').trim();
-  return rest ? { n: q ? rest : cap(rest), q, u } : { n: cap(s), q: 0, u: '' };
-}
-/* Cantidad bonita: 0,5 → ½ en cucharadas y unidades; los gramos y mililitros, redondeados. */
+const PLU = { diente: 'dientes', lata: 'latas', rebanada: 'rebanadas', loncha: 'lonchas', bollo: 'bollos' };
 const fmtNum = (q, u) => {
   if (!(q > 0)) return '';
-  if (['g', 'ml'].includes(u)) return String(q >= 100 ? Math.round(q / 5) * 5 : Math.round(q));
+  if (['g', 'ml'].includes(u)) return String(q >= 100 ? Math.round(q / 10) * 10 : Math.round(q));
   const ent = Math.floor(q + 1e-6),
     fr = q - ent,
     F = [
       [0, ''],
       [0.25, '¼'],
-      [1 / 3, '⅓'],
       [0.5, '½'],
-      [2 / 3, '⅔'],
       [0.75, '¾'],
       [1, '']
     ],
     near = F.reduce((a, b) => (Math.abs(b[0] - fr) < Math.abs(a[0] - fr) ? b : a));
-  if (Math.abs(near[0] - fr) < 0.06) {
-    const e = near[0] === 1 ? ent + 1 : ent;
-    return (e ? String(e) : '') + (near[1] ? (e ? ' ' : '') + near[1] : '') || '0';
-  }
-  return String(Math.round(q * 10) / 10).replace('.', ',');
+  const e = near[0] === 1 ? ent + 1 : ent;
+  return (e ? String(e) : '') + (near[1] ? (e ? ' ' : '') + near[1] : '') || '¼';
 };
-const PLU = {
-  diente: 'dientes',
-  lata: 'latas',
-  bote: 'botes',
-  sobre: 'sobres',
-  paquete: 'paquetes',
-  pizca: 'pizcas',
-  puñado: 'puñados',
-  rebanada: 'rebanadas',
-  loncha: 'lonchas',
-  filete: 'filetes',
-  ramita: 'ramitas',
-  hoja: 'hojas',
-  chorro: 'chorros',
-  manojo: 'manojos',
-  taza: 'tazas',
-  vaso: 'vasos'
-};
-const fmtQ = (q, u) => {
+/* Cantidad para p personas: los huevos y lo que va por unidades sueltas (latas, lonchas…), redondeado hacia arriba. */
+const ckAmt = (x, p) => {
+  const [i, q0, u = ''] = x;
+  let q = (q0 * p) / CK_SV;
+  if (i === 'huevo' || ['lata', 'rebanada', 'loncha', 'bollo', 'diente'].includes(u)) q = Math.max(1, Math.ceil(q - 0.01));
   const n = fmtNum(q, u);
-  if (!n) return '';
-  return u ? `${n} ${q > 1 && PLU[u] ? PLU[u] : u}` : n;
-};
-const ingTxt = (x, k = 1) => {
-  const q = fmtQ(x.q * k, x.u);
-  return q ? `${q} ${x.u ? 'de ' : ''}${x.n}` : cap(x.n);
-};
-/* Clave para juntar el mismo ingrediente: sin tildes y en singular («Tomates» y «tomate» son lo mismo). */
-const ingKey = n =>
-  nt(n)
-    .trim()
-    .split(' ')
-    .map(w => (w.length > 3 && /[nrldz]es$/.test(w) ? w.slice(0, -2) : w.length > 3 && /s$/.test(w) ? w.slice(0, -1) : w))
-    .join(' ');
-const ckTime = r => (+r.tp || 0) + (+r.tc || 0);
-const fmtMin = m => (m >= 60 ? `${Math.floor(m / 60)} h${m % 60 ? ' ' + (m % 60) + ' min' : ''}` : m + ' min');
-/* Alimentos que se evitan que lleva la receta. */
-const ckNo = r => {
-  const N = CK().pref.no.map(ingKey).filter(Boolean);
-  if (!N.length) return [];
-  const I2 = (r.ing || []).map(x => ' ' + ingKey(x.n) + ' ');
-  return CK().pref.no.filter((n, i) => I2.some(k => k.includes(' ' + N[i] + ' ') || k.includes(' ' + N[i])));
+  return u ? `${n} ${q > 1 && PLU[u] ? PLU[u] : u === 'cda' ? 'cucharada' + (q > 1 ? 's' : '') : u}` : n;
 };
 
-/* ---------- Menú de la semana ---------- */
-const ckSlot = (d, m) => ((CK().plan[d] || {})[m] || []).filter(e => e && e.id);
-const ckSlotW = (d, m) => {
-  const P = CK().plan;
-  P[d] = isObjC(P[d]) ? P[d] : {};
-  P[d][m] = Array.isArray(P[d][m]) ? P[d][m] : [];
-  return P[d][m];
+/* ---------- Estado del asistente (no se guarda en la nube; los ingredientes elegidos se recuerdan en este dispositivo) ---------- */
+const CK = () => {
+  const c = (S.cocina = S.cocina && typeof S.cocina === 'object' && !Array.isArray(S.cocina) ? S.cocina : {});
+  if (!Array.isArray(c.fav)) c.fav = [];
+  // Restos de la primera versión de esta sección (planificador semanal), que se quitó: se borran si están vacíos.
+  for (const k of ['rec', 'plan', 'tpl', 'lst', 'pref']) if (k in c) delete c[k];
+  return c;
 };
-/* Quita días y comidas vacíos para que los datos no crezcan. */
-const ckTidy = () => {
-  const P = CK().plan;
-  for (const d of Object.keys(P)) {
-    if (!isObjC(P[d])) {
-      delete P[d];
-      continue;
-    }
-    for (const m of Object.keys(P[d])) if (!Array.isArray(P[d][m]) || !P[d][m].length) delete P[d][m];
-    if (!Object.keys(P[d]).length) delete P[d];
+const ckSel = (() => {
+  try {
+    return new Set(JSON.parse(localStorage.getItem('ldb-ckhay') || '[]'));
+  } catch (e) {
+    return new Set();
   }
+})();
+const ckSelSave = () => {
+  try {
+    localStorage.setItem('ldb-ckhay', JSON.stringify([...ckSel]));
+  } catch (e) {}
 };
-const ckEntName = e => (e.r ? (ckRec(e.r) || {}).n || 'Receta borrada' : e.t || '');
-/* Cuándo se comió (o se va a comer) una receta por última vez antes de una fecha, y cuántas veces en total. */
-function ckUse() {
-  const o = {},
-    P = CK().plan;
-  Object.keys(P)
-    .sort()
-    .forEach(d =>
-      ML.forEach(([m]) =>
-        ((P[d] || {})[m] || []).forEach(e => {
-          if (!e || !e.r) return;
-          const u = (o[e.r] = o[e.r] || { n: 0, last: '', dates: [] });
-          u.n++;
-          u.dates.push(d);
-          if (d <= TD()) u.last = d;
-        })
-      )
-    );
-  return o;
-}
-const ckLastBefore = (u, d) => ((u && u.dates) || []).filter(x => x < d).pop() || '';
-/* Huecos de la semana: comidas que se planifican y aún están vacías. */
-const ckGaps = (w = ckWk) =>
-  ckWeek(w).flatMap(d =>
-    ckML()
-      .map(([m]) => [d, m])
-      .filter(([d2, m]) => !ckSlot(d2, m).length)
-  );
-/* Puntos de una receta para sugerirla en un hueco: favorita, no repetida, que aproveche ingredientes de la semana, rápida si hace falta. */
-function ckScore(r, d, m, ctx) {
-  let s = Math.random() * 1.5;
-  if (r.ml && r.ml.length && !r.ml.includes(m)) return -99;
-  if (ckNo(r).length) return -99;
-  if (r.fav) s += 3;
-  const u = ctx.use[r.id],
-    last = ckLastBefore(u, d);
-  s -= 6 * (ctx.week.get(r.id) || 0); // cada vez que ya sale en la semana resta más (así no se repiten las favoritas)
-  if (ctx.day && ctx.day.has(d + '|' + r.id)) s -= 20; // nunca dos veces el mismo día
-  if (last) {
-    const g = dd(d, last);
-    s += g < 7 ? -4 : g < 14 ? -1.5 : g > 30 ? 1 : 0;
-  } else s += 0.5;
-  const K = new Set((r.ing || []).map(x => ingKey(x.n)));
-  let sh = 0;
-  ctx.ing.forEach(k => K.has(k) && sh++);
-  s += Math.min(sh, 3) * 0.7;
-  if (ctx.quick && ckTime(r) > 0) s += ckTime(r) <= 30 ? 1.5 : ckTime(r) > 60 ? -2 : 0;
-  return s;
-}
-const ckCtx = (w, skip) => {
-  const use = ckUse(),
-    week = new Map(),
-    day = new Set(),
-    ing = new Set();
-  ckWeek(w).forEach(d =>
-    ML.forEach(([m]) =>
-      ckSlot(d, m).forEach(e => {
-        if (!e.r || e === skip) return;
-        week.set(e.r, (week.get(e.r) || 0) + 1);
-        day.add(d + '|' + e.r);
-        const r = ckRec(e.r);
-        if (r) (r.ing || []).forEach(x => ing.add(ingKey(x.n)));
-      })
-    )
-  );
-  return { use, week, day, ing };
-};
-/* Recetas ordenadas de mejor a peor para un hueco (sugerencias y alternativas). */
-const ckSuggest = (d, m, skip) => {
-  const ctx = { ...ckCtx(ckMon(d), skip), quick: true };
-  return CK()
-    .rec.map(r => [r, ckScore(r, d, m, ctx)])
-    .filter(x => x[1] > -50)
-    .sort((a, b) => b[1] - a[1])
-    .map(x => x[0]);
-};
-/* Rellenar huecos: o = {ml: comidas a rellenar, quick: entre semana rápidas, fav: solo favoritas}. Devuelve cuántas puso. */
-function ckFill(w, o) {
-  const R = CK().rec.filter(r => !o.fav || r.fav);
-  if (!R.length) return 0;
-  const ctx = ckCtx(w);
-  let n = 0;
-  ckWeek(w).forEach((d, i) =>
-    o.ml.forEach(m => {
-      if (ckSlot(d, m).length) return;
-      const best = R.map(r => [r, ckScore(r, d, m, { ...ctx, quick: o.quick && i < 5 })])
-        .filter(x => x[1] > -9) // como mucho, una repetición por semana
-        .sort((a, b) => b[1] - a[1])[0];
-      if (!best) return;
-      const r = best[0];
-      ckSlotW(d, m).push({ id: id(), r: r.id, sv: CK().pref.sv });
-      ctx.week.set(r.id, (ctx.week.get(r.id) || 0) + 1);
-      ctx.day.add(d + '|' + r.id);
-      (r.ing || []).forEach(x => ctx.ing.add(ingKey(x.n)));
-      n++;
+const ckW = { paso: 0, want: '', idx: 0 }; // paso 0 personas · 1 qué apetece · 2 ingredientes · 3 recetas
+const ckPers = () => Math.max(1, Math.min(8, +CK().pers || 2));
+const ckFav = i => CK().fav.includes(i);
+
+/* Recetas que encajan: lo que apetece y al menos un ingrediente de los elegidos (si se eligió alguno).
+   Primero las que tienen todo; luego las que piden menos cosas que no hay; a igualdad, favoritas y más rápidas. */
+function ckMatch(want = ckW.want, sel = ckSel) {
+  return CK_REC.filter(r => !want || ckWant(r)[want])
+    .map(r => {
+      const has = r.i.filter(x => sel.has(x[0])).map(x => x[0]),
+        miss = r.i.filter(x => !sel.has(x[0])).map(x => x[0]);
+      return { r, has, miss };
     })
-  );
-  return n;
-}
-
-/* ---------- Lista de lo que hace falta ---------- */
-/* Secciones del súper. Primero palabras de cocina que Compra no conoce; luego, el icono de Compra (SHOP_IC). */
-const CK_AIS = [
-  'Frutas y verduras',
-  'Carnicería',
-  'Pescadería',
-  'Lácteos y huevos',
-  'Panadería',
-  'Despensa',
-  'Congelados',
-  'Bebidas',
-  'Otros'
-];
-const CK_AIS_IC = {
-  'Frutas y verduras': ['apple', '#34c77b'],
-  Carnicería: ['beef', '#ef4444'],
-  Pescadería: ['fish', '#38bdf8'],
-  'Lácteos y huevos': ['milk', '#7aa7ff'],
-  Panadería: ['croissant', '#f0a83a'],
-  Despensa: ['wheat', '#e5b85c'],
-  Congelados: ['snowflake', '#7dd3fc'],
-  Bebidas: ['cup-soda', '#f43f5e'],
-  Otros: ['shopping-basket', '#94a3b8']
-};
-const CK_KW = [
-  [/\b(congelad)/, 'Congelados'],
-  [
-    /\b(aceite|sal|pimienta|azucar|vinagre|especia|oregano|comino|pimenton|curry|canela|laurel|tomillo|romero|nuez moscada|levadura|maicena|tomate frito|tomate triturado|salsa|mostaza|mayonesa|ketchup|miel|caldo|pastilla de caldo|concentrado|cacao|chocolate)\b/,
-    'Despensa'
-  ],
-  [
-    /\b(perejil|cilantro|albahaca|hierbabuena|menta|aguacate|esparrago|judia verde|judias verdes|alcachofa|apio|jengibre|rabano|remolacha|boniato|nabo|lima|frutos rojos|mango|papaya)/,
-    'Frutas y verduras'
-  ],
-  [/\b(atun en lata|atun|sardinas en lata|conserva)\b/, 'Despensa'],
-  [
-    /\b(gamba|langostino|calamar|sepia|pulpo|mejillon|almeja|merluza|bacalao|salmon|dorada|lubina|rape|boqueron|sardina|pescado)/,
-    'Pescadería'
-  ],
-  [
-    /\b(pollo|pavo|ternera|cerdo|cordero|conejo|carne|chorizo|morcilla|jamon|bacon|panceta|salchicha|lomo|solomillo|costilla|hamburguesa)/,
-    'Carnicería'
-  ],
-  [/\b(queso|leche|yogur|nata|mantequilla|huevo|kefir|requeson)/, 'Lácteos y huevos'],
-  [/\b(pan|tortilla de trigo|pan rallado|picatoste|biscote)\b/, 'Panadería']
-];
-const CK_FROM_IC = {
-  'Frutas y verduras': ['apple', 'banana', 'citrus', 'cherry', 'grape', 'leafy-green', 'salad', 'carrot'],
-  Carnicería: ['drumstick', 'ham', 'beef'],
-  Pescadería: ['fish'],
-  'Lácteos y huevos': ['milk', 'egg'],
-  Panadería: ['croissant', 'cookie', 'sandwich'],
-  Despensa: ['wheat', 'bean', 'soup', 'nut', 'popcorn', 'coffee', 'candy'],
-  Congelados: ['snowflake', 'ice-cream-cone', 'pizza'],
-  Bebidas: ['glass-water', 'cup-soda', 'wine', 'beer']
-};
-const ckAisle = n => {
-  const k = nt(n);
-  const kw = CK_KW.find(([r]) => r.test(k));
-  if (kw) return kw[1];
-  const ic = shopIco(n)[1];
-  return Object.keys(CK_FROM_IC).find(a => CK_FROM_IC[a].includes(ic)) || 'Otros';
-};
-const ckL = (w = ckWk) => {
-  const L = CK().lst;
-  L[w] = isObjC(L[w]) ? L[w] : {};
-  const o = L[w];
-  for (const k of ['ok', 'no', 'q', 'sh']) if (!isObjC(o[k])) o[k] = {};
-  if (!Array.isArray(o.x)) o.x = [];
-  return o;
-};
-const ckLr = (w = ckWk) => {
-  const o = CK().lst[w];
-  return {
-    ok: (o && o.ok) || {},
-    no: (o && o.no) || {},
-    q: (o && o.q) || {},
-    sh: (o && o.sh) || {},
-    x: (o && Array.isArray(o.x) && o.x) || []
-  };
-};
-/* Suma de cantidades por unidad (g y kg juntos, ml/cl/l juntos). */
-const toBase = (q, u) => (u === 'kg' ? [q * 1000, 'g'] : u === 'l' ? [q * 1000, 'ml'] : u === 'cl' ? [q * 10, 'ml'] : [q, u]);
-const amtTxt = a => {
-  const p = Object.entries(a.u)
-    .filter(([, q]) => q > 0)
-    .map(([u, q]) => (u === 'g' && q >= 1000 ? fmtQ(q / 1000, 'kg') : u === 'ml' && q >= 1000 ? fmtQ(q / 1000, 'l') : fmtQ(q, u)));
-  return p.join(' + ');
-};
-/* Ingredientes de las recetas de la semana, juntos, con cantidades ajustadas a las raciones de cada comida. */
-function ckNeeds(w = ckWk) {
-  const M = new Map(),
-    lr = ckLr(w);
-  ckWeek(w).forEach(d =>
-    ML.forEach(([m]) =>
-      ckSlot(d, m).forEach(e => {
-        const r = e.r && ckRec(e.r);
-        if (!r) return;
-        const k0 = (e.sv || r.sv || 1) / (r.sv || 1);
-        (r.ing || []).forEach(x => {
-          if (!x || !x.n) return;
-          const k = ingKey(x.n);
-          if (!k) return;
-          const it = M.get(k) || { k, n: x.n, u: {}, some: false, rec: new Set() };
-          if (x.q > 0) {
-            const [q, u] = toBase(x.q * k0, x.u);
-            it.u[u] = (it.u[u] || 0) + q;
-          } else it.some = true;
-          it.rec.add(r.n);
-          M.set(k, it);
-        });
-      })
-    )
-  );
-  const out = [...M.values()]
-    .filter(it => !lr.no[it.k])
-    .map(it => ({ ...it, amt: lr.q[it.k] != null ? lr.q[it.k] : amtTxt(it), rec: [...it.rec] }));
-  lr.x.forEach(x => out.push({ k: 'x:' + x.id, n: x.n, amt: x.q || '', rec: [], man: x.id }));
-  return out.map(it => ({ ...it, ai: ckAisle(it.n), st: ckItSt(it, lr) }));
-}
-/* Estado de una línea: 'ok' (comprado o ya en casa), 'cart' (pasada a la lista de Compra, sin comprar) o '' (pendiente).
-   Si se pasó a Compra, manda lo que se marque allí. */
-function ckItSt(it, lr) {
-  const sid = lr.sh[it.k],
-    s = sid && S.shop.find(x => x.id === sid);
-  if (s) return s.done ? 'ok' : 'cart';
-  return lr.ok[it.k] ? 'ok' : '';
-}
-
-/* ---------- Piezas de la vista ---------- */
-const ckPh = (r, cls = '') => {
-  const [ic, c] = ckCI(r && r.cat);
-  return r && r.photo
-    ? `<span class="ckph ${cls}"><img src="${esc(r.photo)}" alt="" loading="lazy"></span>`
-    : `<span class="ckph ${cls} np" style="--c:${c}">${I(ic)}</span>`;
-};
-const ckMeta = r => {
-  const t = ckTime(r);
-  return [t ? `${I('clock', 'sm')} ${fmtMin(t)}` : '', r.dif ? DIF[r.dif] : '', r.sv ? `${r.sv} rac.` : ''].filter(Boolean).join(' · ');
-};
-/* Tarjeta de una receta (biblioteca, favoritas, ideas). */
-const ckCard = (r, extra = '') =>
-  `<div class="ckc"><button class="ckcb" data-a="ckr" data-i="${r.id}" aria-label="Ver ${esc(r.n)}">${ckPh(r)}<span class="ckcn">${esc(r.n)}</span><span class="ckcm">${ckMeta(r) || esc(r.cat || '')}</span>${extra ? `<span class="ckcx">${extra}</span>` : ''}</button><button class="ckfav${r.fav ? ' on' : ''}" data-a="ckfav" data-i="${r.id}" aria-label="${r.fav ? 'Quitar de favoritas' : 'Añadir a favoritas'}" aria-pressed="${!!r.fav}">${I('heart', 'sm')}</button></div>`;
-/* Plato del menú (se puede arrastrar en el ordenador; al tocarlo, sus opciones). */
-const ckEnt = (d, m, e) => {
-  const r = e.r && ckRec(e.r),
-    sv = e.r && e.sv && e.sv !== CK().pref.sv ? `<i class="cksv">${e.sv}p</i>` : '';
-  return `<button class="cke${e.r ? '' : ' nt'}${e.r && !r ? ' gone' : ''}" draggable="true" data-ck="${d}|${m}|${e.id}" data-a="cke" data-i="${d}|${m}|${e.id}">${e.r ? ckPh(r, 'xs') : `<span class="ckph xs np" style="--c:var(--mu)">${I('message-square')}</span>`}<span class="cken">${esc(ckEntName(e))}</span>${sv}</button>`;
-};
-const ckAddBtn = (d, m, lbl) =>
-  `<button class="ckadd" data-a="ckpick" data-i="${d}|${m}" aria-label="Añadir a ${mlName(m)} del ${ckDayN(d).toLowerCase()}">${I('plus', 'sm')}${lbl ? `<span>${lbl}</span>` : ''}</button>`;
-const ckWkNav = () => {
-  const l = ckWkLabel(ckWk);
-  return `<div class="ckwn"><button class="ib" data-a="ckwk" data-i="-1" aria-label="Semana anterior">${I('chevron-left')}</button><div class="ckwt"><b>${l.t || l.r}</b>${l.t ? `<span class="mu">${l.r}</span>` : ''}</div><button class="ib" data-a="ckwk" data-i="1" aria-label="Semana siguiente">${I('chevron-right')}</button>${l.t === 'Esta semana' ? '' : `<button class="btn ghost sm" data-a="ckwk" data-i="0">Hoy</button>`}</div>`;
-};
-/* Comida que toca ahora (para resaltar la próxima). */
-const ckNowMeal = () => {
-  const h = new Date().getHours();
-  return h < 11 ? 'des' : h < 16 ? 'com' : h < 19 ? 'mer' : h < 23 ? 'cen' : '';
-};
-
-/* ---------- Pestaña «Inicio» ---------- */
-function ckIni() {
-  const c = CK(),
-    td = TD(),
-    w0 = ckMon(td),
-    act = ckML(),
-    tot = act.length * 7,
-    hechos = ckWeek(w0).reduce((a, d) => a + act.filter(([m]) => ckSlot(d, m).length).length, 0),
-    now = ckNowMeal(),
-    nx = act.findIndex(([m]) => m === now),
-    hoy = act
-      .map(
-        ([m, l, ic], i) =>
-          `<div class="cktm${i === nx ? ' nx' : ''}${nx > i ? ' past' : ''}"><div class="cktl">${I(ic, 'sm')} ${l}${i === nx ? '<span class="chip ac">Ahora</span>' : ''}</div><div class="ckts">${ckSlot(
-            td,
-            m
-          )
-            .map(e => ckEnt(td, m, e))
-            .join('')}${ckAddBtn(td, m, ckSlot(td, m).length ? '' : 'Añadir')}</div></div>`
-      )
-      .join(''),
-    man = addD(td, 1),
-    manL = act
-      .map(([m, l]) => {
-        const L = ckSlot(man, m);
-        return L.length ? `<span class="ckmn"><b>${l}:</b> ${L.map(e => esc(ckEntName(e))).join(', ')}</span>` : '';
-      })
-      .filter(Boolean)
-      .join(''),
-    need = ckNeeds(w0),
-    pend = need.filter(x => x.st !== 'ok').length,
-    dots = ckWeek(w0)
-      .map(d => {
-        const n = act.filter(([m]) => ckSlot(d, m).length).length;
-        return `<span class="ckdot${d === td ? ' td' : ''}" title="${ckDayN(d)}: ${n} de ${act.length}"><i style="--p:${act.length ? n / act.length : 0}"></i><b>${ckDayN(d)[0]}</b></span>`;
-      })
-      .join('');
-  const favs = c.rec.filter(r => r.fav),
-    use = ckUse(),
-    ideas = c.rec
-      .filter(r => !ckNo(r).length && !ckWeek(w0).some(d => ML.some(([m]) => ckSlot(d, m).some(e => e.r === r.id))))
-      .map(r => [r, use[r.id] ? use[r.id].last : ''])
-      .sort((a, b) => (a[1] || '0').localeCompare(b[1] || '0') || (b[0].fav ? 1 : 0) - (a[0].fav ? 1 : 0))
-      .slice(0, 8);
-  const C = {
-    hoy: panel(
-      'comidas',
-      'hoy',
-      `${I('utensils')} Hoy · ${ckDayN(td).toLowerCase()} ${+td.slice(8)} ${MS[+td.slice(5, 7)]}`,
-      `<div class="cktoday">${hoy}</div>${manL ? `<div class="ckman"><span class="mu">Mañana</span>${manL}</div>` : ''}`,
-      'wide'
-    ),
-    sem: panel(
-      'comidas',
-      'sem',
-      `${I('calendar-range')} Esta semana <span class="cnt">${hechos} de ${tot}</span>`,
-      `<div class="ckprog"><i style="width:${tot ? Math.round((hechos / tot) * 100) : 0}%"></i></div><div class="ckdots">${dots}</div><div class="mu cksm">${hechos === tot ? 'Todas las comidas planificadas.' : `${tot - hechos} comida${tot - hechos === 1 ? '' : 's'} sin planificar.`}${pend ? ` · ${pend} cosa${pend === 1 ? '' : 's'} por comprar.` : ''}</div><div class="ckqa"><button class="btn sm" data-a="cktab" data-i="sem">${I('calendar-range', 'sm')} Planificar la semana</button><button class="btn ghost sm" data-a="cktab" data-i="lis">${I('shopping-cart', 'sm')} Lista de la compra${pend ? ` <span class="ckn">${pend}</span>` : ''}</button>${c.rec.length && hechos < tot ? `<button class="btn ghost sm" data-a="ckfill">${I('sparkles', 'sm')} Rellenar huecos</button>` : ''}<button class="btn ghost sm" data-a="ckpref">${I('users', 'sm')} Preferencias</button></div>`
-    ),
-    fav: panel(
-      'comidas',
-      'fav',
-      `${I('heart')} Favoritas${favs.length ? ` <span class="cnt">${favs.length}</span>` : ''}`,
-      favs.length
-        ? `<div class="ckrow">${favs.map(r => ckCard(r)).join('')}</div>`
-        : empty(c.rec.length ? 'Toca el corazón de una receta para tenerla aquí a mano.' : 'Aquí saldrán tus recetas favoritas.')
-    ),
-    ideas: panel(
-      'comidas',
-      'ideas',
-      `${I('sparkles')} Ideas para esta semana`,
-      ideas.length
-        ? `<div class="ckrow">${ideas.map(([r, l]) => ckCard(r, l ? 'La última vez, ' + rel(l) : 'Todavía no la has comido')).join('')}</div>`
-        : empty(
-            c.rec.length
-              ? 'Ya están todas tus recetas en el menú de esta semana.'
-              : 'Cuando tengas recetas, aquí te propondré las que hace más tiempo que no comes.'
-          )
-    )
-  };
-  VIS.comidas = ord('comidas', ['hoy', 'sem', 'fav', 'ideas']);
-  const start = c.rec.length
-    ? ''
-    : `<div class="ckstart"><span class="ckph np lg" style="--c:#f97362">${I('chef-hat')}</span><div><b>Empieza por tus recetas</b><div class="mu">Apunta las que sueles cocinar (o pega una que te guste) y luego organiza la semana, prepara la lista de la compra y guarda tus menús.</div></div><div class="ckqa"><button class="btn" data-a="ckrn">${I('plus', 'sm')} Nueva receta</button><button class="btn ghost" data-a="ckimp">${I('clipboard-list', 'sm')} Pegar una receta</button></div></div>`;
-  return start + `<div class="grid2">${VIS.comidas.map(k => C[k]).join('')}</div>`;
-}
-
-/* ---------- Pestaña «Semana» ---------- */
-function ckSem() {
-  const td = TD(),
-    act = ckML(),
-    gaps = ckGaps().length,
-    days = ckWeek()
-      .map(
-        d =>
-          `<div class="ckday${d === td ? ' td' : ''}${d < td ? ' past' : ''}"><div class="ckdh"><b>${ckDayN(d)}</b><span>${d === td ? 'hoy' : +d.slice(8) + ' ' + MS[+d.slice(5, 7)]}</span><button class="ib ckdm" data-a="ckday" data-i="${d}" aria-label="Opciones del ${ckDayN(d).toLowerCase()}">${I('ellipsis', 'sm')}</button></div>${act
-            .map(
-              ([m, l]) =>
-                `<div class="ckslot" data-drop="${d}|${m}"><span class="cksl">${l}</span><div class="ckss">${ckSlot(d, m)
-                  .map(e => ckEnt(d, m, e))
-                  .join('')}${ckAddBtn(d, m)}</div></div>`
-            )
-            .join('')}</div>`
-      )
-      .join('');
-  const tools = `<div class="cktools"><button class="btn sm" data-a="ckfill"${CK().rec.length ? '' : ' disabled'}>${I('sparkles', 'sm')} Rellenar huecos${gaps ? ` <span class="ckn">${gaps}</span>` : ''}</button><button class="btn ghost sm" data-a="cktab" data-i="lis">${I('shopping-cart', 'sm')} Lista</button><button class="btn ghost sm ckmore2" data-a="ckwm" aria-label="Más opciones de la semana">${I('ellipsis', 'sm')} Más</button></div>`;
-  return `${ckWkNav()}${tools}<div class="ckweek">${days}</div><div class="mu ckhint">${gaps ? `${gaps} comida${gaps === 1 ? '' : 's'} sin planificar. ` : ''}Toca un plato para verlo, cambiar raciones, moverlo o copiarlo${matchMedia('(pointer: fine)').matches ? '; o arrástralo a otro hueco' : ''}. Los cambios se guardan solos.</div>`;
-}
-
-/* ---------- Pestaña «Recetas» ---------- */
-function ckFilt() {
-  const q = nt(ckF.q).trim(),
-    have = ckF.have
-      .split(/[,;\n]/)
-      .map(x => ingKey(x))
-      .filter(Boolean),
-    use = ckUse();
-  let L = CK().rec.filter(
-    r =>
-      (!q || nt([r.n, r.d, r.cat, ...(r.tags || []), ...(r.ing || []).map(x => x.n)].join(' ')).includes(q)) &&
-      (!ckF.fav || r.fav) &&
-      (!ckF.t || (ckTime(r) > 0 && ckTime(r) <= ckF.t)) &&
-      (!ckF.cat || r.cat === ckF.cat) &&
-      (!ckF.ml || !r.ml || !r.ml.length || r.ml.includes(ckF.ml))
-  );
-  if (have.length) {
-    const sc = r => {
-      const K = (r.ing || []).map(x => ' ' + ingKey(x.n) + ' ');
-      return have.filter(h => K.some(k => k.includes(' ' + h))).length;
-    };
-    return L.map(r => [r, sc(r), (r.ing || []).length])
-      .filter(x => x[1] > 0)
-      .sort((a, b) => b[1] - a[1] || a[2] - b[2])
-      .map(([r, n, t]) => ({ r, x: `Tienes ${n} de ${t} ingrediente${t === 1 ? '' : 's'}` }));
-  }
-  const O = {
-    rec: (a, b) => (b.ts || 0) - (a.ts || 0),
-    az: (a, b) => a.n.localeCompare(b.n, 'es'),
-    rap: (a, b) => (ckTime(a) || 999) - (ckTime(b) || 999),
-    uso: (a, b) => ((use[b.id] || {}).n || 0) - ((use[a.id] || {}).n || 0),
-    old: (a, b) => ((use[a.id] || {}).last || '0').localeCompare((use[b.id] || {}).last || '0')
-  };
-  return L.sort(O[ckF.ord] || O.rec).map(r => ({ r, x: ckNo(r).length ? 'Lleva ' + ckNo(r).join(', ').toLowerCase() : '' }));
-}
-const ckGridHTML = () => {
-  const L = ckFilt();
-  if (!CK().rec.length)
-    return empty(
-      `Aún no tienes recetas.<br><button class="btn sm" data-a="ckrn" style="margin-top:10px">${I('plus', 'sm')} Crear la primera</button>`
+    .filter(o => !sel.size || o.has.length)
+    .sort(
+      (a, b) =>
+        a.miss.length - b.miss.length || b.has.length - a.has.length || (ckFav(b.r.id) ? 1 : 0) - (ckFav(a.r.id) ? 1 : 0) || a.r.t - b.r.t
     );
-  return L.length
-    ? `<div class="ckgrid">${L.map(o => ckCard(o.r, o.x)).join('')}</div>`
-    : empty(ckF.have ? 'Ninguna receta lleva esos ingredientes.' : 'Ninguna receta encaja con la búsqueda.');
-};
-function ckRecs() {
-  const n = CK().rec.length,
-    act = (ckF.fav ? 1 : 0) + (ckF.t ? 1 : 0) + (ckF.cat ? 1 : 0) + (ckF.ml ? 1 : 0);
-  const chip = (a, i, on, l) => `<button class="ckch${on ? ' on' : ''}" data-a="${a}" data-i="${i}" aria-pressed="${on}">${l}</button>`;
-  return `<div class="cktools"><button class="btn sm" data-a="ckrn">${I('plus', 'sm')} Nueva receta</button><button class="btn ghost sm" data-a="ckimp">${I('clipboard-list', 'sm')} Pegar una receta</button><span class="sp"></span><span class="mu">${n} receta${n === 1 ? '' : 's'}</span></div>
-  <div class="ckfil"><label class="cksrch">${I('search', 'sm')}<input id="ckq" type="search" placeholder="Buscar receta o ingrediente" value="${esc(ckF.q)}" autocomplete="off"></label>
-  <div class="ckchs">${chip('ckff', 'fav', ckF.fav, `${I('heart', 'sm')} Favoritas`)}${[15, 30, 60].map(t => chip('ckft', t, ckF.t === t, `≤ ${t} min`)).join('')}${chip('ckfh', '', !!ckF.have || ckF.hv, `${I('cooking-pot', 'sm')} Con lo que tengo`)}</div>
-  <div class="ckchs"><select id="ckfc" aria-label="Categoría"><option value="">Todas las categorías</option>${CK_CAT.filter(c =>
-    CK().rec.some(r => r.cat === c)
-  )
-    .map(c => `<option ${ckF.cat === c ? 'selected' : ''}>${c}</option>`)
+}
+
+/* ---------- Piezas ---------- */
+const ckDots = () =>
+  `<div class="ckdots2" aria-hidden="true">${[0, 1, 2, 3].map(i => `<i class="${i === ckW.paso ? 'on' : i < ckW.paso ? 'ok' : ''}"></i>`).join('')}</div>`;
+const ckBack = () =>
+  ckW.paso ? `<button class="ckback" data-a="ckpaso" data-i="${ckW.paso - 1}">${I('chevron-left', 'sm')} Atrás</button>` : '<span></span>';
+const ckTop = () => `<div class="cktop">${ckBack()}${ckDots()}<span class="cksp"></span></div>`;
+/* Plato con su dibujo (sin fotos: el dibujo de la receta sobre un fondo de color). */
+const CK_BG = ['#f97362', '#f0a83a', '#34c77b', '#38bdf8', '#a78bfa', '#ec84f7', '#2dd4bf', '#fb923c'];
+const ckBg = r => CK_BG[[...r.id].reduce((a, c) => a + c.charCodeAt(0), 0) % CK_BG.length];
+const ckDish = (r, cls = '') => `<span class="ckdish ${cls}" style="--c:${ckBg(r)}" aria-hidden="true">${r.e}</span>`;
+const ckMissTxt = o =>
+  o.miss.length ? `Te falta: ${o.miss.map(i => ckIng(i)[1].toLowerCase()).join(', ')}` : ckSel.size ? '¡Tienes todo!' : '';
+
+function ckPaso0() {
+  const p = ckPers(),
+    favs = CK().fav.map(ckRec).filter(Boolean);
+  return `<div class="ckqh"><div class="ckqe">👋</div><h3>¿Para cuántas personas cocinas?</h3></div>
+  <div class="ckpers">${[1, 2, 3, 4, 5, 6]
+    .map(
+      n =>
+        `<button class="${n === p ? 'on' : ''}" data-a="ckpers" data-i="${n}" aria-pressed="${n === p}"><b>${n}</b><span>${n === 1 ? 'persona' : 'personas'}</span></button>`
+    )
+    .join('')}</div>
+  ${favs.length ? `<div class="ckfavs"><h4>${I('heart', 'sm')} Tus favoritas</h4><div class="ckrow">${favs.map(r => `<button class="ckmini" data-a="ckr" data-i="${r.id}">${ckDish(r, 'sm')}<span>${esc(r.n)}</span></button>`).join('')}</div></div>` : ''}`;
+}
+function ckPaso1() {
+  return `<div class="ckqh"><div class="ckqe">🤔</div><h3>¿Qué te apetece?</h3></div>
+  <div class="ckwant">${CK_WANT.map(
+    ([k, l, e, d]) =>
+      `<button class="${ckW.want === k ? 'on' : ''}" data-a="ckwant" data-i="${k}"><span class="ckwe">${e}</span><b>${l}</b><span class="mu">${d}</span></button>`
+  ).join('')}</div>`;
+}
+function ckPaso2() {
+  const n = ckMatch().length;
+  return `<div class="ckqh"><div class="ckqe">🧺</div><h3>¿Qué tienes o te gusta?</h3><p class="mu">Toca los ingredientes. Aceite, sal y especias se dan por hechos.</p></div>
+  ${CK_GR.map(
+    ([g, gl]) =>
+      `<h4 class="ckgh2">${gl}</h4><div class="ckings2">${CK_ING.filter(x => x[3] === g)
+        .map(
+          ([i, l, e]) =>
+            `<button class="${ckSel.has(i) ? 'on' : ''}" data-a="ckhay" data-i="${i}" aria-pressed="${ckSel.has(i)}"><span class="cke2">${e}</span><span class="ckl2">${l}</span>${ckSel.has(i) ? `<i class="ckok">${I('check', 'sm')}</i>` : ''}</button>`
+        )
+        .join('')}</div>`
+  ).join('')}
+  <div class="ckgo">${ckSel.size ? `<button class="btn ghost" data-a="ckclr">${I('x', 'sm')} Quitar (${ckSel.size})</button>` : ''}<button class="btn" data-a="ckpaso" data-i="3" ${n ? '' : 'disabled'}>${n ? `Ver ${n} receta${n === 1 ? '' : 's'} ${I('arrow-right', 'sm')}` : 'Ninguna receta con eso'}</button></div>`;
+}
+function ckPaso3() {
+  const L = ckMatch(),
+    p = ckPers(),
+    w = CK_WANT.find(x => x[0] === ckW.want);
+  const res = `<div class="ckres"><button data-a="ckpaso" data-i="0">${I('users', 'sm')} ${p} ${p === 1 ? 'persona' : 'personas'}</button><button data-a="ckpaso" data-i="1">${w[2]} ${w[1]}</button><button data-a="ckpaso" data-i="2">${ckSel.size ? [...ckSel].map(i => ckIng(i)[2]).join('') : '🧺 Cualquier ingrediente'}</button></div>`;
+  if (!L.length) return res + empty('No hay recetas con esa combinación. Prueba con otros ingredientes o con «Lo que sea».');
+  const i = ckW.idx % L.length,
+    o = L[i];
+  const top = `<div class="ckhero2" style="--c:${ckBg(o.r)}"><div class="ckhl"><span class="ckpro">Te propongo</span>${ckDish(o.r, 'xl')}</div><div class="ckhr"><h3>${esc(o.r.n)}</h3><div class="ckmeta">${I('clock', 'sm')} ${o.r.t} min · ${o.r.d === 'm' ? 'Media' : 'Fácil'} · ${p} ${p === 1 ? 'persona' : 'personas'}</div><div class="ckhave">${o.r.i
+    .map(
+      x =>
+        `<span class="${ckSel.has(x[0]) ? 'y' : ''}" title="${esc(ckIng(x[0])[1])}${ckSel.has(x[0]) ? ': lo tienes' : ': te falta'}">${ckIng(x[0])[2]}</span>`
+    )
     .join(
       ''
-    )}</select><select id="ckfm" aria-label="Comida"><option value="">Cualquier comida</option>${ML.map(([k, l]) => `<option value="${k}" ${ckF.ml === k ? 'selected' : ''}>${l}</option>`).join('')}</select><select id="ckfo" aria-label="Ordenar"><option value="rec" ${ckF.ord === 'rec' ? 'selected' : ''}>Recientes</option><option value="az" ${ckF.ord === 'az' ? 'selected' : ''}>De la A a la Z</option><option value="rap" ${ckF.ord === 'rap' ? 'selected' : ''}>Más rápidas</option><option value="uso" ${ckF.ord === 'uso' ? 'selected' : ''}>Más usadas</option><option value="old" ${ckF.ord === 'old' ? 'selected' : ''}>Hace más que no las comes</option></select>${act ? `<button class="link mu" data-a="ckfx">Quitar filtros</button>` : ''}</div>
-  ${ckF.have || ckF.hv ? `<label class="cksrch hv">${I('cooking-pot', 'sm')}<input id="ckhv" placeholder="¿Qué tienes? Ej.: pollo, arroz, pimiento" value="${esc(ckF.have)}" autocomplete="off"></label>` : ''}</div>
-  <div id="ckgrid">${ckGridHTML()}</div>`;
-}
-
-/* ---------- Pestaña «Lista» ---------- */
-function ckLis() {
-  const N = ckNeeds(),
-    planned = ckWeek().some(d => ML.some(([m]) => ckSlot(d, m).some(e => e.r))),
-    P = N.filter(x => x.st !== 'ok'),
-    D = N.filter(x => x.st === 'ok'),
-    sinPasar = P.filter(x => x.st === '').length;
-  const row = it =>
-    `<div class="row ckli${it.st === 'ok' ? ' is-done' : ''}"><input type="checkbox" class="ck" data-a="cklt" data-i="${esc(it.k)}" ${it.st === 'ok' ? 'checked' : ''} aria-label="${esc(it.n)}: comprado o ya en casa"><button class="link g" data-a="cklq" data-i="${esc(it.k)}" title="Cambiar la cantidad"><span class="tt">${esc(cap(it.n.toLowerCase()))}</span>${it.amt ? ` <b class="ckam">${esc(it.amt)}</b>` : ''}${it.rec.length ? `<em class="mu">${esc(it.rec.join(' · '))}</em>` : it.man ? '<em class="mu">Añadido a mano</em>' : ''}</button>${it.st === 'cart' ? `<span class="chip ac" title="Está en tu lista de Compra">${I('shopping-cart', 'sm')}</span>` : ''}<button class="ib" data-a="cklx" data-i="${esc(it.k)}" aria-label="Quitar ${esc(it.n)} de la lista">${I('x', 'sm')}</button></div>`;
-  const groups = CK_AIS.map(a => [a, P.filter(x => x.ai === a)])
-    .filter(([, L]) => L.length)
-    .map(
-      ([a, L]) =>
-        `<div class="ckgh">${tile(...CK_AIS_IC[a])}<b>${a}</b><span class="mu">${L.length}</span></div>${L.sort((x, y) =>
-          x.n.localeCompare(y.n, 'es')
-        )
-          .map(row)
-          .join('')}`
-    )
-    .join('');
-  const lr = ckLr(),
-    hidden = Object.keys(lr.no).length + Object.keys(lr.q).length;
-  return `${ckWkNav()}<div class="grid2"><div class="card wide" data-v="comidas" data-k="lis"><h3><span class="t">${I('shopping-cart')} Lista de la compra <span class="cnt">${P.length ? P.length + ' por comprar' : ''}</span></span></h3>
-  ${
-    !N.length
-      ? empty(
-          planned
-            ? 'Las recetas de esta semana no tienen ingredientes apuntados.'
-            : `Cuando pongas recetas en el menú de la semana, aquí saldrá todo lo que necesitas, junto y por secciones del súper.<br><button class="btn sm" data-a="cktab" data-i="sem" style="margin-top:10px">${I('calendar-range', 'sm')} Planificar la semana</button>`
-        )
-      : `<div class="mu cksm">Sale del menú de la semana y se actualiza solo. Marca lo que ya tienes en casa o lo que compres.</div>${groups || '<div class="empty">Ya lo tienes todo.</div>'}${D.length ? `<details class="ckdone"><summary>Comprado o en casa · ${D.length}</summary>${D.map(row).join('')}</details>` : ''}`
-  }
-  <div class="f inl ckaddm"><input id="ckx" placeholder="Añadir algo más (ej. servilletas)" autocomplete="off"><button class="btn ghost" data-a="cklx2">${I('plus')} Añadir</button></div>
-  <div class="ckqa">${sinPasar ? `<button class="btn" data-a="cksend">${I('shopping-cart', 'sm')} Pasar ${sinPasar} a la lista de Compra</button>` : ''}${hidden ? `<button class="btn ghost sm" data-a="cklr">${I('undo-2', 'sm')} Deshacer cambios a mano</button>` : ''}</div>
-  <div class="mu cksm">Al pasarlas a Compra puedes usar tus tiendas y pasillos; lo que marques allí se marca aquí también.</div></div></div>`;
-}
-
-/* ---------- Pestaña «Menús» (guardados) ---------- */
-function ckMen() {
-  const T = CK().tpl;
-  const card = t => {
-    const n = t.d.reduce((a, d) => a + ML.reduce((b, [m]) => b + ((d && d[m]) || []).length, 0), 0);
-    return `<div class="card ckmc" data-v="comidas" data-k="tpl-${t.id}"><h3><span class="t">${I('book-open')} ${esc(t.n)} <span class="cnt">${n} plato${n === 1 ? '' : 's'}</span></span><button class="ib" data-a="cktpm" data-i="${t.id}" aria-label="Opciones de ${esc(t.n)}">${I('ellipsis')}</button></h3><div class="ckmd">${t.d
-      .map((d, i) => {
-        const L = ML.flatMap(([m]) => ((d && d[m]) || []).map(e => ckEntName(e)));
-        return `<div><b>${CK_DAYS[i].slice(0, 3)}</b><span>${L.length ? esc(L.join(', ')) : '<i class="mu">—</i>'}</span></div>`;
-      })
-      .join(
-        ''
-      )}</div><div class="ckqa"><button class="btn sm" data-a="ckuse" data-i="${t.id}">${I('calendar-range', 'sm')} Usar en una semana</button></div></div>`;
-  };
-  return `<div class="cktools"><button class="btn sm" data-a="cksave">${I('save', 'sm')} Guardar la semana como menú</button><span class="sp"></span><span class="mu">${T.length} menú${T.length === 1 ? '' : 's'}</span></div>${
-    T.length
-      ? `<div class="grid2">${T.map(card).join('')}</div>`
-      : `<div class="card">${empty('Guarda una semana que te guste (habitual, saludable, rápida, de invierno…) para volver a usarla cuando quieras.')}</div>`
-  }`;
+    )}</div>${ckMissTxt(o) ? `<div class="ckmiss${o.miss.length ? '' : ' ok'}">${ckMissTxt(o)}</div>` : ''}<div class="ckqa"><button class="btn" data-a="ckr" data-i="${o.r.id}">${I('book-open', 'sm')} Ver receta</button>${L.length > 1 ? `<button class="btn ghost" data-a="ckotra">${I('shuffle', 'sm')} Otra idea</button>` : ''}</div></div></div>`;
+  const more = L.filter((_, j) => j !== i).slice(0, 12);
+  return (
+    res +
+    top +
+    (more.length
+      ? `<h4 class="ckgh2">Más ideas</h4><div class="ckmore3">${more
+          .map(
+            x =>
+              `<button class="ckpi" data-a="ckr" data-i="${x.r.id}">${ckDish(x.r, 'sm')}<span class="g"><b>${esc(x.r.n)}</b><span class="mu">${x.r.t} min${ckSel.size ? ' · ' + (x.miss.length ? `faltan ${x.miss.length}` : 'tienes todo') : ''}</span></span>${ckFav(x.r.id) ? `<span class="ckfh">${I('heart', 'sm')}</span>` : ''}</button>`
+          )
+          .join('')}</div>`
+      : '')
+  );
 }
 
 function vComidas() {
-  if (!['ini', 'sem', 'rec', 'lis', 'men'].includes(ckTab)) ckTab = 'ini';
-  const tabs = `<div class="seg dtabs cktabs" role="tablist" aria-label="Menú">${[
-    ['ini', 'Inicio'],
-    ['sem', 'Semana'],
-    ['rec', 'Recetas'],
-    ['lis', 'Lista'],
-    ['men', 'Menús']
-  ]
-    .map(
-      ([k, l]) =>
-        `<button role="tab" class="${ckTab === k ? 'on' : ''}" aria-selected="${ckTab === k}" data-a="cktab" data-i="${k}">${l}</button>`
-    )
-    .join('')}</div>`;
-  const body = { ini: ckIni, sem: ckSem, rec: ckRecs, lis: ckLis, men: ckMen }[ckTab]();
-  if (ckTab !== 'ini') VIS.comidas = [];
-  return `<div class="hdr dinh"><div><h2>Menú</h2></div></div>${tabs}<div class="ckbody ck-${ckTab}">${body}</div>`;
-}
-
-/* Después de pintar: búsqueda sin perder el foco, filtros y arrastrar platos entre huecos (ordenador). */
-function ckMount() {
-  const x = $('#ckx');
-  if (x) x.onkeydown = e => e.key === 'Enter' && (e.preventDefault(), A.cklx2());
-  const q = $('#ckq'),
-    hv = $('#ckhv'),
-    upd = () => {
-      const g = $('#ckgrid');
-      if (g) g.innerHTML = ckGridHTML();
-    };
-  if (q)
-    q.oninput = () => {
-      ckF.q = q.value;
-      upd();
-    };
-  if (hv) {
-    hv.oninput = () => {
-      ckF.have = hv.value;
-      upd();
-    };
-    if (ckF.hv && !ckF.have) hv.focus();
-  }
-  [
-    ['#ckfc', 'cat'],
-    ['#ckfm', 'ml'],
-    ['#ckfo', 'ord']
-  ].forEach(([s, k]) => {
-    const e = $(s);
-    if (e)
-      e.onchange = () => {
-        ckF[k] = e.value;
-        render();
-      };
-  });
-}
-/* Arrastrar un plato a otro hueco (ratón). Se mueve; con Ctrl o Alt pulsado, se copia. */
-let ckDrag = null;
-document.addEventListener('dragstart', e => {
-  const b = e.target.closest && e.target.closest('[data-ck]');
-  if (!b) return;
-  ckDrag = b.dataset.ck;
-  e.dataTransfer.effectAllowed = 'copyMove';
-  e.dataTransfer.setData('text/plain', ckEntName((ckFind(ckDrag) || {}).e || {}));
-  b.classList.add('dragging');
-});
-document.addEventListener('dragover', e => {
-  const s = ckDrag && e.target.closest && e.target.closest('[data-drop]');
-  document.querySelectorAll('.ckslot.dropto').forEach(x => x !== s && x.classList.remove('dropto'));
-  if (!s) return;
-  e.preventDefault();
-  s.classList.add('dropto');
-});
-document.addEventListener('drop', e => {
-  const s = ckDrag && e.target.closest && e.target.closest('[data-drop]');
-  if (!s) return;
-  e.preventDefault();
-  const [d, m] = s.dataset.drop.split('|');
-  ckMoveTo(ckDrag, d, m, e.ctrlKey || e.altKey || e.metaKey);
-  ckDrag = null;
-});
-document.addEventListener('dragend', () => {
-  ckDrag = null;
-  document.querySelectorAll('.ckslot.dropto, .cke.dragging').forEach(x => x.classList.remove('dropto', 'dragging'));
-});
-/* Buscar un plato por «fecha|comida|id». */
-function ckFind(k) {
-  const [d, m, i] = String(k).split('|'),
-    L = ckSlot(d, m),
-    e = L.find(x => x.id === i);
-  return e ? { d, m, e } : null;
-}
-function ckMoveTo(k, d, m, copy) {
-  const f = ckFind(k);
-  if (!f) return;
-  if (f.d === d && f.m === m && !copy) return;
-  const n = { ...f.e, id: id() };
-  if (!copy) {
-    const L = ckSlotW(f.d, f.m);
-    L.splice(L.indexOf(f.e), 1);
-  }
-  ckSlotW(d, m).push(n);
-  ckTidy();
-  ch();
-  toast(`${ckEntName(n)} ${copy ? 'copiada' : 'movida'} a ${mlName(m).toLowerCase()} del ${ckDayN(d).toLowerCase()}`);
+  VIS.comidas = [];
+  const body = [ckPaso0, ckPaso1, ckPaso2, ckPaso3][ckW.paso] || ckPaso0;
+  return `<div class="hdr dinh"><div><h2>¿Qué cocino hoy?</h2></div></div><div class="ckwiz">${ckTop()}<div class="ckstep2">${body()}</div></div>`;
 }

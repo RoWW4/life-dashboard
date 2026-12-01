@@ -32,7 +32,7 @@ En ningún archivo del repositorio (código, comentarios, ejemplos, `PENDIENTES.
 - `js/nube.js` · sincronización con Supabase
 - `js/banco.js` · clasificar, limpiar e importar movimientos del banco
 - `js/interfaz.js` · piezas comunes (ventanas, avisos, dictado, iconos, filas, calendario, gráfico de gasto)
-- `js/vistas/*.js` · una por sección: `dia`, `tareas`, `compra`, `comidas` (sección «Menú»: recetas, semana, lista y menús guardados; datos en `S.cocina`), `finanzas` (+ Resumen), `inversiones`, `facturas`, `salud`, `coche`, `mascotas`, `ajustes` (+ Documentos e inicio de sesión)
+- `js/vistas/*.js` · una por sección: `dia`, `tareas`, `compra`, `comidas` (sección «Menú»: «¿Qué cocino hoy?» por pasos con su recetario; datos en `S.cocina`), `finanzas` (+ Resumen), `inversiones`, `facturas`, `salud`, `coche`, `mascotas`, `ajustes` (+ Documentos e inicio de sesión)
 - `js/render.js` · pintar la sección, menú y tema
 - `js/formularios.js` · ventanas de añadir/editar (tareas, movimientos, compra, reglas, calendario, documentos, metas, compartir, deseos); las de `facturas`, `coche`, `mascotas` y `comidas` en `js/formularios-<sección>.js`
 - `js/voz.js` · entrada rápida y por voz
