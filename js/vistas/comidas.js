@@ -1848,13 +1848,155 @@ const ckMine = () =>
       t: +x.t || 0,
       k: Array.isArray(x.k) ? x.k : [],
       i: (Array.isArray(x.i) ? x.i : []).map(i => [i, 0]),
-      s: String(x.nota || '')
-        .split('\n')
-        .map(l => l.trim())
-        .filter(Boolean),
+      s: (Array.isArray(x.st) && x.st.length ? x.st : String(x.nota || '').split('\n')).map(l => String(l).trim()).filter(Boolean),
+      ingL: (Array.isArray(x.ing) ? x.ing : []).map(l => String(l).trim()).filter(Boolean),
+      sv: Math.max(0, Math.round(+x.sv || 0)),
       b: '',
       mine: true
     }));
+/* ---------- Separar una receta escrita (la descripción de un vídeo, una nota…) en ingredientes y pasos ---------- */
+const CK_UNI = [
+  ['kg', /^(kg|kgs|kilos?|kilogramos?)$/],
+  ['g', /^(g|gr|grs|gramos?)$/],
+  ['l', /^(l|lt|litros?)$/],
+  ['ml', /^(ml|mililitros?)$/],
+  ['cda', /^(cda|cdas|cucharadas?)$/],
+  ['cdta', /^(cdta|cdtas|cucharaditas?)$/],
+  ['taza', /^tazas?$/],
+  ['vaso', /^vasos?$/],
+  ['diente', /^dientes?$/],
+  ['lata', /^latas?$/],
+  ['sobre', /^sobres?$/],
+  ['pizca', /^pizcas?$/],
+  ['puñado', /^puñados?$/],
+  ['loncha', /^lonchas?$/],
+  ['rebanada', /^rebanadas?$/]
+];
+const CK_FR = { '½': 0.5, '¼': 0.25, '¾': 0.75, '⅓': 1 / 3, '⅔': 2 / 3 };
+/* «200 g de pasta», «1/2 cebolla», «2 cdas aceite» → {q, u, n}; sin cantidad, q = 0. */
+function ckIngParse(line) {
+  const L = String(line).trim(),
+    m = L.match(/^(\d+(?:[.,]\d+)?(?:\s*[½¼¾⅓⅔]|\s+\d\/\d|\/\d+)?|[½¼¾⅓⅔])\s*(.*)$/);
+  if (!m) return { q: 0, u: '', n: L };
+  let t = m[1].replace(',', '.'),
+    q = 0,
+    f;
+  if ((f = t.match(/^(\d+)\s*([½¼¾⅓⅔])$/))) q = +f[1] + CK_FR[f[2]];
+  else if (CK_FR[t]) q = CK_FR[t];
+  else if ((f = t.match(/^(\d+)\s+(\d)\/(\d)$/))) q = +f[1] + f[2] / f[3];
+  else if ((f = t.match(/^(\d+)\/(\d+)$/))) q = f[1] / f[2];
+  else q = parseFloat(t) || 0;
+  const rest = m[2].trim(),
+    w = rest.match(/^([a-záéíóúñ]+)\.?\s+(.*)$/i),
+    un = w && CK_UNI.find(([, r]) => r.test(w[1].toLowerCase()));
+  return un ? { q, u: un[0], n: w[2].replace(/^de\s+/i, '').trim() } : { q, u: '', n: rest };
+}
+/* Plural sencillo de la primera palabra («pechuga» → «pechugas», «diente» → «dientes», «limón» → «limones»). */
+const ckPl = w => (/s$/i.test(w) ? w : /[aeiouáéó]$/i.test(w) ? w + 's' : w.replace(/ó(n)$/, 'o$1').replace(/á(n)$/, 'a$1') + 'es');
+/* Una línea de ingrediente con la cantidad multiplicada por k (si tiene cantidad). */
+const ckIngScale = (line, k) => {
+  if (!k || Math.abs(k - 1) < 0.01) return line;
+  const x = ckIngParse(line);
+  if (!x.q) return line;
+  const q = x.q * k,
+    n = ['g', 'ml'].includes(x.u) ? String(q >= 100 ? Math.round(q / 10) * 10 : Math.round(q)) : fmtNum(q, x.u),
+    many = q > 1.01,
+    u = x.u && many && !['g', 'kg', 'ml', 'l', 'cda', 'cdta'].includes(x.u) ? ckPl(x.u) : x.u,
+    nn = !x.u && many ? x.n.replace(/^([a-záéíóúñ]+)/i, w => ckPl(w)) : x.n;
+  return `${n}${u ? ' ' + u : ''} ${u ? 'de ' : ''}${nn}`.replace(/\s+/g, ' ');
+};
+const CK_VERB =
+  /^(bate|batir|mezcla|mezclar|añade|añadir|agrega|echa|echar|corta|cortar|pica|picar|hornea|hornear|cuece|cocer|cocina|fríe|freír|frie|sofríe|sofrie|saltea|saltear|calienta|calentar|pon|poner|deja|dejar|sirve|servir|precalienta|tritura|triturar|remueve|incorpora|vierte|verter|dora|dorar|cubre|monta|montar|lava|pela|pelar|reserva|enfría|espolvorea|unta|rellena|amasa|forma|retira|escurre|lleva|tapa|baja|sube|ralla|rallar|marina|adoba|coloca|reparte|decora|disfruta|termina|cuaja|aplasta|enrolla|machaca|sazona|salpimienta|hierve|hervir|derrite|funde)\b/i;
+const CK_SEC_I = /^(ingredientes|ingredients|necesitas|lo que necesitas)\b/i,
+  CK_SEC_S =
+    /^(preparaci[oó]n|elaboraci[oó]n|instrucciones|pasos|procedimiento|modo de (preparaci[oó]n|hacerlo)|c[oó]mo (se )?hace(rlo)?|receta paso a paso|steps|method)\b/i;
+/* Texto → {n, ing, st, sv, t}. Pensado para descripciones de TikTok, Instagram o YouTube: a veces en una sola línea,
+   con emojis o guiones como viñetas y pasos numerados. */
+function ckParseRecipe(txt) {
+  let s = String(txt || '')
+    .replace(/\r/g, '')
+    .replace(/#[\p{L}\p{N}_]+/gu, ' ')
+    .replace(/@[\w.]+/g, ' ');
+  // Separar en líneas: títulos de partes, viñetas (•, -, ✅, 👉…) y pasos numerados (1. 2) 1️⃣).
+  s = s
+    .replace(
+      /\s*(ingredientes|preparaci[oó]n|elaboraci[oó]n|instrucciones|pasos|procedimiento|modo de preparaci[oó]n)\s*[:：]/gi,
+      '\n$1:\n'
+    )
+    .replace(/\s*(?:[•▪◦●✔✅☑👉➡▶🔸🔹⭐🟢🔴⚪️]|\uFE0F)+\s*/gu, m => (/\S/.test(m.replace(/\uFE0F/g, '')) ? '\n' : ' '))
+    .replace(/(^|\s)[-–—*]\s+/g, '\n')
+    .replace(/\s(\d{1,2})\s*[.)]\s+(?=\p{L})/gu, '\n$1. ')
+    .replace(/(\d)\uFE0F?\u20E3\s*/gu, '\n$1. ');
+  const L = s
+    .split('\n')
+    .map(l => l.replace(/^[\p{Extended_Pictographic}\s]+|[\p{Extended_Pictographic}\s]+$/gu, '').trim())
+    .filter(Boolean);
+  const all = L.join('\n'),
+    sv = all.match(/(?:para|raciones?|porciones?)\s*:?\s*(\d{1,2})|(\d{1,2})\s*(?:personas|raciones|porciones|comensales)/i),
+    tm = all.match(
+      /(?:\ben|tiempo(?: total)?|total|listo en|lista en)\s*:?\s*(\d{1,3})\s*(?:min\b|minutos)|(?:\ben|tiempo(?: total)?|total)\s*:?\s*(\d)\s*(?:h\b|horas?)/i
+    );
+  const out = { n: '', ing: [], st: [], sv: sv ? +(sv[1] || sv[2]) : 0, t: tm ? (tm[1] ? +tm[1] : +tm[2] * 60) : 0 };
+  let mode = '';
+  const verb = l => CK_VERB.test(l.replace(/^\d{1,2}\s*[.)-]\s*/, ''));
+  const looksIng = l => l.length <= 60 && (/^(\d|[½¼¾⅓⅔]|un[ao]?\s|media?\s)/i.test(l) || (!/[.!?]$/.test(l) && l.split(' ').length <= 5));
+  for (const l of L) {
+    if (CK_SEC_I.test(l)) {
+      mode = 'i';
+      const rest = l.replace(CK_SEC_I, '').replace(/^\s*[:：]\s*/, '');
+      if (rest) rest.split(/,\s*|;\s*/).forEach(x => x.trim() && out.ing.push(x.trim()));
+      continue;
+    }
+    if (CK_SEC_S.test(l)) {
+      mode = 's';
+      const rest = l.replace(CK_SEC_S, '').replace(/^\s*[:：]\s*/, '');
+      if (rest) out.st.push(rest);
+      continue;
+    }
+    if (!mode && !out.n && !looksIng(l) && !verb(l)) {
+      out.n = l.replace(/[.:!]+$/, '').slice(0, 80);
+      continue;
+    }
+    const step = l.replace(/^\d{1,2}\s*[.)-]\s*/, '').trim();
+    if (verb(l) && (mode !== 'i' || !looksIng(l) || /^\D/.test(l))) {
+      if (mode !== 's' && !CK_SEC_S.test(l)) mode = mode || 's';
+      if (step) out.st.push(step);
+    } else if (mode === 'i' || (!mode && looksIng(l))) {
+      // «200 g de pasta, 1 pechuga, nata y queso» en una sola línea: uno por cada coma.
+      (l.includes(',') ? l.split(/,\s*|\s+y\s+(?=\D)/) : [l]).forEach(x => x.trim() && out.ing.push(x.trim().replace(/[.;]$/, '')));
+    } else if (step) out.st.push(step);
+  }
+  // Sin partes reconocibles (todo seguido): frases que empiezan por un verbo = pasos; una lista tras «:» = ingredientes.
+  if (!out.ing.length && !out.st.length) {
+    out.n = '';
+    all
+      .split(/(?<=[.!?])\s+|\n/)
+      .map(x => x.trim())
+      .filter(Boolean)
+      .forEach(f => {
+        const c = f.match(/:\s*([^:]+,[^:]+)$/);
+        if (verb(f)) out.st.push(f);
+        else if (c)
+          c[1]
+            .replace(/\.$/, '')
+            .split(/,\s*|\s+y\s+/)
+            .forEach(x => x.trim() && out.ing.push(x.trim()));
+        else if (!out.n) out.n = f.replace(/[.:!]+$/, '').slice(0, 80);
+      });
+  }
+  if (!out.n && L[0] && L[0].length <= 80) out.n = L[0];
+  // Nombre limpio: sin emojis, solo la primera frase y sin «Para 2 personas…» o «lista en 20 minutos».
+  out.n = out.n
+    .replace(/[\p{Extended_Pictographic}\uFE0F]/gu, '')
+    .split(/[.!?]\s|\s[|–—-]\s/)[0]
+    .replace(/[,;:]?\s*(para \d+|en \d+ min|listas? en|\d+ personas|\d+ raciones).*$/i, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 70);
+  if (out.n && out.n === out.n.toUpperCase()) out.n = out.n.toLowerCase(); // TÍTULOS EN MAYÚSCULAS → normales
+  out.n = cap(out.n.replace(/^receta( de)?\s*[:\-]?\s*/i, '') || out.n);
+  return out;
+}
 const ckAll = () => [...ckMine(), ...CK_REC];
 const ckRec = i => ckAll().find(r => r.id === i);
 const ckWant = r => ({

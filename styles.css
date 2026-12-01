@@ -1675,3 +1675,9 @@ input.sw:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
 .ckings2.sm{grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:6px;max-height:300px;overflow:auto;padding:2px}
 .ckings2.sm button{padding:8px 2px 6px;border-radius:14px;gap:3px}.ckings2.sm .cke2{font-size:24px}.ckings2.sm .ckl2{font-size:11px}
 @media(max-width:760px){.ov:has(.ckdlgf){padding:0;place-items:end stretch}.dlg.ckdlgf{max-width:none;border-radius:22px 22px 0 0;max-height:94dvh;border-bottom:0}}
+.cklnk{display:flex;gap:6px}.cklnk input{flex:1;min-width:0}.cklnk .btn{flex-shrink:0}.cklnk .btn:disabled{opacity:.6}
+.ckmsg{font-size:13px;line-height:1.45;padding:10px 12px;border-radius:12px;background:var(--card2);border:1px solid var(--bd);color:var(--tx2)}
+.ckmsg.ok{background:var(--oks);border-color:transparent;color:var(--ok)}.ckmsg.wa{background:var(--was);border-color:transparent;color:var(--wa)}.ckmsg.er{background:var(--ers);border-color:transparent;color:var(--er)}
+.ckmore2 summary{cursor:pointer;font-size:13px;color:var(--mu);font-weight:500}.ckmore2 summary span{font-size:16px;letter-spacing:2px}
+.ckstat.ckst3{grid-template-columns:repeat(auto-fit,minmax(110px,1fr))}.ckstat.ckst3 .ckpp{grid-column:span 2}
+.dlg.ckdlgf textarea{font:inherit;font-size:14.5px;line-height:1.5}

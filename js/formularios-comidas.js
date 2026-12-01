@@ -24,6 +24,9 @@ function ckToShop(r, p, ids) {
 }
 
 /* ---------- Ficha de la receta ---------- */
+/* Selector de personas de la ficha. */
+const ckPersBox = p =>
+  `<div class="ckpp"><span>personas</span><span class="ckstep"><button id="ckm" aria-label="Una persona menos" ${p <= 1 ? 'disabled' : ''}>${I('minus', 'sm')}</button><b>${p}</b><button id="ckp" aria-label="Una persona más" ${p >= 8 ? 'disabled' : ''}>${I('plus', 'sm')}</button></span></div>`;
 function ckDetail(id) {
   const r = ckRec(id);
   if (!r) return;
@@ -37,8 +40,12 @@ function ckDetail(id) {
     const miss = r.i.filter(x => !ckSel.has(x[0])).map(x => x[0]);
     dlg.innerHTML = `<div class="ckhead" style="--c:${ckBg(r)}">${ckDish(r, 'xxl')}<button class="ib ckclose" data-close aria-label="Cerrar">${I('x')}</button></div>
     <div class="ckdb"><div class="ckdh2"><h3>${esc(r.n)}</h3><button class="ckfav${ckFav(r.id) ? ' on' : ''}" id="ckdf" aria-pressed="${ckFav(r.id)}" aria-label="${ckFav(r.id) ? 'Quitar de favoritas' : 'Guardar en favoritas'}">${I('heart')}</button></div>
-    ${r.mine ? `${r.url ? `<a class="btn ckvid" href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">${I('external-link', 'sm')} Ver en ${esc(ckHost(r.url) || 'la web')}</a>` : ''}${r.t ? `<div class="mu cksm">${I('clock', 'sm')} ${r.t} min</div>` : ''}` : `<div class="ckstat"><div><b>${r.t} min</b><span>en total</span></div><div><b>${r.d === 'm' ? 'Media' : 'Fácil'}</b><span>dificultad</span></div><div class="ckpp"><span>personas</span><span class="ckstep"><button id="ckm" aria-label="Una persona menos" ${p <= 1 ? 'disabled' : ''}>${I('minus', 'sm')}</button><b>${p}</b><button id="ckp" aria-label="Una persona más" ${p >= 8 ? 'disabled' : ''}>${I('plus', 'sm')}</button></span></div></div>`}
-    <div class="cksec"><h4>Ingredientes</h4><ul class="ckings">${r.i
+    ${r.mine ? `${r.url ? `<a class="btn ckvid" href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">${I('external-link', 'sm')} Ver en ${esc(ckHost(r.url) || 'la web')}</a>` : ''}${r.t || r.sv ? `<div class="ckstat ckst3">${r.t ? `<div><b>${r.t} min</b><span>en total</span></div>` : ''}${r.sv ? ckPersBox(p) : ''}</div>` : ''}` : `<div class="ckstat"><div><b>${r.t} min</b><span>en total</span></div><div><b>${r.d === 'm' ? 'Media' : 'Fácil'}</b><span>dificultad</span></div>${ckPersBox(p)}</div>`}
+    <div class="cksec"><h4>Ingredientes</h4>${
+      r.mine && r.ingL.length
+        ? `<ul class="ckings">${r.ingL.map(l => `<li><span class="ckin">${esc(ckIngScale(l, r.sv ? p / r.sv : 1))}</span></li>`).join('')}</ul>${r.sv && p !== r.sv ? `<div class="mu cksm">Cantidades para ${p} (la receta es para ${r.sv}).</div>` : ''}`
+        : ''
+    }<ul class="ckings"${r.mine && r.ingL.length ? ' hidden' : ''}>${r.i
       .map(
         x =>
           `<li class="${ckSel.has(x[0]) ? 'y' : 'n'}"><span class="ckie">${ckIng(x[0])[2]}</span><span class="ckin">${esc(ckIng(x[0])[1])}</span><span class="ckq">${esc(ckAmt(x, p))}</span>${ckSel.size ? `<span class="ckst2">${ckSel.has(x[0]) ? I('check', 'sm') : 'Falta'}</span>` : ''}</li>`
@@ -48,7 +55,7 @@ function ckDetail(id) {
     ${
       r.mine && !r.s.length
         ? ''
-        : `<div class="cksec"><h4>${r.mine ? 'Notas y pasos' : 'Preparación'}</h4><ol class="cksteps">${r.s
+        : `<div class="cksec"><h4>Preparación</h4><ol class="cksteps">${r.s
             .map(
               (s, j) =>
                 `<li class="${done.has(j) ? 'on' : ''}" data-s="${j}"><span class="ckn2">${j + 1}</span><span>${esc(s)}${ckStepMin(s) ? ` <button class="ckt" data-t="${ckStepMin(s)}">${I('timer', 'sm')} ${ckStepMin(s)} min</button>` : ''}</span></li>`
@@ -128,7 +135,16 @@ function ckCook(r, p) {
     o.innerHTML = `<div class="ckcw" role="dialog" aria-modal="true" aria-label="Cocinar ${esc(r.n)}"><div class="ckch2"><button class="ib" data-x aria-label="Salir">${I('x')}</button><b>${r.e} ${esc(r.n)}</b><span class="mu">Paso ${i + 1} de ${r.s.length}</span></div>
     <div class="ckbar"><i style="width:${((i + 1) / r.s.length) * 100}%"></i></div>
     <div class="ckcs"><span class="ckcn2">${i + 1}</span><p>${esc(s)}</p>${mn ? `<button class="btn ghost" data-t="${mn}">${I('timer', 'sm')} Temporizador de ${mn} min</button>` : ''}</div>
-    <details class="ckci"><summary>Ingredientes para ${p} ${p === 1 ? 'persona' : 'personas'}</summary><ul class="ckings">${r.i.map(x => `<li><span class="ckie">${ckIng(x[0])[2]}</span><span class="ckin">${esc(ckIng(x[0])[1])}</span><span class="ckq">${esc(ckAmt(x, p))}</span></li>`).join('')}</ul></details>
+    <details class="ckci"><summary>${r.mine && !r.sv ? 'Ingredientes' : `Ingredientes para ${p} ${p === 1 ? 'persona' : 'personas'}`}</summary><ul class="ckings">${
+      r.mine && r.ingL.length
+        ? r.ingL.map(l => `<li><span class="ckin">${esc(ckIngScale(l, r.sv ? p / r.sv : 1))}</span></li>`).join('')
+        : r.i
+            .map(
+              x =>
+                `<li><span class="ckie">${ckIng(x[0])[2]}</span><span class="ckin">${esc(ckIng(x[0])[1])}</span><span class="ckq">${esc(ckAmt(x, p))}</span></li>`
+            )
+            .join('')
+    }</ul></details>
     <div class="ckcf"><button class="btn ghost" data-p ${i ? '' : 'disabled'}>${I('chevron-left', 'sm')} Anterior</button><button class="btn" data-n>${i < r.s.length - 1 ? `Siguiente ${I('chevron-right', 'sm')}` : `${I('check', 'sm')} Terminar`}</button></div></div>`;
     o.querySelector('[data-x]').onclick = close;
     o.querySelector('[data-p]').onclick = () => {
@@ -184,33 +200,105 @@ function ckTimer(min, n) {
   toast(`Temporizador de ${min} min en marcha`);
 }
 
-/* ---------- Tus recetas: guardar una de TikTok, Instagram, YouTube o una web ----------
-   Desde el panel no se pueden leer esos vídeos, así que se guarda el enlace con su nombre y sus ingredientes (los que salgan
-   en el texto compartido se marcan solos). Así entra en las propuestas como las demás. pre: {url, n, nota} (de «Compartir»). */
+/* ---------- Tus recetas: sacar la receta de TikTok, Instagram, YouTube o una web ----------
+   El servicio «receta-enlace» de Supabase lee la descripción del vídeo (o la receta de la web) y aquí se separa en ingredientes
+   y pasos (ckParseRecipe, en vistas/comidas.js). Sin inteligencia artificial: si la receta solo se dice en el vídeo, no sale.
+   pre: {url, n, nota} (de «Compartir»). Se guarda en S.cocina.mias: {id, n, e, url, ing: [líneas], st: [pasos], sv, t, i, k}. */
 const CK_EMO = ['🍝', '🍛', '🍲', '🥘', '🍜', '🍕', '🍔', '🌯', '🥙', '🥗', '🍳', '🥔', '🍗', '🐟', '🥩', '🥞', '🍰', '🍪'];
+/* Dibujo que encaja con el nombre o los ingredientes. */
+const ckEmoGuess = (n, ids) => {
+  const k = nt(n);
+  const R2 = [
+    [/pasta|espagueti|macarron|tallarin|lasana|fideo|carbonara|pesto/, '🍝'],
+    [/curry/, '🍛'],
+    [/ramen|wok|noodle/, '🍜'],
+    [/paella|arroz/, '🥘'],
+    [/pizza/, '🍕'],
+    [/hamburguesa|burger/, '🍔'],
+    [/burrito|fajita|wrap|tacos?/, '🌯'],
+    [/kebab|pita/, '🥙'],
+    [/ensalada|poke|bowl/, '🥗'],
+    [/tortilla|huevo|revuelto/, '🍳'],
+    [/patata/, '🥔'],
+    [/sopa|crema|guiso|lentejas|garbanzos|estofado/, '🍲'],
+    [/pollo/, '🍗'],
+    [/salmon|merluza|pescado|bacalao|atun/, '🐟'],
+    [/tortita|pancake|crepe/, '🥞'],
+    [/tarta|bizcocho|pastel|postre|brownie|cake/, '🍰'],
+    [/galleta|cookie/, '🍪'],
+    [/carne|ternera|cerdo|filete/, '🥩']
+  ];
+  const m = R2.find(([r]) => r.test(k));
+  return m ? m[1] : ids.includes('pasta') ? '🍝' : ids.includes('arroz') ? '🥘' : '🍲';
+};
+/* Pedir al servicio el texto del enlace. Devuelve {title, text, recipe, source} o lanza un error con un mensaje para Rocío. */
+async function ckFetchLink(url) {
+  if (!sb || !user) throw new Error('Inicia sesión en el panel para poder leer enlaces');
+  const { data, error } = await sb.functions.invoke('receta-enlace', { body: { url } });
+  if (error) {
+    let m = '';
+    try {
+      m = (await error.context.json()).error;
+    } catch (e) {}
+    throw new Error(m || 'No se pudo leer el enlace');
+  }
+  return data || {};
+}
 function ckMineForm(x, pre) {
   const n = !x;
-  x = x || { n: '', e: '🍝', url: '', i: [], t: (pre && ckStepMin([pre.n, pre.nota].join(' '))) || '', k: [], nota: '', ...(pre || {}) };
-  const sel = new Set(n && pre ? ckFindIng([pre.n, pre.nota].join(' ')) : x.i || []),
+  x = x || { n: '', e: '', url: '', ing: [], st: [], sv: '', t: '', i: [], k: [], ...(pre || {}) };
+  if (n && pre && pre.n) x.n = ckParseRecipe(pre.n).n || pre.n; // nombre limpio (sin emojis ni «en 15 minutos»)
+  if (!n && !(x.st || []).length && x.nota) x = { ...x, st: x.nota.split('\n').filter(Boolean) }; // recetas guardadas antes
+  const sel = new Set(x.i || []),
     tags = new Set(x.k || []);
-  let emo = x.e || '🍝';
+  let emo = x.e || '',
+    tocado = !n; // si se tocan a mano los ingredientes de las propuestas, ya no se recalculan solos
   const o = modal(
     `<h3>${n ? 'Añadir tu receta' : 'Editar tu receta'}</h3><div class="fs">
-    <label>Enlace al vídeo o la web <span class="mu">TikTok, Instagram, YouTube…</span><input id="cm1" type="url" inputmode="url" value="${esc(x.url)}" placeholder="Pega aquí el enlace"></label>
-    <label>Nombre<input id="cm2" value="${esc(x.n)}" placeholder="Ej.: Pasta cremosa de TikTok"></label>
-    <div><div class="cklbl">Dibujo</div><div class="ckemo">${CK_EMO.map(e => `<button type="button" class="${e === emo ? 'on' : ''}" data-e="${e}">${e}</button>`).join('')}</div></div>
-    <div><div class="cklbl">Ingredientes principales <span class="mu">${n && pre && sel.size ? '(he marcado los que salen en la descripción)' : ''}</span></div><div class="ckings2 sm">${CK_ING.map(([i, l, e]) => `<button type="button" class="${sel.has(i) ? 'on' : ''}" data-i="${i}" aria-pressed="${sel.has(i)}"><span class="cke2">${e}</span><span class="ckl2">${l}</span></button>`).join('')}</div></div>
-    <div class="two"><label>Minutos <span class="mu">aprox.</span><input id="cm3" type="number" min="0" inputmode="numeric" value="${x.t || ''}" placeholder="—"></label><div><div class="cklbl">Es…</div><div class="ckchs">${[
+    <label>Enlace del vídeo o la web <span class="mu">TikTok, YouTube, una web de recetas…</span><span class="cklnk"><input id="cm1" type="url" inputmode="url" value="${esc(x.url)}" placeholder="Pega aquí el enlace"><button type="button" class="btn" id="cmx">${I('sparkles', 'sm')} Sacar receta</button></span></label>
+    <div id="cmst" class="ckmsg" hidden></div>
+    <label>Nombre<input id="cm2" value="${esc(x.n)}" placeholder="Ej.: Pasta cremosa de pollo"></label>
+    <div class="two"><label>Raciones <span class="mu">de la receta</span><input id="cm5" type="number" min="1" max="20" inputmode="numeric" value="${x.sv || ''}" placeholder="—"></label><label>Minutos <span class="mu">aprox.</span><input id="cm3" type="number" min="0" inputmode="numeric" value="${x.t || ''}" placeholder="—"></label></div>
+    <label>Ingredientes <span class="mu">uno por línea, con su cantidad</span><textarea id="cm6" rows="6" placeholder="200 g de pasta&#10;1 pechuga de pollo&#10;200 ml de nata">${esc((x.ing || []).join('\n'))}</textarea></label>
+    <label>Pasos <span class="mu">uno por línea</span><textarea id="cm4" rows="6" placeholder="Cuece la pasta.&#10;Dora el pollo…">${esc((x.st || []).join('\n'))}</textarea></label>
+    <details class="ckmore2"><summary>Para que te la proponga: <span id="cmsum"></span></summary><div class="fs" style="margin:10px 0 0">
+    <div class="mu">Se marcan solos según los ingredientes; puedes cambiarlos.</div><div class="ckings2 sm">${CK_ING.map(([i, l, e]) => `<button type="button" class="${sel.has(i) ? 'on' : ''}" data-i="${i}" aria-pressed="${sel.has(i)}"><span class="cke2">${e}</span><span class="ckl2">${l}</span></button>`).join('')}</div>
+    <div><div class="cklbl">Es…</div><div class="ckchs">${[
       ['lig', 'Ligera'],
       ['cuc', 'De cuchara'],
       ['dul', 'Dulce']
     ]
       .map(([k, l]) => `<button type="button" class="ckch${tags.has(k) ? ' on' : ''}" data-k="${k}">${l}</button>`)
-      .join('')}</div></div></div>
-    <label>Notas o pasos <span class="mu">opcional, uno por línea</span><textarea id="cm4" rows="4" placeholder="Lo que quieras recordar: cantidades, trucos…">${esc(x.nota || '')}</textarea></label>
+      .join('')}</div></div>
+    <div><div class="cklbl">Dibujo</div><div class="ckemo">${CK_EMO.map(e => `<button type="button" class="${e === emo ? 'on' : ''}" data-e="${e}">${e}</button>`).join('')}</div></div></div></details>
     </div><div class="acts"><span class="sp"></span><button class="btn ghost" data-close>Cancelar</button><button class="btn" id="ok">${n ? 'Guardar' : 'Guardar cambios'}</button></div>`
   );
   o.querySelector('.dlg').classList.add('ckdlgf');
+  const q = s => o.querySelector(s),
+    lines = id =>
+      q(id)
+        .value.split('\n')
+        .map(l => l.replace(/^\s*[-•*·]\s*/, '').trim())
+        .filter(Boolean);
+  const sum = () => {
+    q('#cmsum').textContent = sel.size ? [...sel].map(i => ckIng(i)[2]).join(' ') : 'ningún ingrediente marcado';
+  };
+  const paintSel = () => {
+    o.querySelectorAll('.ckings2 button').forEach(b => {
+      b.classList.toggle('on', sel.has(b.dataset.i));
+      b.setAttribute('aria-pressed', sel.has(b.dataset.i));
+    });
+    sum();
+  };
+  const auto = () => {
+    if (tocado) return;
+    sel.clear();
+    ckFindIng([q('#cm2').value, ...lines('#cm6')].join('\n')).forEach(i => sel.add(i));
+    paintSel();
+  };
+  q('#cm6').addEventListener('input', auto);
+  q('#cm2').addEventListener('input', auto);
+  sum();
   o.querySelectorAll('.ckemo button').forEach(
     b =>
       (b.onclick = () => {
@@ -221,10 +309,10 @@ function ckMineForm(x, pre) {
   o.querySelectorAll('.ckings2 button').forEach(
     b =>
       (b.onclick = () => {
+        tocado = true;
         const i = b.dataset.i;
         sel.has(i) ? sel.delete(i) : sel.add(i);
-        b.classList.toggle('on', sel.has(i));
-        b.setAttribute('aria-pressed', sel.has(i));
+        paintSel();
       })
   );
   o.querySelectorAll('.ckchs .ckch').forEach(
@@ -235,30 +323,84 @@ function ckMineForm(x, pre) {
         b.classList.toggle('on', tags.has(k));
       })
   );
-  // Al pegar un enlace sin nombre, se propone uno.
-  const u = o.querySelector('#cm1'),
-    nm = o.querySelector('#cm2');
-  u.onchange = () => {
-    if (!nm.value.trim() && ckHost(u.value)) nm.value = 'Receta de ' + ckHost(u.value);
+  // Rellenar con lo que se saca de un texto (lo que no venga, se deja como estaba).
+  const fill = (r, msgOk) => {
+    if (r.n && (!q('#cm2').value.trim() || /^Receta de /.test(q('#cm2').value))) q('#cm2').value = cap(r.n);
+    if (r.sv && !q('#cm5').value) q('#cm5').value = r.sv;
+    if (r.t && !q('#cm3').value) q('#cm3').value = r.t;
+    if (r.ing && r.ing.length) q('#cm6').value = r.ing.join('\n');
+    if (r.st && r.st.length) q('#cm4').value = r.st.join('\n');
+    auto();
+    const st = q('#cmst'),
+      ni = (r.ing || []).length,
+      ns = (r.st || []).length;
+    st.hidden = false;
+    st.className = 'ckmsg ' + (ni && ns ? 'ok' : 'wa');
+    st.textContent =
+      ni && ns
+        ? `${msgOk}: ${ni} ingrediente${ni === 1 ? '' : 's'} y ${ns} paso${ns === 1 ? '' : 's'}. Revísalo antes de guardar.`
+        : ni || ns
+          ? `${msgOk}, pero solo ${ni ? ni + ' ingredientes' : ns + ' pasos'}: completa lo que falte.`
+          : 'La descripción no trae la receta escrita (quizá solo se dice en el vídeo). Apunta tú los ingredientes y los pasos.';
   };
-  o.querySelector('#ok').onclick = () => {
-    const g = k => o.querySelector(k).value.trim(),
+  const sacar = async () => {
+    const url = q('#cm1').value.trim();
+    if (!/^https?:\/\//i.test(url)) return toast('Pega primero el enlace (empieza por https://)');
+    const b = q('#cmx'),
+      st = q('#cmst');
+    b.disabled = true;
+    st.hidden = false;
+    st.className = 'ckmsg';
+    st.textContent = `Leyendo ${ckHost(url) || 'el enlace'}…`;
+    try {
+      const d = await ckFetchLink(url);
+      if (d.url) q('#cm1').value = d.url;
+      if (d.recipe && (d.recipe.ing || []).length) {
+        const r = d.recipe,
+          p2 = ckParseRecipe(r.st.join('\n'));
+        fill({ n: r.n, sv: r.sv, t: r.t, ing: r.ing, st: r.st.length ? r.st : p2.st }, 'Receta encontrada en la web');
+      } else {
+        const r = ckParseRecipe([d.text || '', pre && pre.nota && !d.text ? pre.nota : ''].join('\n'));
+        if (!r.n && d.title) r.n = ckParseRecipe(d.title).n || d.title;
+        fill(r, `He leído la descripción de ${ckHost(url) || 'la web'}`);
+      }
+    } catch (e) {
+      st.className = 'ckmsg er';
+      st.textContent = e.message || 'No se pudo leer el enlace';
+      logErr('receta-enlace', e, ckHost(url));
+      // Si se compartió con texto (la descripción), se usa ese texto.
+      if (pre && pre.nota && pre.nota.length > 30) fill(ckParseRecipe(pre.nota), 'He leído el texto compartido');
+    } finally {
+      b.disabled = false;
+    }
+  };
+  q('#cmx').onclick = sacar;
+  q('#cm1').onchange = () => {
+    if (!q('#cm2').value.trim() && ckHost(q('#cm1').value)) q('#cm2').value = 'Receta de ' + ckHost(q('#cm1').value);
+  };
+  q('#ok').onclick = () => {
+    const g = k => q(k).value.trim(),
       url = g('#cm1'),
+      ing = lines('#cm6'),
+      st = lines('#cm4').map(l => l.replace(/^\d{1,2}\s*[.)-]\s*/, '')),
       y = {
         n: cap(g('#cm2')),
-        e: emo,
         url: /^https?:\/\//i.test(url) ? url : '',
-        i: CK_ING.map(z => z[0]).filter(i => sel.has(i)),
+        ing,
+        st,
+        sv: Math.max(0, Math.min(20, Math.round(+g('#cm5') || 0))),
         t: Math.max(0, Math.round(+g('#cm3') || 0)),
-        k: ['lig', 'cuc', 'dul'].filter(k => tags.has(k)),
-        nota: g('#cm4')
+        i: CK_ING.map(z => z[0]).filter(i => sel.has(i)),
+        k: ['lig', 'cuc', 'dul'].filter(k => tags.has(k))
       };
     if (!y.n) return toast('Ponle un nombre');
     if (url && !y.url) return toast('El enlace debe empezar por https://');
-    if (!y.i.length) return toast('Marca al menos un ingrediente, para poder proponértela');
-    if (!y.t) delete y.t;
-    if (!y.nota) delete y.nota;
-    if (!y.url) delete y.url;
+    if (!y.i.length) {
+      q('.ckmore2').open = true;
+      return toast('Marca al menos un ingrediente principal, para poder proponértela');
+    }
+    y.e = emo || ckEmoGuess(y.n, y.i);
+    for (const k of ['url', 'sv', 't']) if (!y[k]) delete y[k];
     o.remove();
     if (n) {
       const z = { id: 'm-' + id(), ...y };
@@ -267,12 +409,17 @@ function ckMineForm(x, pre) {
       toast('Receta guardada en «Tus recetas»');
       ckDetail(z.id);
     } else {
-      ['t', 'nota', 'url'].forEach(k => delete x[k]);
-      Object.assign(x, y);
+      const it = CK().mias.find(z => z.id === x.id);
+      if (it) {
+        ['url', 'sv', 't', 'nota'].forEach(k => delete it[k]);
+        Object.assign(it, y);
+      }
       ch();
       toast('Receta guardada');
       ckDetail(x.id);
     }
   };
-  if (n && !(pre && pre.url)) setTimeout(() => u.focus(), 50);
+  // Llega un enlace (compartido): se saca la receta sin tener que tocar nada.
+  if (n && pre && pre.url) setTimeout(sacar, 50);
+  else if (n) setTimeout(() => q('#cm1').focus(), 50);
 }
