@@ -28,6 +28,7 @@ const CK_ING = [
   ['picada', 'Carne picada', '🥩', 'c'],
   ['lomo', 'Lomo de cerdo', '🍖', 'c'],
   ['jamon', 'Jamón o bacon', '🥓', 'c'],
+  ['chorizo', 'Chorizo', '🌭', 'c'],
   ['salmon', 'Salmón', '🐟', 'c'],
   ['merluza', 'Merluza', '🐠', 'c'],
   ['gambas', 'Gambas', '🦐', 'c'],
@@ -1410,12 +1411,454 @@ const CK_REC = [
       'Añade las gambas peladas 2 min, sal y un chorrito de limón.',
       'Mezcla con la pasta.'
     ]
+  },
+  {
+    id: 'patatas-bravas',
+    n: 'Patatas bravas',
+    e: '🥔',
+    t: 35,
+    d: 'f',
+    k: [],
+    i: [
+      ['patata', 4],
+      ['ajo', 1, 'diente'],
+      ['harina', 1, 'cda']
+    ],
+    b: 'aceite, sal, pimentón dulce y picante, y agua o caldo',
+    s: [
+      'Corta las patatas en dados, cuécelas 5 min en agua con sal y sécalas.',
+      'Fríelas en aceite caliente 10 min hasta que estén crujientes.',
+      'Para la salsa: dora el ajo, añade la harina y el pimentón 30 segundos y echa un vaso de agua o caldo; remueve hasta que espese.',
+      'Sirve las patatas con la salsa por encima.'
+    ]
+  },
+  {
+    id: 'patatas-horno',
+    n: 'Patatas al horno crujientes',
+    e: '🥔',
+    t: 40,
+    d: 'f',
+    k: ['lig'],
+    i: [
+      ['patata', 4],
+      ['ajo', 1, 'diente']
+    ],
+    b: 'aceite, sal, pimentón y romero u orégano',
+    s: [
+      'Precalienta el horno a 220 °C (o usa la freidora de aire a 200 °C).',
+      'Corta las patatas en gajos y mézclalas con aceite, sal, ajo picado y especias.',
+      'Hornea 35 min, dándoles la vuelta a mitad, hasta que estén doradas.'
+    ]
+  },
+  {
+    id: 'patatas-panaderas',
+    n: 'Patatas panaderas',
+    e: '🥔',
+    t: 50,
+    d: 'f',
+    k: ['lig'],
+    i: [
+      ['patata', 4],
+      ['cebolla', 1],
+      ['pimiento', 1],
+      ['ajo', 2, 'diente']
+    ],
+    b: 'aceite de oliva y sal',
+    s: [
+      'Corta las patatas en rodajas finas y la cebolla y el pimiento en tiras.',
+      'Ponlo en una bandeja con el ajo, sal y un buen chorro de aceite, y mezcla.',
+      'Hornea a 190 °C 45 min, removiendo a mitad. Sirven de guarnición para carne o pescado.'
+    ]
+  },
+  {
+    id: 'pure-patata',
+    n: 'Puré de patatas',
+    e: '🥔',
+    t: 25,
+    d: 'f',
+    k: ['lig'],
+    i: [
+      ['patata', 4],
+      ['leche', 150, 'ml'],
+      ['mantequilla', 30, 'g']
+    ],
+    b: 'sal, pimienta y nuez moscada',
+    s: [
+      'Pela las patatas, trocéalas y cuécelas en agua con sal 20 min.',
+      'Escúrrelas y aplástalas con un tenedor o pasapurés (sin batidora, que queda pegajoso).',
+      'Añade la mantequilla y la leche caliente poco a poco, y sazona.'
+    ]
+  },
+  {
+    id: 'patatas-gratinadas',
+    n: 'Patatas gratinadas',
+    e: '🧀',
+    t: 60,
+    d: 'f',
+    k: [],
+    i: [
+      ['patata', 4],
+      ['leche', 300, 'ml'],
+      ['queso', 80, 'g'],
+      ['ajo', 1, 'diente']
+    ],
+    b: 'sal, pimienta y nuez moscada',
+    s: [
+      'Precalienta el horno a 180 °C y frota la fuente con el ajo.',
+      'Corta las patatas en rodajas muy finas y colócalas en capas con sal y pimienta.',
+      'Cubre con la leche o nata y hornea 40 min.',
+      'Pon el queso encima y gratina 10 min más.'
+    ]
+  },
+  {
+    id: 'patatas-rellenas',
+    n: 'Patatas rellenas al horno',
+    e: '🥔',
+    t: 60,
+    d: 'f',
+    k: [],
+    i: [
+      ['patata', 2],
+      ['jamon', 60, 'g'],
+      ['queso', 60, 'g'],
+      ['mantequilla', 20, 'g']
+    ],
+    b: 'sal y pimienta',
+    s: [
+      'Hornea las patatas enteras y pinchadas a 200 °C 45 min (o 10 min en el microondas).',
+      'Córtalas por la mitad y vacíalas con una cuchara.',
+      'Mezcla la pulpa con la mantequilla, el jamón picado, sal y pimienta.',
+      'Rellénalas, cubre con queso y gratina 8 min.'
+    ]
+  },
+  {
+    id: 'ensaladilla',
+    n: 'Ensaladilla rusa',
+    e: '🥗',
+    t: 35,
+    d: 'f',
+    k: [],
+    i: [
+      ['patata', 3],
+      ['zanahoria', 1],
+      ['huevo', 2],
+      ['atun', 1, 'lata'],
+      ['maiz', 50, 'g']
+    ],
+    b: 'mayonesa y sal',
+    s: [
+      'Cuece las patatas y la zanahoria peladas en dados 15 min, y los huevos 10 min.',
+      'Deja que se enfríe todo.',
+      'Mézclalo con el atún, el maíz, los huevos picados y la mayonesa. Sirve fría.'
+    ]
+  },
+  {
+    id: 'patatas-riojana',
+    n: 'Patatas a la riojana',
+    e: '🍲',
+    t: 45,
+    d: 'f',
+    k: ['cuc'],
+    i: [
+      ['patata', 4],
+      ['chorizo', 150, 'g'],
+      ['cebolla', 1],
+      ['pimiento', 1],
+      ['ajo', 2, 'diente']
+    ],
+    b: 'aceite, sal, pimentón y laurel',
+    s: [
+      'Sofríe la cebolla, el pimiento y el ajo picados 8 min.',
+      'Añade el chorizo en rodajas 2 min y el pimentón.',
+      'Echa las patatas «chascadas» (cortadas rompiéndolas), el laurel y agua que las cubra.',
+      'Cuece 25 min a fuego suave y sala al final.'
+    ]
+  },
+  {
+    id: 'arroz-tres-delicias',
+    n: 'Arroz tres delicias',
+    e: '🍚',
+    t: 25,
+    d: 'f',
+    k: [],
+    i: [
+      ['arroz', 150, 'g'],
+      ['huevo', 2],
+      ['jamon', 80, 'g'],
+      ['zanahoria', 1],
+      ['maiz', 60, 'g']
+    ],
+    b: 'aceite y salsa de soja',
+    s: [
+      'Cuece el arroz en el doble de agua con sal 18 min y deja que se enfríe un poco (mejor si es del día anterior).',
+      'Haz una tortilla fina con los huevos y córtala en tiras.',
+      'Saltea la zanahoria picada 3 min, añade el jamón en dados y el maíz.',
+      'Echa el arroz, la tortilla y un chorro de soja, y saltea a fuego fuerte 3 min.'
+    ]
+  },
+  {
+    id: 'risotto-champi',
+    n: 'Risotto de champiñones',
+    e: '🍄',
+    t: 35,
+    d: 'm',
+    k: ['cuc'],
+    i: [
+      ['arroz', 160, 'g'],
+      ['champi', 200, 'g'],
+      ['cebolla', 1],
+      ['queso', 50, 'g'],
+      ['mantequilla', 20, 'g']
+    ],
+    b: 'aceite, sal, caldo (o agua con pastilla) y vino blanco si hay',
+    s: [
+      'Calienta 800 ml de caldo y mantenlo caliente.',
+      'Pocha la cebolla picada 5 min y añade los champiñones laminados 5 min.',
+      'Echa el arroz 1 min y el vino; después, el caldo poco a poco, removiendo, durante 18 min.',
+      'Fuera del fuego, mezcla con la mantequilla y el queso rallado.'
+    ]
+  },
+  {
+    id: 'paella',
+    n: 'Paella mixta',
+    e: '🥘',
+    t: 50,
+    d: 'm',
+    k: [],
+    i: [
+      ['arroz', 160, 'g'],
+      ['pollo', 250, 'g'],
+      ['gambas', 150, 'g'],
+      ['pimiento', 1],
+      ['tomate', 1],
+      ['ajo', 2, 'diente']
+    ],
+    b: 'aceite, sal, pimentón, azafrán o colorante y caldo',
+    s: [
+      'Dora el pollo troceado con sal en la paellera; añade el pimiento en tiras.',
+      'Agrega el ajo y el tomate rallado 3 min y una cucharadita de pimentón.',
+      'Echa el caldo (3 veces el volumen del arroz) con el azafrán y, cuando hierva, el arroz repartido.',
+      'Cuece 10 min fuerte y 8 suave sin remover; pon las gambas encima los últimos 5 min. Reposa 5 min.'
+    ]
+  },
+  {
+    id: 'arroz-horno',
+    n: 'Arroz al horno',
+    e: '🥘',
+    t: 60,
+    d: 'm',
+    k: [],
+    i: [
+      ['arroz', 160, 'g'],
+      ['garbanzos', 150, 'g'],
+      ['patata', 1],
+      ['tomate', 1],
+      ['chorizo', 100, 'g'],
+      ['ajo', 1, 'diente']
+    ],
+    b: 'aceite, sal, pimentón y caldo',
+    s: [
+      'Precalienta el horno a 220 °C.',
+      'En una cazuela de barro o fuente, dora las rodajas de patata, tomate y el chorizo; apártalos.',
+      'Sofríe el arroz con el pimentón, añade los garbanzos y coloca encima la patata, el tomate, el chorizo y la cabeza de ajo.',
+      'Echa el caldo caliente (el doble que de arroz) y hornea 20 min. Reposa 5 min.'
+    ]
+  },
+  {
+    id: 'ensalada-arroz',
+    n: 'Ensalada de arroz',
+    e: '🥗',
+    t: 25,
+    d: 'f',
+    k: ['lig'],
+    i: [
+      ['arroz', 120, 'g'],
+      ['atun', 1, 'lata'],
+      ['maiz', 80, 'g'],
+      ['tomate', 2],
+      ['huevo', 2]
+    ],
+    b: 'aceite, vinagre y sal',
+    s: ['Cuece el arroz 18 min y los huevos 10 min; enfríalos.', 'Trocea el tomate y los huevos.', 'Mezcla con el atún y el maíz, y aliña.']
+  },
+  {
+    id: 'macarrones-chorizo',
+    n: 'Macarrones gratinados con chorizo',
+    e: '🍝',
+    t: 40,
+    d: 'f',
+    k: [],
+    i: [
+      ['pasta', 200, 'g'],
+      ['chorizo', 100, 'g'],
+      ['tomate', 3],
+      ['cebolla', 1],
+      ['queso', 80, 'g']
+    ],
+    b: 'aceite, sal y orégano',
+    s: [
+      'Cuece la pasta en agua con sal.',
+      'Sofríe la cebolla 5 min, añade el chorizo en dados 2 min y el tomate rallado con sal y orégano 10 min.',
+      'Mezcla con la pasta en una fuente, cubre con queso y gratina 10 min.'
+    ]
+  },
+  {
+    id: 'pasta-brocoli',
+    n: 'Pasta con brócoli y ajo',
+    e: '🥦',
+    t: 20,
+    d: 'f',
+    k: ['lig'],
+    i: [
+      ['pasta', 200, 'g'],
+      ['brocoli', 1],
+      ['ajo', 2, 'diente'],
+      ['queso', 30, 'g']
+    ],
+    b: 'aceite de oliva, sal y guindilla',
+    s: [
+      'Cuece la pasta y, los últimos 4 min, los ramitos de brócoli en la misma olla.',
+      'Dora el ajo laminado y la guindilla en aceite.',
+      'Mezcla la pasta y el brócoli escurridos con el ajo y el queso rallado.'
+    ]
+  },
+  {
+    id: 'fideua',
+    n: 'Fideuá',
+    e: '🦐',
+    t: 35,
+    d: 'm',
+    k: [],
+    i: [
+      ['pasta', 200, 'g'],
+      ['gambas', 200, 'g'],
+      ['tomate', 1],
+      ['ajo', 2, 'diente']
+    ],
+    b: 'aceite, sal, pimentón, caldo de pescado y alioli',
+    s: [
+      'Dora las gambas en la paellera y apártalas.',
+      'Tuesta los fideos (finos o gordos) en el aceite 2 min, removiendo.',
+      'Añade el ajo, el tomate rallado y el pimentón 2 min, y el caldo caliente (el doble que de fideos).',
+      'Cuece 10 min, pon las gambas y deja 2 min más. Sirve con alioli.'
+    ]
+  },
+  {
+    id: 'tallarines-wok',
+    n: 'Tallarines salteados al wok',
+    e: '🍜',
+    t: 20,
+    d: 'f',
+    k: [],
+    i: [
+      ['pasta', 200, 'g'],
+      ['pollo', 200, 'g'],
+      ['pimiento', 1],
+      ['zanahoria', 1],
+      ['cebolla', 1]
+    ],
+    b: 'aceite, salsa de soja y jengibre',
+    s: [
+      'Cuece los tallarines (o espaguetis) y escúrrelos.',
+      'Saltea el pollo en tiras a fuego muy fuerte 4 min.',
+      'Añade las verduras en tiras finas 4 min, con jengibre.',
+      'Echa los tallarines y un buen chorro de soja, y saltea 2 min.'
+    ]
+  },
+  {
+    id: 'pasta-horno-verduras',
+    n: 'Pasta al horno con verduras',
+    e: '🍆',
+    t: 45,
+    d: 'f',
+    k: [],
+    i: [
+      ['pasta', 200, 'g'],
+      ['berenjena', 1],
+      ['calabacin', 1],
+      ['tomate', 3],
+      ['queso', 100, 'g']
+    ],
+    b: 'aceite, sal y orégano',
+    s: [
+      'Cuece la pasta en agua con sal.',
+      'Saltea la berenjena y el calabacín en dados 8 min y añade el tomate rallado con sal y orégano 10 min.',
+      'Mézclalo con la pasta en una fuente, cubre con queso y gratina a 200 °C 12 min.'
+    ]
   }
 ];
-const CK_SV = 2; // las cantidades del recetario son para 2
-const ckRec = i => CK_REC.find(r => r.id === i);
+const CK_SV = 2;
+/* De dónde es un enlace, en corto: «TikTok», «Instagram», «YouTube» o la web. */
+const ckHost = u => {
+  try {
+    const h = new URL(u).hostname.replace(/^www\.|^m\.|^vm\./, '');
+    return /tiktok/.test(h)
+      ? 'TikTok'
+      : /instagram/.test(h)
+        ? 'Instagram'
+        : /youtu/.test(h)
+          ? 'YouTube'
+          : /pinterest|pin\.it/.test(h)
+            ? 'Pinterest'
+            : /facebook|fb\./.test(h)
+              ? 'Facebook'
+              : h;
+  } catch (e) {
+    return '';
+  }
+};
+/* Ingredientes que se nombran en un texto (la descripción de un vídeo, por ejemplo). */
+const ckFindIng = t => {
+  const k = nt(t);
+  return CK_ING.filter(([i, l]) =>
+    [l, ...(CK_SYN[i] || [])].some(w => {
+      const n = nt(w).trim();
+      return n && (k.includes(' ' + n + ' ') || k.includes(' ' + n.replace(/s$/, '') + ' ') || k.includes(' ' + n + 's '));
+    })
+  ).map(x => x[0]);
+};
+const CK_SYN = {
+  huevo: ['huevo'],
+  patata: ['papa', 'papas'],
+  pimiento: ['pimientos'],
+  champi: ['champinon', 'setas', 'hongos'],
+  espinaca: ['espinaca'],
+  picada: ['carne molida', 'picada', 'ternera'],
+  lomo: ['cerdo', 'lomo'],
+  jamon: ['jamon', 'bacon', 'beicon', 'panceta'],
+  atun: ['atun'],
+  leche: ['leche', 'nata', 'crema de leche'],
+  pasta: ['espaguetis', 'macarrones', 'tallarines', 'fideos', 'spaghetti', 'penne', 'lasana'],
+  garbanzos: ['garbanzo'],
+  lentejas: ['lenteja'],
+  tortilla: ['tortillas', 'wrap', 'wraps'],
+  coco: ['leche de coco', 'coco'],
+  yogur: ['yogur', 'yogurt'],
+  platano: ['banana'],
+  calabacin: ['zucchini']
+}; // las cantidades del recetario son para 2
+/* Tus recetas (guardadas desde TikTok, Instagram, una web…): S.cocina.mias = [{id, n, e, url, i: [ids de ingredientes], t, k, nota}].
+   Se convierten a la misma forma que las del recetario (sin cantidades) para proponerlas igual. */
+const ckMine = () =>
+  (CK().mias || [])
+    .filter(x => x && x.id && x.n)
+    .map(x => ({
+      ...x,
+      d: 'f',
+      t: +x.t || 0,
+      k: Array.isArray(x.k) ? x.k : [],
+      i: (Array.isArray(x.i) ? x.i : []).map(i => [i, 0]),
+      s: String(x.nota || '')
+        .split('\n')
+        .map(l => l.trim())
+        .filter(Boolean),
+      b: '',
+      mine: true
+    }));
+const ckAll = () => [...ckMine(), ...CK_REC];
+const ckRec = i => ckAll().find(r => r.id === i);
 const ckWant = r => ({
-  rap: r.t <= 30,
+  rap: r.t > 0 && r.t <= 30,
   lig: r.k.includes('lig'),
   cuc: r.k.includes('cuc'),
   dul: r.k.includes('dul'),
@@ -1443,6 +1886,7 @@ const fmtNum = (q, u) => {
 /* Cantidad para p personas: los huevos y lo que va por unidades sueltas (latas, lonchas…), redondeado hacia arriba. */
 const ckAmt = (x, p) => {
   const [i, q0, u = ''] = x;
+  if (!(q0 > 0)) return '';
   let q = (q0 * p) / CK_SV;
   if (i === 'huevo' || ['lata', 'rebanada', 'loncha', 'bollo', 'diente'].includes(u)) q = Math.max(1, Math.ceil(q - 0.01));
   const n = fmtNum(q, u);
@@ -1453,6 +1897,7 @@ const ckAmt = (x, p) => {
 const CK = () => {
   const c = (S.cocina = S.cocina && typeof S.cocina === 'object' && !Array.isArray(S.cocina) ? S.cocina : {});
   if (!Array.isArray(c.fav)) c.fav = [];
+  if (!Array.isArray(c.mias)) c.mias = [];
   // Restos de la primera versión de esta sección (planificador semanal), que se quitó: se borran si están vacíos.
   for (const k of ['rec', 'plan', 'tpl', 'lst', 'pref']) if (k in c) delete c[k];
   return c;
@@ -1476,7 +1921,8 @@ const ckFav = i => CK().fav.includes(i);
 /* Recetas que encajan: lo que apetece y al menos un ingrediente de los elegidos (si se eligió alguno).
    Primero las que tienen todo; luego las que piden menos cosas que no hay; a igualdad, favoritas y más rápidas. */
 function ckMatch(want = ckW.want, sel = ckSel) {
-  return CK_REC.filter(r => !want || ckWant(r)[want])
+  return ckAll()
+    .filter(r => !want || ckWant(r)[want])
     .map(r => {
       const has = r.i.filter(x => sel.has(x[0])).map(x => x[0]),
         miss = r.i.filter(x => !sel.has(x[0])).map(x => x[0]);
@@ -1512,7 +1958,10 @@ function ckPaso0() {
         `<button class="${n === p ? 'on' : ''}" data-a="ckpers" data-i="${n}" aria-pressed="${n === p}"><b>${n}</b><span>${n === 1 ? 'persona' : 'personas'}</span></button>`
     )
     .join('')}</div>
-  ${favs.length ? `<div class="ckfavs"><h4>${I('heart', 'sm')} Tus favoritas</h4><div class="ckrow">${favs.map(r => `<button class="ckmini" data-a="ckr" data-i="${r.id}">${ckDish(r, 'sm')}<span>${esc(r.n)}</span></button>`).join('')}</div></div>` : ''}`;
+  ${favs.length ? `<div class="ckfavs"><h4 class="fv">${I('heart', 'sm')} Tus favoritas</h4><div class="ckrow">${favs.map(r => `<button class="ckmini" data-a="ckr" data-i="${r.id}">${ckDish(r, 'sm')}<span>${esc(r.n)}</span></button>`).join('')}</div></div>` : ''}
+  <div class="ckfavs"><h4>${I('book-open', 'sm')} Tus recetas</h4><div class="ckrow"><button class="ckmini ckaddr" data-a="ckmn">${I('plus', 'sm')}<span>Añadir de TikTok, Instagram…</span></button>${ckMine()
+    .map(r => `<button class="ckmini" data-a="ckr" data-i="${r.id}">${ckDish(r, 'sm')}<span>${esc(r.n)}</span></button>`)
+    .join('')}</div></div>`;
 }
 function ckPaso1() {
   return `<div class="ckqh"><div class="ckqe">🤔</div><h3>¿Qué te apetece?</h3></div>
@@ -1543,7 +1992,7 @@ function ckPaso3() {
   if (!L.length) return res + empty('No hay recetas con esa combinación. Prueba con otros ingredientes o con «Lo que sea».');
   const i = ckW.idx % L.length,
     o = L[i];
-  const top = `<div class="ckhero2" style="--c:${ckBg(o.r)}"><div class="ckhl"><span class="ckpro">Te propongo</span>${ckDish(o.r, 'xl')}</div><div class="ckhr"><h3>${esc(o.r.n)}</h3><div class="ckmeta">${I('clock', 'sm')} ${o.r.t} min · ${o.r.d === 'm' ? 'Media' : 'Fácil'} · ${p} ${p === 1 ? 'persona' : 'personas'}</div><div class="ckhave">${o.r.i
+  const top = `<div class="ckhero2" style="--c:${ckBg(o.r)}"><div class="ckhl"><span class="ckpro">Te propongo</span>${ckDish(o.r, 'xl')}</div><div class="ckhr"><button class="ckfav ckfavh${ckFav(o.r.id) ? ' on' : ''}" data-a="ckfav" data-i="${o.r.id}" aria-pressed="${ckFav(o.r.id)}" aria-label="${ckFav(o.r.id) ? 'Quitar de favoritas' : 'Guardar en favoritas'}">${I('heart')}</button><h3>${esc(o.r.n)}</h3>${o.r.mine ? '<span class="chip">Tu receta</span>' : ''}<div class="ckmeta">${o.r.t ? `${I('clock', 'sm')} ${o.r.t} min · ` : ''}${o.r.mine ? ckHost(o.r.url) : `${o.r.d === 'm' ? 'Media' : 'Fácil'} · ${p} ${p === 1 ? 'persona' : 'personas'}`}</div><div class="ckhave">${o.r.i
     .map(
       x =>
         `<span class="${ckSel.has(x[0]) ? 'y' : ''}" title="${esc(ckIng(x[0])[1])}${ckSel.has(x[0]) ? ': lo tienes' : ': te falta'}">${ckIng(x[0])[2]}</span>`
@@ -1559,7 +2008,7 @@ function ckPaso3() {
       ? `<h4 class="ckgh2">Más ideas</h4><div class="ckmore3">${more
           .map(
             x =>
-              `<button class="ckpi" data-a="ckr" data-i="${x.r.id}">${ckDish(x.r, 'sm')}<span class="g"><b>${esc(x.r.n)}</b><span class="mu">${x.r.t} min${ckSel.size ? ' · ' + (x.miss.length ? `faltan ${x.miss.length}` : 'tienes todo') : ''}</span></span>${ckFav(x.r.id) ? `<span class="ckfh">${I('heart', 'sm')}</span>` : ''}</button>`
+              `<button class="ckpi" data-a="ckr" data-i="${x.r.id}">${ckDish(x.r, 'sm')}<span class="g"><b>${esc(x.r.n)}</b><span class="mu">${x.r.mine ? 'Tu receta' : x.r.t + ' min'}${ckSel.size ? ' · ' + (x.miss.length ? `faltan ${x.miss.length}` : 'tienes todo') : ''}</span></span>${ckFav(x.r.id) ? `<span class="ckfh">${I('heart', 'sm')}</span>` : ''}</button>`
           )
           .join('')}</div>`
       : '')

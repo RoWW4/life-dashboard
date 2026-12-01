@@ -1562,7 +1562,7 @@ input.sw:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
 .ckpers button.on{border-color:#f97362;background:color-mix(in srgb,#f97362 12%,var(--card))}
 .ckpers button:focus-visible,.ckwant button:focus-visible,.ckings2 button:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
 .ckfavs{margin-top:28px}.ckfavs h4,.ckgh2{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--mu);margin:22px 0 10px}
-.ckfavs h4 .i{color:#ff4d6d;fill:currentColor}
+.ckfavs h4.fv .i{color:#ff4d6d;fill:currentColor}
 .ckrow{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}.ckrow::-webkit-scrollbar{display:none}
 .ckmini{all:unset;box-sizing:border-box;cursor:pointer;flex:0 0 auto;display:flex;align-items:center;gap:10px;padding:6px 14px 6px 6px;border-radius:16px;background:var(--card);border:1px solid var(--bd);font-size:14px;font-weight:600}
 /* Plato: dibujo sobre fondo de color */
@@ -1658,3 +1658,20 @@ input.sw:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
   .ckhead{height:170px}
   .ckdb{padding:16px 18px calc(22px + env(safe-area-inset-bottom))}
 }
+/* Tus recetas y favoritas */
+.ckaddr{border-style:dashed;color:var(--mu);padding:12px 16px;font-weight:500}.ckaddr:hover{color:#f97362;border-color:#f97362}
+.ckhero2{position:relative}
+.ckfavh{position:absolute;top:14px;right:14px}
+.ckvid{width:100%;justify-content:center;margin:0 0 6px;padding:12px;font-size:15px;text-decoration:none}
+.ckfoot{margin-top:20px;padding-top:14px;border-top:1px solid var(--bd)}
+.dlg.ckdlgf{max-width:560px}
+.cklbl{font-size:12.5px;color:var(--tx2);font-weight:500;margin-bottom:6px}
+.ckchs{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.ckch{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;gap:5px;padding:6px 12px;border-radius:999px;border:1px solid var(--bd);background:var(--card);font-size:13px;font-weight:500;color:var(--tx2)}
+.ckch.on{background:color-mix(in srgb,#f97362 16%,transparent);border-color:color-mix(in srgb,#f97362 55%,transparent);color:var(--tx)}
+.ckemo{display:flex;flex-wrap:wrap;gap:4px}
+.ckemo button{all:unset;cursor:pointer;width:40px;height:40px;display:grid;place-items:center;font-size:22px;border-radius:12px;border:1.5px solid transparent;background:var(--card2)}
+.ckemo button.on{border-color:#f97362;background:color-mix(in srgb,#f97362 14%,var(--card2))}
+.ckings2.sm{grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:6px;max-height:300px;overflow:auto;padding:2px}
+.ckings2.sm button{padding:8px 2px 6px;border-radius:14px;gap:3px}.ckings2.sm .cke2{font-size:24px}.ckings2.sm .ckl2{font-size:11px}
+@media(max-width:760px){.ov:has(.ckdlgf){padding:0;place-items:end stretch}.dlg.ckdlgf{max-width:none;border-radius:22px 22px 0 0;max-height:94dvh;border-bottom:0}}

@@ -796,8 +796,17 @@ async function shareOpen() {
     ['tarea', 'list-checks', 'Tarea'],
     ['compra', 'shopping-cart', 'Compra'],
     ...(urlIn ? [['enlace', 'link', 'Enlace']] : []),
-    ['gasto', 'wallet', 'Gasto']
+    ['gasto', 'wallet', 'Gasto'],
+    ['receta', 'chef-hat', 'Receta']
   ];
+  // Un vídeo de TikTok, Instagram o YouTube: lo normal es que sea una receta, así que sale elegida.
+  if (/tiktok|instagram|youtu/i.test(urlIn))
+    OPT.unshift(
+      ...OPT.splice(
+        OPT.findIndex(x => x[0] === 'receta'),
+        1
+      )
+    );
   const o = modal(
     `<h3>${I('inbox')} Compartido con el panel</h3><div class="shtx">${esc(txt || urlIn).replace(/\n/g, '<br>')}${txt && urlIn ? `<br><span class="mu">${esc(urlIn)}</span>` : ''}</div><div class="mu" style="margin:12px 0 6px">¿Qué es?</div><div class="seg shseg">${OPT.map(([k, ic, n], i) => `<button class="${i ? '' : 'on'}" data-k="${k}">${I(ic, 'sm')} ${n}</button>`).join('')}</div><div id="shb" class="fs" style="margin-top:12px"></div><div class="acts"><span class="sp"></span><button class="btn ghost" data-close>Cancelar</button><button class="btn" id="ok">Seguir</button></div>`
   );
@@ -809,12 +818,15 @@ async function shareOpen() {
       gasto: 'Seguir con el gasto',
       tarea: 'Seguir con la tarea',
       compra: 'Añadir a la compra',
-      enlace: 'Seguir con el enlace'
+      enlace: 'Seguir con el enlace',
+      receta: 'Seguir con la receta'
     }[k];
     body.innerHTML =
       k === 'compra'
         ? `<div class="mu">Una cosa por línea. Quita las que no quieras.</div>${(lines.length ? lines : [first || urlIn]).map((x, i) => `<label class="shck"><input type="checkbox" class="ck" data-l="${i}" checked> <span>${esc(x)}</span></label>`).join('')}`
-        : `<div class="mu">${k === 'gasto' ? 'Se abre la ventana de nuevo movimiento con lo que se pueda rellenar.' : k === 'tarea' ? 'Se abre la ventana de nueva tarea' + (urlIn ? ', con el enlace en sus notas.' : '.') : 'Se guarda en Documentos con el enlace y queda fijado en Mi día.'}</div>`;
+        : k === 'receta'
+          ? '<div class="mu">Se guarda en Menú → «Tus recetas» con el enlace; marcas sus ingredientes y te la propondrá cuando encaje.</div>'
+          : `<div class="mu">${k === 'gasto' ? 'Se abre la ventana de nuevo movimiento con lo que se pueda rellenar.' : k === 'tarea' ? 'Se abre la ventana de nueva tarea' + (urlIn ? ', con el enlace en sus notas.' : '.') : 'Se guarda en Documentos con el enlace y queda fijado en Mi día.'}</div>`;
   };
   o.querySelectorAll('.shseg button').forEach(b =>
     b.addEventListener('click', () => {
@@ -835,6 +847,18 @@ async function shareOpen() {
         if (amt && f.querySelector('#fx2')) f.querySelector('#fx2').value = amt;
       }
       return;
+    }
+    if (k === 'receta') {
+      o.remove();
+      return ckMineForm(null, {
+        url: urlIn,
+        n: (first || '')
+          .replace(/#\S+|\p{Extended_Pictographic}|\uFE0F/gu, '')
+          .replace(/\s+/g, ' ')
+          .trim()
+          .slice(0, 80),
+        nota: txt.slice(0, 1500)
+      });
     }
     if (k === 'tarea') {
       o.remove();

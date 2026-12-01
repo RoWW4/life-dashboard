@@ -31,5 +31,12 @@ Object.assign(A, {
     ckW.idx++;
     render();
   },
-  ckr: i => ckDetail(i)
+  ckr: i => ckDetail(i),
+  ckmn: () => ckMineForm(),
+  ckfav: i => {
+    const c = CK();
+    c.fav = c.fav.includes(i) ? c.fav.filter(x => x !== i) : [...c.fav, i];
+    ch();
+    toast(c.fav.includes(i) ? 'Guardada en favoritas' : 'Quitada de favoritas');
+  }
 });
