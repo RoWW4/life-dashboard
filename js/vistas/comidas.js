@@ -41,7 +41,10 @@ const CK_ING = [
   ['lentejas', 'Lentejas', '🫛', 'd'],
   ['pan', 'Pan', '🍞', 'd'],
   ['tortilla', 'Tortillas de trigo', '🌯', 'd'],
-  ['harina', 'Harina', '🌾', 'd']
+  ['harina', 'Harina', '🌾', 'd'],
+  ['coco', 'Leche de coco', '🥥', 'd'],
+  ['pesto', 'Pesto', '🌿', 'd'],
+  ['yogur', 'Yogur natural', '🥣', 'b']
 ];
 const CK_GR = [
   ['v', 'Verdura y fruta'],
@@ -968,6 +971,444 @@ const CK_REC = [
       'Calienta la leche con la piel del limón, canela y 2 cucharadas de azúcar; deja templar.',
       'Empapa el pan en la leche y pásalo por huevo batido.',
       'Fríelas en aceite caliente y rebózalas en azúcar con canela.'
+    ]
+  },
+  {
+    id: 'pollo-curry',
+    n: 'Pollo al curry',
+    e: '🍛',
+    t: 35,
+    d: 'f',
+    k: ['cuc'],
+    i: [
+      ['pollo', 400, 'g'],
+      ['cebolla', 1],
+      ['ajo', 2, 'diente'],
+      ['coco', 200, 'ml'],
+      ['arroz', 150, 'g']
+    ],
+    b: 'aceite, sal, curry en polvo y jengibre',
+    s: [
+      'Cuece el arroz en el doble de agua con sal 18 min.',
+      'Dora el pollo en dados con sal y apártalo.',
+      'Sofríe la cebolla y el ajo 5 min, añade 2 cucharadas de curry y un poco de jengibre 1 min.',
+      'Echa la leche de coco y el pollo, y cuece 10 min hasta que espese. Sirve con el arroz.'
+    ]
+  },
+  {
+    id: 'curry-garbanzos',
+    n: 'Curry de garbanzos y espinacas',
+    e: '🍛',
+    t: 25,
+    d: 'f',
+    k: ['cuc', 'lig'],
+    i: [
+      ['garbanzos', 400, 'g'],
+      ['espinaca', 150, 'g'],
+      ['tomate', 2],
+      ['coco', 200, 'ml'],
+      ['cebolla', 1],
+      ['arroz', 150, 'g']
+    ],
+    b: 'aceite, sal, curry en polvo y comino',
+    s: [
+      'Cuece el arroz en el doble de agua con sal 18 min.',
+      'Sofríe la cebolla 5 min con 2 cucharadas de curry y comino.',
+      'Añade el tomate rallado 5 min, luego la leche de coco y los garbanzos cocidos; cuece 8 min.',
+      'Echa las espinacas 2 min al final y sirve con el arroz.'
+    ]
+  },
+  {
+    id: 'curry-gambas',
+    n: 'Curry de gambas',
+    e: '🦐',
+    t: 20,
+    d: 'f',
+    k: ['lig'],
+    i: [
+      ['gambas', 300, 'g'],
+      ['coco', 200, 'ml'],
+      ['pimiento', 1],
+      ['ajo', 2, 'diente'],
+      ['arroz', 150, 'g']
+    ],
+    b: 'aceite, sal, curry o pasta de curry y lima o limón',
+    s: [
+      'Cuece el arroz en el doble de agua con sal 18 min.',
+      'Saltea el ajo y el pimiento en tiras 4 min con el curry.',
+      'Añade la leche de coco y, cuando hierva, las gambas peladas 3 min.',
+      'Termina con un chorrito de limón y sirve con el arroz.'
+    ]
+  },
+  {
+    id: 'burritos',
+    n: 'Burritos de carne',
+    e: '🌯',
+    t: 30,
+    d: 'f',
+    k: [],
+    i: [
+      ['tortilla', 4],
+      ['picada', 300, 'g'],
+      ['cebolla', 1],
+      ['pimiento', 1],
+      ['arroz', 80, 'g'],
+      ['queso', 80, 'g'],
+      ['maiz', 80, 'g']
+    ],
+    b: 'aceite, sal, comino, pimentón y salsa picante (si te gusta)',
+    s: [
+      'Cuece el arroz en el doble de agua con sal 18 min.',
+      'Sofríe la cebolla y el pimiento picados 5 min, añade la carne, sal, comino y pimentón, y dórala 8 min.',
+      'Calienta las tortillas y rellénalas con el arroz, la carne, el maíz y el queso.',
+      'Enróllalas cerrando los lados y dóralas 1 min por cada lado en la sartén.'
+    ]
+  },
+  {
+    id: 'burritos-pollo',
+    n: 'Burritos de pollo',
+    e: '🌯',
+    t: 25,
+    d: 'f',
+    k: [],
+    i: [
+      ['tortilla', 4],
+      ['pollo', 300, 'g'],
+      ['pimiento', 1],
+      ['cebolla', 1],
+      ['aguacate', 1],
+      ['queso', 60, 'g']
+    ],
+    b: 'aceite, sal, comino y pimentón',
+    s: [
+      'Corta el pollo, el pimiento y la cebolla en tiras.',
+      'Saltéalo todo con sal y especias 12 min.',
+      'Rellena las tortillas con el pollo, el aguacate en láminas y el queso, y enróllalas.'
+    ]
+  },
+  {
+    id: 'pizza-casera',
+    n: 'Pizza casera',
+    e: '🍕',
+    t: 75,
+    d: 'm',
+    k: [],
+    i: [
+      ['harina', 250, 'g'],
+      ['tomate', 2],
+      ['queso', 125, 'g'],
+      ['jamon', 80, 'g'],
+      ['champi', 80, 'g']
+    ],
+    b: 'levadura de panadería, aceite, sal y orégano',
+    s: [
+      'Mezcla la harina con 150 ml de agua templada, 5 g de levadura, sal y un chorrito de aceite; amasa 5 min.',
+      'Deja reposar la masa tapada 45 min, hasta que crezca.',
+      'Precalienta el horno a 250 °C y estira la masa en la bandeja.',
+      'Cubre con tomate rallado, queso, jamón, champiñones y orégano. Hornea 10-12 min.'
+    ]
+  },
+  {
+    id: 'pizza-pan',
+    n: 'Pizza en pan de molde o de barra',
+    e: '🍕',
+    t: 15,
+    d: 'f',
+    k: [],
+    i: [
+      ['pan', 4, 'rebanada'],
+      ['tomate', 1],
+      ['queso', 80, 'g'],
+      ['jamon', 50, 'g']
+    ],
+    b: 'aceite, sal y orégano',
+    s: [
+      'Precalienta el horno o el grill a 220 °C.',
+      'Unta el pan con tomate rallado y sal.',
+      'Pon el jamón, el queso y orégano, y gratina 6-8 min.'
+    ]
+  },
+  {
+    id: 'smash-burger',
+    n: 'Hamburguesa con bacon y cebolla',
+    e: '🍔',
+    t: 20,
+    d: 'f',
+    k: [],
+    i: [
+      ['picada', 300, 'g'],
+      ['pan', 2, 'bollo'],
+      ['queso', 2, 'loncha'],
+      ['jamon', 4, 'loncha'],
+      ['cebolla', 1]
+    ],
+    b: 'sal, pimienta y salsas al gusto',
+    s: [
+      'Haz la cebolla en aros a fuego medio 10 min, hasta que esté dorada.',
+      'Dora el bacon en la sartén.',
+      'Haz dos bolas de carne, aplástalas bien en la sartén muy caliente, sal y pimienta; 2 min por cada lado y el queso encima al final.',
+      'Monta en el pan tostado con el bacon y la cebolla.'
+    ]
+  },
+  {
+    id: 'burger-pollo',
+    n: 'Hamburguesa de pollo crujiente',
+    e: '🍔',
+    t: 25,
+    d: 'f',
+    k: [],
+    i: [
+      ['pollo', 300, 'g'],
+      ['pan', 2, 'bollo'],
+      ['huevo', 1],
+      ['harina', 50, 'g'],
+      ['lechuga', 0.5],
+      ['tomate', 1]
+    ],
+    b: 'aceite, sal, pan rallado y mayonesa',
+    s: [
+      'Abre las pechugas en filetes finos y sálalos.',
+      'Pásalos por harina, huevo batido y pan rallado.',
+      'Fríelos en aceite caliente 3 min por cada lado.',
+      'Monta en el pan con lechuga, tomate y mayonesa.'
+    ]
+  },
+  {
+    id: 'kebab',
+    n: 'Kebab de pollo casero',
+    e: '🥙',
+    t: 30,
+    d: 'f',
+    k: [],
+    i: [
+      ['pollo', 400, 'g'],
+      ['tortilla', 4],
+      ['lechuga', 0.5],
+      ['tomate', 1],
+      ['cebolla', 0.5],
+      ['yogur', 1],
+      ['ajo', 1, 'diente']
+    ],
+    b: 'aceite, sal, comino, pimentón, curry y limón',
+    s: [
+      'Corta el pollo en tiras finas y mézclalo con sal, comino, pimentón, curry y un chorrito de limón.',
+      'Haz la salsa: yogur con el ajo rallado, sal y un poco de limón.',
+      'Dora el pollo a fuego fuerte 8 min.',
+      'Rellena las tortillas (o pan de pita) con lechuga, tomate, cebolla, el pollo y la salsa.'
+    ]
+  },
+  {
+    id: 'kebab-plato',
+    n: 'Plato de kebab con patatas',
+    e: '🥙',
+    t: 35,
+    d: 'f',
+    k: [],
+    i: [
+      ['pollo', 400, 'g'],
+      ['patata', 3],
+      ['lechuga', 0.5],
+      ['tomate', 1],
+      ['yogur', 1]
+    ],
+    b: 'aceite, sal, comino, pimentón, ajo en polvo y limón',
+    s: [
+      'Fríe o hornea las patatas en bastones.',
+      'Adoba el pollo en tiras con las especias y un chorrito de limón y dóralo 8 min.',
+      'Haz la salsa de yogur con sal, ajo en polvo y limón.',
+      'Sirve el pollo sobre las patatas con la ensalada y la salsa.'
+    ]
+  },
+  {
+    id: 'pasta-pesto',
+    n: 'Pasta al pesto',
+    e: '🌿',
+    t: 15,
+    d: 'f',
+    k: [],
+    i: [
+      ['pasta', 200, 'g'],
+      ['pesto', 4, 'cda'],
+      ['queso', 30, 'g']
+    ],
+    b: 'sal',
+    s: [
+      'Cuece la pasta en agua con sal.',
+      'Guarda un poco del agua de cocerla y escurre.',
+      'Mezcla la pasta con el pesto y un chorrito del agua hasta que quede cremosa. Termina con queso rallado.'
+    ]
+  },
+  {
+    id: 'pasta-nata-champi',
+    n: 'Pasta con nata, champiñones y bacon',
+    e: '🍝',
+    t: 20,
+    d: 'f',
+    k: [],
+    i: [
+      ['pasta', 200, 'g'],
+      ['leche', 200, 'ml'],
+      ['champi', 150, 'g'],
+      ['jamon', 100, 'g'],
+      ['cebolla', 0.5]
+    ],
+    b: 'aceite, sal y pimienta',
+    s: [
+      'Cuece la pasta en agua con sal.',
+      'Dora el bacon y la cebolla picada 5 min; añade los champiñones laminados 5 min.',
+      'Echa la nata, sal y pimienta, y deja espesar 3 min.',
+      'Mezcla con la pasta escurrida.'
+    ]
+  },
+  {
+    id: 'pasta-4quesos',
+    n: 'Pasta cuatro quesos',
+    e: '🧀',
+    t: 20,
+    d: 'f',
+    k: [],
+    i: [
+      ['pasta', 200, 'g'],
+      ['queso', 150, 'g'],
+      ['leche', 200, 'ml'],
+      ['mantequilla', 15, 'g']
+    ],
+    b: 'sal, pimienta y nuez moscada',
+    s: [
+      'Cuece la pasta en agua con sal.',
+      'Derrite la mantequilla, añade la nata y los quesos troceados a fuego suave hasta que se fundan.',
+      'Salpimienta con una pizca de nuez moscada y mezcla con la pasta.'
+    ]
+  },
+  {
+    id: 'pasta-salmon',
+    n: 'Pasta con salmón y nata',
+    e: '🐟',
+    t: 20,
+    d: 'f',
+    k: [],
+    i: [
+      ['pasta', 200, 'g'],
+      ['salmon', 200, 'g'],
+      ['leche', 200, 'ml'],
+      ['cebolla', 0.5],
+      ['limon', 0.5]
+    ],
+    b: 'aceite, sal, pimienta y eneldo o perejil',
+    s: [
+      'Cuece la pasta en agua con sal.',
+      'Pocha la cebolla 5 min y añade el salmón en dados 2 min.',
+      'Echa la nata, sal, pimienta y un chorrito de limón, y deja espesar 3 min.',
+      'Mezcla con la pasta y las hierbas.'
+    ]
+  },
+  {
+    id: 'lasana',
+    n: 'Lasaña boloñesa',
+    e: '🍝',
+    t: 75,
+    d: 'm',
+    k: [],
+    i: [
+      ['pasta', 150, 'g'],
+      ['picada', 300, 'g'],
+      ['tomate', 3],
+      ['cebolla', 1],
+      ['leche', 400, 'ml'],
+      ['harina', 30, 'g'],
+      ['mantequilla', 30, 'g'],
+      ['queso', 80, 'g']
+    ],
+    b: 'aceite, sal, orégano y nuez moscada (las placas de lasaña son la pasta)',
+    s: [
+      'Haz la boloñesa: cebolla picada 5 min, la carne 5 min y el tomate rallado con sal y orégano 15 min.',
+      'Haz la bechamel: mantequilla y harina 1 min y la leche poco a poco hasta que espese; sal y nuez moscada.',
+      'Cuece las placas si lo pide el paquete.',
+      'Monta capas de placas, boloñesa y bechamel; termina con bechamel y queso.',
+      'Hornea a 200 °C 25 min.'
+    ]
+  },
+  {
+    id: 'aglio-olio',
+    n: 'Espaguetis con ajo y guindilla',
+    e: '🌶️',
+    t: 15,
+    d: 'f',
+    k: ['lig'],
+    i: [
+      ['pasta', 200, 'g'],
+      ['ajo', 4, 'diente'],
+      ['queso', 30, 'g']
+    ],
+    b: 'aceite de oliva, sal, guindilla y perejil',
+    s: [
+      'Cuece la pasta en agua con sal.',
+      'Calienta bastante aceite a fuego suave con el ajo laminado y la guindilla, sin que se queme.',
+      'Mezcla con la pasta y un poco de su agua; termina con perejil y queso.'
+    ]
+  },
+  {
+    id: 'pasta-pomodoro',
+    n: 'Pasta con tomate natural',
+    e: '🍅',
+    t: 25,
+    d: 'f',
+    k: ['lig'],
+    i: [
+      ['pasta', 200, 'g'],
+      ['tomate', 4],
+      ['ajo', 2, 'diente'],
+      ['queso', 30, 'g']
+    ],
+    b: 'aceite de oliva, sal, azúcar y albahaca u orégano',
+    s: [
+      'Cuece la pasta en agua con sal.',
+      'Dora el ajo, añade el tomate rallado, sal y una pizca de azúcar, y cuece 15 min.',
+      'Mezcla con la pasta, la albahaca y el queso.'
+    ]
+  },
+  {
+    id: 'pasta-pollo-nata',
+    n: 'Pasta con pollo y nata',
+    e: '🍗',
+    t: 25,
+    d: 'f',
+    k: [],
+    i: [
+      ['pasta', 200, 'g'],
+      ['pollo', 250, 'g'],
+      ['leche', 200, 'ml'],
+      ['champi', 100, 'g'],
+      ['ajo', 1, 'diente']
+    ],
+    b: 'aceite, sal, pimienta y orégano',
+    s: [
+      'Cuece la pasta en agua con sal.',
+      'Dora el pollo en dados con sal y el ajo.',
+      'Añade los champiñones 4 min y la nata, y deja espesar 3 min.',
+      'Mezcla con la pasta.'
+    ]
+  },
+  {
+    id: 'pasta-calabacin-gambas',
+    n: 'Pasta con calabacín y gambas',
+    e: '🥒',
+    t: 20,
+    d: 'f',
+    k: ['lig'],
+    i: [
+      ['pasta', 200, 'g'],
+      ['calabacin', 1],
+      ['gambas', 200, 'g'],
+      ['ajo', 2, 'diente'],
+      ['limon', 0.5]
+    ],
+    b: 'aceite de oliva, sal y guindilla',
+    s: [
+      'Cuece la pasta en agua con sal.',
+      'Saltea el ajo y el calabacín en dados 5 min.',
+      'Añade las gambas peladas 2 min, sal y un chorrito de limón.',
+      'Mezcla con la pasta.'
     ]
   }
 ];
