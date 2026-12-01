@@ -87,7 +87,7 @@ function fxInfo(f) {
   const y = TD().slice(0, 4),
     G = f.t === 'g',
     c = col(f.cat),
-    L = S.tx.filter(x => x.fid === f.id).sort((a, b) => b.date.localeCompare(a.date)),
+    L = fxTx(f).sort((a, b) => b.date.localeCompare(a.date)),
     LY = L.filter(x => x.date.startsWith(y)),
     hy = LY.reduce((a, x) => a + x.amt, 0),
     // Con fecha de fin (p. ej. a plazos) no se habla de «al año»: lo que cuesta en total y lo que queda por pagar.
@@ -149,7 +149,7 @@ const fxUp = () =>
   S.fixed
     .filter(f => f.t === 'g' && fxLive(f) && !f.var && !f.once && !fxIsPz(f))
     .map(f => {
-      const [x, y] = S.tx.filter(t => t.fid === f.id).sort((a, b) => b.date.localeCompare(a.date));
+      const [x, y] = fxTx(f).sort((a, b) => b.date.localeCompare(a.date));
       return x && y && fromBank(x) && dayDiff(x.date) >= -35 && f.upOk !== x.date && x.amt > y.amt * 1.02 + 0.5
         ? { f, x, old: y.amt }
         : null;
@@ -178,7 +178,7 @@ function fxMonth() {
       const oc = fxOcc(f, a, b),
         d = fxState(f).due;
       oc.forEach(d => {
-        const x = S.tx.find(x => x.fid === f.id && Math.abs(dd(x.date, d)) <= 10);
+        const x = fxTx(f).find(x => Math.abs(dd(x.date, d)) <= 10);
         tot += x ? x.amt : f.amt;
         if (x) paid += x.amt;
         if (fxIsPz(f)) pz += x ? x.amt : f.amt;
@@ -223,7 +223,7 @@ function vFact() {
       (q, f) =>
         q +
         fxOcc(f, a, b).reduce((s, d) => {
-          const x = S.tx.find(x => x.fid === f.id && Math.abs(dd(x.date, d)) <= 10);
+          const x = fxTx(f).find(x => Math.abs(dd(x.date, d)) <= 10);
           return s + (x ? x.amt : f.amt);
         }, 0),
       0

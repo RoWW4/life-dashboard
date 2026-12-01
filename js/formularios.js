@@ -375,14 +375,21 @@ function splitForm(x) {
     cats = GCATS,
     r2 = n => Math.round(n * 100) / 100;
   let P = isSplit(x)
-    ? x.parts.map(p => ({ amt: (+p.amt).toFixed(2).replace('.', ','), cat: p.enc ? ENC : p.cat }))
+    ? x.parts.map(p => ({ amt: (+p.amt).toFixed(2).replace('.', ','), cat: p.enc ? ENC : p.fid ? 'f:' + p.fid : p.cat }))
     : [
         { amt: '', cat: x.cat },
         { amt: '', cat: x.cat }
       ];
   const o = modal(
-    `<h3>Dividir gasto</h3><div class="mu" style="margin:-4px 0 12px">${esc(x.desc || x.cat)} · ${eur(x.amt)}. Pon cuánto es de cada cosa; la última parte se calcula sola.</div><div class="fs" id="spl"></div><div class="acts">${isSplit(x) ? `<button class="btn ghost danger" id="sno">Quitar división</button>` : ''}<button class="btn ghost" id="sadd">${I('plus', 'sm')} Añadir parte</button><span class="sp"></span><button class="btn ghost" data-close>Cancelar</button><button class="btn" id="ok">Guardar</button></div>`
+    `<h3>Dividir gasto</h3><div class="mu" style="margin:-4px 0 12px">${esc(x.desc || x.cat)} · ${eur(x.amt)}. Pon cuánto es de cada cosa; la última parte se calcula sola.${S.fixed.some(f => f.t === 'g' && !f.pause) ? ' Si una parte es una factura (p. ej. una suscripción dentro del pedido), elígela al final de la lista y saldrá como pagada.' : ''}</div><div class="fs" id="spl"></div><div class="acts">${isSplit(x) ? `<button class="btn ghost danger" id="sno">Quitar división</button>` : ''}<button class="btn ghost" id="sadd">${I('plus', 'sm')} Añadir parte</button><span class="sp"></span><button class="btn ghost" data-close>Cancelar</button><button class="btn" id="ok">Guardar</button></div>`
   );
+  // Una parte también puede ser el pago de una factura (p. ej. una suscripción que viene dentro de un pedido):
+  // se guarda con su fid y la categoría de ese pago, y la factura sale como pagada.
+  const FX = S.fixed.filter(f => f.t === 'g' && !f.pause),
+    fxOpts = p =>
+      FX.length
+        ? `<optgroup label="Pago de una factura">${FX.map(f => `<option value="f:${f.id}" ${p.cat === 'f:' + f.id ? 'selected' : ''}>${esc(f.name)}</option>`).join('')}</optgroup>`
+        : '';
   const box = o.querySelector('#spl'),
     last = () => P.length - 1;
   const rest = () => r2(x.amt - P.slice(0, -1).reduce((a, p) => a + (pnum(p.amt) || 0), 0));
@@ -401,7 +408,7 @@ function splitForm(x) {
   const draw = () => {
     box.innerHTML = P.map(
       (p, i) =>
-        `<div class="spl">${i < last() ? `<input inputmode="decimal" placeholder="Importe" value="${esc(p.amt)}" aria-label="Importe de la parte ${i + 1}">` : `<span class="rest" title="Lo que falta hasta el total"></span>`}<select aria-label="Categoría de la parte ${i + 1}"><option value="${ENC}" ${p.cat === ENC ? 'selected' : ''}>Encargo</option>${opts(cats, p.cat)}</select>${P.length > 2 ? `<button type="button" class="ib" data-k="${i}" aria-label="Quitar esta parte">${I('x', 'sm')}</button>` : '<span></span>'}</div>`
+        `<div class="spl">${i < last() ? `<input inputmode="decimal" placeholder="Importe" value="${esc(p.amt)}" aria-label="Importe de la parte ${i + 1}">` : `<span class="rest" title="Lo que falta hasta el total"></span>`}<select aria-label="Categoría de la parte ${i + 1}"><option value="${ENC}" ${p.cat === ENC ? 'selected' : ''}>Encargo</option>${opts(cats, p.cat)}${fxOpts(p)}</select>${P.length > 2 ? `<button type="button" class="ib" data-k="${i}" aria-label="Quitar esta parte">${I('x', 'sm')}</button>` : '<span></span>'}</div>`
     ).join('');
     box.querySelectorAll('input').forEach(
       a =>
@@ -440,11 +447,17 @@ function splitForm(x) {
     read();
     if (P.slice(0, -1).some(p => !(pnum(p.amt) > 0))) return toast('Pon un importe en cada parte');
     if (!(rest() > 0.005)) return toast('Las partes suman más que el total (' + eur(x.amt) + ')');
-    x.parts = P.map((p, i) => ({
-      amt: i < last() ? r2(pnum(p.amt)) : rest(),
-      cat: p.cat === ENC ? x.cat : p.cat,
-      ...(p.cat === ENC ? { enc: true } : {})
-    }));
+    x.parts = P.map((p, i) => {
+      const f = String(p.cat).startsWith('f:') && S.fixed.find(y => 'f:' + y.id === p.cat);
+      return {
+        amt: i < last() ? r2(pnum(p.amt)) : rest(),
+        cat: p.cat === ENC ? x.cat : f ? f.cat : p.cat,
+        ...(p.cat === ENC ? { enc: true } : {}),
+        ...(f ? { fid: f.id } : {})
+      };
+    });
+    // Si el movimiento entero estaba enlazado a una de esas facturas, ahora lo está solo su parte.
+    if (x.fid && x.parts.some(q => q.fid === x.fid)) delete x.fid;
     delete x.enc;
     o.remove();
     ch();

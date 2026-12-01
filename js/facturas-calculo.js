@@ -22,6 +22,20 @@ const fxDrop = f => {
 };
 /* Nota que se ve en un movimiento: la suya o, si es de un pago fijo, la del pago. */
 const txNote = x => x.note || (x.fid ? fxNote(S.fixed.find(f => f.id === x.fid)) : '');
+/* Cargos de un pago: los movimientos enlazados (x.fid) y las partes de un gasto dividido que se marcaron como pago
+   suyo (parte.fid; p. ej. una suscripción que viene dentro de un pedido). Cada parte cuenta como un cargo con su
+   importe (of = el movimiento entero). */
+const fxTx = f => {
+  const L = [];
+  S.tx.forEach(x => {
+    if (x.fid === f.id) L.push(x);
+    if (x.parts)
+      x.parts.forEach((p, i) => {
+        if (p.fid === f.id) L.push({ ...x, id: x.id + '#' + i, amt: +p.amt, fid: f.id, parts: undefined, of: x });
+      });
+  });
+  return L;
+};
 const mIdx = m => +m.slice(0, 4) * 12 + +m.slice(5, 7);
 const fxFq = f =>
   f.var ? 'Variable' : f.once ? 'Única' : f.every === 3 ? 'Trimestral' : f.every === 6 ? 'Semestral' : f.month ? 'Anual' : 'Mensual';
@@ -57,7 +71,7 @@ function fxOcc(f, a, b) {
 /* prev: último cobro previsto (hasta hoy) · paid: su movimiento, si llegó · next: el siguiente · due: la fecha que importa ahora. */
 function fxState(f) {
   const td = TD(),
-    near = d => (d ? S.tx.find(x => x.fid === f.id && Math.abs(dd(x.date, d)) <= 10) : null);
+    near = d => (d ? fxTx(f).find(x => Math.abs(dd(x.date, d)) <= 10) : null);
   const prev = fxOcc(f, addD(td, f.month || f.every || f.once ? -400 : -40), td).pop() || '',
     next = fxOcc(f, addD(td, 1), addD(td, 800))[0] || '';
   // Un pago adelantado (p. ej. marcado a mano unos días antes) cuenta para el siguiente cobro.
@@ -68,7 +82,7 @@ function fxState(f) {
 }
 /* Pago variable (f.var: p. ej. gasolina, varios cargos al mes sin día fijo): lo cobrado en el mes m y cuántos cargos. */
 const fxVar = (f, m) => {
-  const L = S.tx.filter(x => x.fid === f.id && mon(x.date) === m);
+  const L = fxTx(f).filter(x => mon(x.date) === m);
   return { n: L.length, s: L.reduce((a, x) => a + x.amt, 0) };
 };
 const fxLive = f => !f.pause && (!f.until || f.until >= TD());
@@ -78,7 +92,9 @@ const fxPausedHit = () =>
     .filter(f => f.pause)
     .map(f => ({
       f,
-      x: S.tx.filter(x => x.fid === f.id && fromBank(x) && dayDiff(x.date) >= -10).sort((a, b) => b.date.localeCompare(a.date))[0]
+      x: fxTx(f)
+        .filter(x => fromBank(x) && dayDiff(x.date) >= -10)
+        .sort((a, b) => b.date.localeCompare(a.date))[0]
     }))
     .filter(o => o.x);
 /* Pagos que piden atención en los próximos n días (o atrasados en el último mes). */
@@ -137,12 +153,7 @@ const fxFits = (f, x) =>
 const fxByKey = (x, c) => {
   const near = f => (f.var || fxOcc(f, addD(x.date, -10), addD(x.date, 10)).length ? 0 : 1),
     L = S.fixed.filter(
-      f =>
-        f.t === x.t &&
-        f.k &&
-        fxHas(f, c) &&
-        fxFits(f, x) &&
-        (f.var || !S.tx.some(y => y !== x && y.fid === f.id && Math.abs(dd(y.date, x.date)) <= 10))
+      f => f.t === x.t && f.k && fxHas(f, c) && fxFits(f, x) && (f.var || !fxTx(f).some(y => y !== x && Math.abs(dd(y.date, x.date)) <= 10))
     );
   return L.sort((a, b) => near(a) - near(b) || Math.abs(a.amt - x.amt) - Math.abs(b.amt - x.amt))[0];
 };
@@ -175,7 +186,7 @@ function fxMatch(x) {
         fxOcc(f, addD(x.date, -6), addD(x.date, 6)).length
     ) ||
     S.fixed.find(f => f.t === x.t && !f.k && Math.abs(f.amt - x.amt) < 0.01 && fxOcc(f, addD(x.date, -3), addD(x.date, 3)).length); // mismo importe exacto aunque el banco le ponga otra categoría
-  if (!f || (!f.var && S.tx.some(y => y !== x && y.fid === f.id && Math.abs(dd(y.date, x.date)) <= 10))) return;
+  if (!f || (!f.var && fxTx(f).some(y => y !== x && Math.abs(dd(y.date, x.date)) <= 10))) return;
   x.fid = f.id;
   if (!f.k) f.k = fxKey(c);
 }
@@ -234,7 +245,7 @@ function fxLearn() {
     .filter(o => o.f)
     .forEach(({ k, L, f }) => {
       L.forEach(y => {
-        if (!S.tx.some(z => z !== y && z.fid === f.id && Math.abs(dd(z.date, y.date)) <= 10)) {
+        if (!fxTx(f).some(z => z !== y && Math.abs(dd(z.date, y.date)) <= 10)) {
           y.fid = f.id;
           n++;
         }
