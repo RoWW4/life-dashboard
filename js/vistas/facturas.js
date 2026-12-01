@@ -42,55 +42,33 @@ const fxSub = (f, s) => {
    que tiene «Editar»); a la derecha la etiqueta arriba, alineada con el nombre, y el importe debajo. */
 const fxRow = (f, sub, chip, amt, cls = '') =>
   `<div class="row txrow fxrow${cls}">${tile(CI[f.cat] || 'receipt', col(f.cat))}<button class="g link txg" data-a="fxinf" data-i="${f.id}" title="Ver la ficha: lo que cuesta, cargos y editar"><span class="tt">${esc(f.name)}</span>${fxNoteL(f)}<span class="meta mu">${sub}</span></button><span class="txr"><span class="txc">${chip}</span><span class="txb"><span class="amt">${amt}</span></span></span></div>`;
-/* Lo retenido por el banco sin detalle (HELD) suele ser un cobro ya hecho que tarda días en llegar como movimiento.
-   Si coincide (±1 céntimo) con lo que suman uno o varios pagos atrasados, esos se dan por «En el banco».
-   Se calcula al pintar Facturas (fxHeld). */
-let fxHeld = new Set();
-function fxHeldIds() {
-  if (!(HELD < 0)) return new Set();
-  const L = S.fixed
-      .filter(f => f.t === 'g' && fxLive(f) && !f.var)
-      .filter(f => {
-        const s = fxState(f);
-        return s.due && s.due === s.prev;
-      })
-      .slice(0, 12),
-    T = Math.round(-HELD * 100);
-  for (let m = 1; m < 1 << L.length; m++) {
-    const q = L.filter((_, i) => (m >> i) & 1);
-    if (Math.abs(q.reduce((a, f) => a + Math.round(f.amt * 100), 0) - T) <= 1) return new Set(q.map(f => f.id));
-  }
-  return new Set();
-}
-/* Estado de un pago tal como se enseña: late = atrasado, held = atrasado pero retenido en el banco. */
+/* Estado de un pago tal como se enseña: late = atrasado (cobro pasado sin movimiento). */
 function fxView(f) {
   const s0 = fxState(f),
     late = !!s0.due && s0.due === s0.prev,
     // Cobro de este mes que aún no ha llegado: no se enseña el pago del mes anterior.
     pm = !late && s0.next && mon(s0.next) === MN(new Date()) && !(s0.paid && Math.abs(dd(s0.paid.date, s0.next)) <= 10),
     s = pm ? { ...s0, paid: null } : s0;
-  return { s, late, held: late && fxHeld.has(f.id) };
+  return { s, late };
 }
-/* Orden dentro de cada grupo: lo que falta por pagar (atrasado, luego retenido en el banco, luego lo próximo, los
-   variables) y al final lo ya pagado, cada parte por su fecha. */
+/* Orden dentro de cada grupo: por la fecha que se enseña en cada pago (la del cobro atrasado, la del pagado o la del
+   próximo); los variables y los terminados, al final. */
 function fxSortKey(f) {
-  if (f.var) return '3' + (fxState(f).next || '9999');
-  const { s, late, held } = fxView(f);
-  return late ? (held ? '1' : '0') + s.prev : s.paid ? '4' + s.paid.date : s.next ? '2' + s.next : '5';
+  if (f.var) return '9' + (fxState(f).next || '9999');
+  const { s, late } = fxView(f);
+  return late ? s.prev : s.paid ? s.paid.date : s.next || '9999';
 }
 const fxItem = f => {
   if (f.var) return fxVarItem(f);
-  const { s, late, held } = fxView(f),
+  const { s, late } = fxView(f),
     ag = late ? dd(TD(), s.prev) : 0;
-  const chip = held
-    ? `<span class="chip ac" title="Ya cobrado: el banco lo tiene retenido y aún no ha llegado como movimiento">En el banco ${fdc(s.prev)}</span>`
-    : late
-      ? `<span class="chip ${ag > 5 ? 'er' : 'wa'}">${ag > 5 ? 'Vencido' : 'Pendiente'} ${fdc(s.prev)}</span>`
-      : s.paid
-        ? `<span class="chip ok">${f.t === 'i' ? 'Cobrado' : 'Pagado'} ${fdc(s.paid.date)}</span>`
-        : s.next
-          ? `<span class="chip${f.t === 'g' && dayDiff(s.next) <= 7 ? ' wa' : ''}">Próximo ${fdc(s.next)}</span>`
-          : '<span class="chip">Terminado</span>';
+  const chip = late
+    ? `<span class="chip ${ag > 5 ? 'er' : 'wa'}">${ag > 5 ? 'Vencido' : 'Pendiente'} ${fdc(s.prev)}</span>`
+    : s.paid
+      ? `<span class="chip ok">${f.t === 'i' ? 'Cobrado' : 'Pagado'} ${fdc(s.paid.date)}</span>`
+      : s.next
+        ? `<span class="chip${f.t === 'g' && dayDiff(s.next) <= 7 ? ' wa' : ''}">Próximo ${fdc(s.next)}</span>`
+        : '<span class="chip">Terminado</span>';
   return fxRow(f, fxSub(f, s), chip, eur(f.amt));
 };
 /* Fila de un pago en pausa (p. ej. lo paga otra persona por ahora): no cuenta; botón para quitar la pausa. */
@@ -220,7 +198,6 @@ function vFact() {
     m = MN(now),
     a = m + '-01',
     b = m + '-' + p2(new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate());
-  fxHeld = fxHeldIds();
   const by = L =>
     L.map(f => [fxSortKey(f), f])
       .sort((p, q) => p[0].localeCompare(q[0]))
