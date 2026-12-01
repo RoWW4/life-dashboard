@@ -95,10 +95,23 @@ const AISLE = [
   ['Higiene y farmacia', ['bath', 'pill', 'baby']],
   ['Mascotas', ['paw-print']]
 ];
+/* Pasillos a gusto (S.aisles, se crea al tocarlos): ord = orden por tienda ('' = el general, el de «Todas» y el de las
+   tiendas sin orden propio), hide = pasillos ocultos (lo suyo va a «Otros»), ren = nombre nuevo de cada uno.
+   Un producto puede ir a otro pasillo: S.shopN[clave].ai (se elige en su ficha y se recuerda). */
+const AIK = [...AISLE.map(a => a[0]), 'Otros'];
+const aiCfg = () => S.aisles || {};
+const aiName = k => (aiCfg().ren || {})[k] || k;
+const aiHidden = k => k !== 'Otros' && (aiCfg().hide || []).includes(k);
+function aiOrder(st) {
+  const O = aiCfg().ord || {},
+    o = (O[st || ''] || O[''] || []).filter(k => AIK.includes(k) && k !== 'Otros');
+  return [...o, ...AIK.filter(k => k !== 'Otros' && !o.includes(k)), 'Otros'];
+}
+const aisleBase = n => (AISLE.find(a => a[1].includes(shopIco(n)[1])) || ['Otros'])[0];
 const aisleOf = n => {
-  const ic = shopIco(n)[1],
-    i = AISLE.findIndex(a => a[1].includes(ic));
-  return i < 0 ? AISLE.length : i;
+  const o = S.shopN[shopKey(n)],
+    k = o && AIK.includes(o.ai) ? o.ai : aisleBase(n);
+  return aiHidden(k) ? 'Otros' : k;
 };
 /* Cuadrado de un producto: un toque lo marca como comprado (o, en «Recientes», lo vuelve a poner);
    los tres puntos abren su ficha. La cantidad va en la esquina y, en «Todas», un punto con el color de la tienda. */
@@ -118,8 +131,9 @@ function vCompra() {
     `<div class="row ${s.done ? 'is-done' : ''}"><input type="checkbox" class="ck" data-a="ts" data-i="${s.id}" ${s.done ? 'checked' : ''} aria-label="Comprado">${(([, ic, c]) => tile(ic, c))(shopIco(s.name))}<button class="link g" data-a="es" data-i="${s.id}" title="Editar"><span class="tt">${esc(s.name)}</span>${!s.done && !shopTab && s.st && S.stores.includes(s.st) ? `<i class="shrst" style="${stVar(s.st)}" title="${esc(s.st)}"></i>` : ''}${s.done && s.qty > 1 ? ` <span class="mu">×${s.qty}</span>` : ''}${s.price ? `<em class="mu">${eur(s.price * s.qty)}${s.qty > 1 ? ` · ${eur(s.price)}/ud` : ''}</em>` : ''}</button>${s.done ? `<button class="ib" data-a="ds" data-i="${s.id}" aria-label="Eliminar">${I('x')}</button>` : `<span class="shstp"><button data-a="sqm" data-i="${s.id}" aria-label="${s.qty > 1 ? 'Una menos' : 'Eliminar'}">${I(s.qty > 1 ? 'minus' : 'trash-2', 'sm')}</button><b>${s.qty}</b><button data-a="sqp" data-i="${s.id}" aria-label="Una más">${I('plus', 'sm')}</button></span>`}</div>`;
   // Pendientes por pasillos, en el orden de un súper: en lista o en cuadrados (S.shopView = 'mos').
   const grupos = () =>
-    [...AISLE.map(a => a[0]), 'Otros']
-      .map((n, k) => [n, P.filter(x => aisleOf(x.name) === k)])
+    aiOrder(shopTab)
+      .filter(k => !aiHidden(k))
+      .map(k => [esc(aiName(k)), P.filter(x => aisleOf(x.name) === k)])
       .filter(([, L]) => L.length)
       .map(([n, L]) =>
         S.shopView === 'mos'
@@ -450,7 +464,7 @@ function storesEdit() {
     nueva = '';
   const libre = () => STPAL.find(c => !S.stores.some(n => stCol(n) === c)) || STPAL[0];
   const body = () =>
-    `<h3>Tiendas</h3><div class="mu" style="margin-bottom:10px">Salen como pestañas en Pendientes. Lo que no tiene tienda se ve en todas. Toca una para cambiar su color.</div><div class="stlist">${S.stores.map((n, i) => `<div class="row"><button class="stcb" data-o="${i}" aria-expanded="${abierta === i}" aria-label="Color de ${esc(n)}">${stChip(n)}</button><span class="g"></span><button class="ib" data-x="${i}" aria-label="Quitar ${esc(n)}">${I('x')}</button></div>${abierta === i ? stPal(stCol(n), i) : ''}`).join('') || empty('Sin tiendas.')}</div><div class="stadd"><input id="stn" class="in" placeholder="Nueva tienda (p. ej. Carrefour)" aria-label="Nueva tienda"><button class="btn" id="stadd">Añadir</button></div><div class="sthl mu">Color de la nueva</div>${stPal(nueva)}<div class="acts"><span class="sp"></span><button class="btn" data-close>Hecho</button></div>`;
+    `<h3>Tiendas</h3><div class="mu" style="margin-bottom:10px">Salen como pestañas en Pendientes. Lo que no tiene tienda se ve en todas. Toca una para cambiar su color.</div><div class="stlist">${S.stores.map((n, i) => `<div class="row"><button class="stcb" data-o="${i}" aria-expanded="${abierta === i}" aria-label="Color de ${esc(n)}">${stChip(n)}</button><span class="g"></span><button class="ib" data-x="${i}" aria-label="Quitar ${esc(n)}">${I('x')}</button></div>${abierta === i ? stPal(stCol(n), i) : ''}`).join('') || empty('Sin tiendas.')}</div><div class="stadd"><input id="stn" class="in" placeholder="Nueva tienda (p. ej. Carrefour)" aria-label="Nueva tienda"><button class="btn" id="stadd">Añadir</button></div><div class="sthl mu">Color de la nueva</div>${stPal(nueva)}<div class="acts"><button class="btn ghost" id="stai">${I('list', 'sm')} Pasillos</button><span class="sp"></span><button class="btn" data-close>Hecho</button></div>`;
   nueva = libre();
   const o = modal(body()),
     redo = () => {
@@ -461,6 +475,7 @@ function storesEdit() {
     },
     wire = () => {
       const inp = o.querySelector('#stn');
+      o.querySelector('#stai').onclick = () => aislesEdit(shopTab);
       o.querySelector('#stadd').onclick = () => {
         const n = cap(inp.value.trim().slice(0, 30));
         if (!n) return inp.focus();
@@ -507,6 +522,88 @@ function storesEdit() {
             });
           })
       );
+    };
+  wire();
+}
+
+/* Ventana «Pasillos»: el orden de cada tienda (o el general), ocultar pasillos y cambiarles el nombre.
+   El orden es por tienda; ocultar y el nombre valen para todas. */
+function aislesEdit(st0) {
+  let st = S.stores.includes(st0) ? st0 : '',
+    ed = '';
+  const cfg = () => (S.aisles = S.aisles || {}),
+    own = () => !!((aiCfg().ord || {})[st] || null),
+    body = () => {
+      const L = aiOrder(st).filter(k => k !== 'Otros');
+      return `<h3>Pasillos</h3><div class="mu" style="margin-bottom:10px">Ordénalos como estén en la tienda. Ocultar y el nombre valen para todas las tiendas; lo de un pasillo oculto va a «Otros».</div>${
+        S.stores.length
+          ? `<div class="stpick aist">${['', ...S.stores].map(n => `<button type="button" class="chip${st === n ? ' on' : ''}" data-ast="${esc(n)}"${n ? ` style="${stVar(n)}"` : ''}>${n ? esc(n) : 'General'}</button>`).join('')}</div>${st && !own() ? `<div class="mu aisn">Usa el orden general. Muévelos para darle uno propio.</div>` : ''}`
+          : ''
+      }<div class="aisl">${L.map((k, i) => {
+        const h = aiHidden(k);
+        return `<div class="row ais${h ? ' off' : ''}"><span class="aisb"><button class="ib" data-up="${i}" aria-label="Subir ${esc(aiName(k))}" ${i ? '' : 'disabled'}>${I('chevron-up', 'sm')}</button><button class="ib" data-dn="${i}" aria-label="Bajar ${esc(aiName(k))}" ${i < L.length - 1 ? '' : 'disabled'}>${I('chevron-down', 'sm')}</button></span>${
+          ed === k
+            ? `<input class="in aisi" id="aisi" value="${esc(aiName(k))}" maxlength="30" aria-label="Nombre del pasillo"><button class="ib" data-ok="${esc(k)}" aria-label="Guardar nombre">${I('check', 'sm')}</button>`
+            : `<span class="g">${esc(aiName(k))}${aiName(k) !== k ? ` <span class="mu">(${esc(k)})</span>` : ''}</span><button class="ib" data-rn="${esc(k)}" aria-label="Cambiar el nombre de ${esc(aiName(k))}">${I('pencil', 'sm')}</button>`
+        }<button class="ib" data-hd="${esc(k)}" aria-label="${h ? 'Mostrar' : 'Ocultar'} ${esc(aiName(k))}" title="${h ? 'Mostrar' : 'Ocultar'}">${I(h ? 'eye-off' : 'eye', 'sm')}</button></div>`;
+      }).join(
+        ''
+      )}<div class="row ais off"><span class="g">Otros <span class="mu">· siempre al final</span></span></div></div><div class="acts">${own() || (!st && (aiCfg().ord || {})['']) ? `<button class="btn ghost" id="aire">Orden de serie</button>` : ''}<span class="sp"></span><button class="btn" data-close>Hecho</button></div>`;
+    };
+  const o = modal(body()),
+    redo = () => {
+      o.querySelector('.dlg').innerHTML = body();
+      wire();
+    },
+    move = (i, d) => {
+      const L = aiOrder(st).filter(k => k !== 'Otros');
+      [L[i], L[i + d]] = [L[i + d], L[i]];
+      const c = cfg();
+      c.ord = { ...(c.ord || {}), [st]: L };
+      ch();
+      redo();
+    },
+    rename = k => {
+      const v = (o.querySelector('#aisi').value || '').trim().slice(0, 30),
+        c = cfg(),
+        r = { ...(c.ren || {}) };
+      if (v && v !== k) r[k] = cap(v);
+      else delete r[k];
+      c.ren = r;
+      ed = '';
+      ch();
+      redo();
+    },
+    wire = () => {
+      o.querySelectorAll('[data-ast]').forEach(b => (b.onclick = () => ((st = b.dataset.ast), (ed = ''), redo())));
+      o.querySelectorAll('[data-up]').forEach(b => (b.onclick = () => move(+b.dataset.up, -1)));
+      o.querySelectorAll('[data-dn]').forEach(b => (b.onclick = () => move(+b.dataset.dn, 1)));
+      o.querySelectorAll('[data-rn]').forEach(b => (b.onclick = () => ((ed = b.dataset.rn), redo(), o.querySelector('#aisi').select())));
+      o.querySelectorAll('[data-ok]').forEach(b => (b.onclick = () => rename(b.dataset.ok)));
+      const inp = o.querySelector('#aisi');
+      if (inp) inp.onkeydown = e => e.key === 'Enter' && rename(ed);
+      o.querySelectorAll('[data-hd]').forEach(
+        b =>
+          (b.onclick = () => {
+            const k = b.dataset.hd,
+              c = cfg(),
+              H = new Set(c.hide || []);
+            H.has(k) ? H.delete(k) : H.add(k);
+            c.hide = [...H];
+            ch();
+            redo();
+          })
+      );
+      const re = o.querySelector('#aire');
+      if (re)
+        re.onclick = () => {
+          const c = cfg(),
+            O = { ...(c.ord || {}) };
+          delete O[st];
+          c.ord = O;
+          ch();
+          redo();
+        };
     };
   wire();
 }

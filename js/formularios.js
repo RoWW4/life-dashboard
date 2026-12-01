@@ -467,7 +467,14 @@ function shopForm() {
 }
 function shopEdit(s) {
   const o = modal(
-    `<h3>Editar producto</h3><div class="fs"><label>Nombre<input id="se1" value="${esc(s.name)}"></label><div class="two"><label>Cantidad<input id="se2" type="number" min="1" value="${s.qty || 1}"></label><label>Precio/ud (€)<input id="se3" inputmode="decimal" value="${s.price || ''}" placeholder="Opcional"></label></div>${S.stores.length ? `<label>Tienda</label><div class="stpick">${['', ...S.stores].map(n => `<button type="button" class="chip${(s.st || '') === n ? ' on' : ''}" data-st="${esc(n)}"${n ? ` style="${stVar(n)}"` : ''}>${n ? esc(n) : 'Cualquiera'}</button>`).join('')}</div>` : ''}</div><div class="acts"><button class="btn ghost danger" id="fdel">Eliminar</button><span class="sp"></span><button class="btn ghost" data-close>Cancelar</button><button class="btn" id="ok">Guardar</button></div>`
+    `<h3>Editar producto</h3><div class="fs"><label>Nombre<input id="se1" value="${esc(s.name)}"></label><div class="two"><label>Cantidad<input id="se2" type="number" min="1" value="${s.qty || 1}"></label><label>Precio/ud (€)<input id="se3" inputmode="decimal" value="${s.price || ''}" placeholder="Opcional"></label></div>${S.stores.length ? `<label>Tienda</label><div class="stpick">${['', ...S.stores].map(n => `<button type="button" class="chip${(s.st || '') === n ? ' on' : ''}" data-st="${esc(n)}"${n ? ` style="${stVar(n)}"` : ''}>${n ? esc(n) : 'Cualquiera'}</button>`).join('')}</div>` : ''}<label>Pasillo<select id="se4">${aiOrder(
+      ''
+    )
+      .filter(k => !aiHidden(k))
+      .map(k => `<option value="${esc(k)}" ${aisleOf(s.name) === k ? 'selected' : ''}>${esc(aiName(k))}</option>`)
+      .join(
+        ''
+      )}</select></label></div><div class="acts"><button class="btn ghost danger" id="fdel">Eliminar</button><span class="sp"></span><button class="btn ghost" data-close>Cancelar</button><button class="btn" id="ok">Guardar</button></div>`
   );
   let st = s.st || '';
   o.querySelectorAll('[data-st]').forEach(
@@ -491,6 +498,10 @@ function shopEdit(s) {
     const nk = (S.shopN[shopKey(s.name)] ||= { n: s.name, c: 1, t: TD() }); // la tienda se recuerda para la próxima vez que se añada
     if (st) nk.st = st;
     else delete nk.st;
+    // Pasillo: solo se guarda si no es el que le toca por su icono.
+    const ai = o.querySelector('#se4').value;
+    if (ai && ai !== aisleBase(s.name)) nk.ai = ai;
+    else delete nk.ai;
     o.remove();
     ch();
   };
