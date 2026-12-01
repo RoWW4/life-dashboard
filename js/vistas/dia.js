@@ -168,6 +168,15 @@ function vDia() {
       .map(d => [d.exp, DI[d.cat] || 'file-text', d.name, DCOL[d.cat], '', 'docs', 'Caduca · Documentos']),
     ...carWarn().map(o => [o.d, 'car', o.n, CARC, '', 'coche', (/km/.test(o.pill) ? o.pill + ' · ' : '') + 'Coche']),
     ...petWarn().map(o => (([a, b]) => [o.d, o.ic, a, PETC, '', 'mascotas', (b ? b + ' · ' : '') + 'Mascotas'])(cut(o.t, ' · '))),
+    ...fxUp().map(o => [
+      o.x.date,
+      'trending-up',
+      o.f.name,
+      '#f2b13d',
+      '',
+      'fact',
+      `Ha subido ${eur(o.x.amt - o.old)}: de ${eur(o.old)} a ${eur(o.x.amt)}`
+    ]),
     ...(salFinPend() ? [[TD(), 'heart-pulse', '¿Ya terminó?', '#ec4899', '', 'salud', 'Apunta cuántos días duró · Salud']] : []),
     ...bankAlerts().map(([d, n, t, c]) => (([a, b]) => [d, n, a, c, '', 'ajus', cap(b)])(t.includes(': ') ? cut(t, ': ') : cut(t, ' · ')))
   ].sort((a, b) => a[0].localeCompare(b[0]));

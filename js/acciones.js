@@ -667,6 +667,15 @@ const A = {
     };
     setTimeout(mira, 12000);
   },
+  // Subida de precio vista: el pago se queda con el importe nuevo y deja de avisar por ese cargo.
+  fxuok: i => {
+    const o = fxUp().find(y => y.f.id === i);
+    if (!o) return;
+    o.f.upOk = o.x.date;
+    o.f.amt = o.x.amt;
+    ch();
+    toast('Apuntado: ' + o.f.name + ' cuesta ahora ' + eur(o.x.amt));
+  },
   // «Actualizar ahorro»: igual que «Actualizar banco», para la cuenta de ahorro (Inversiones).
   savnow: async () => {
     if (savNowOn()) return toast('Ya se está actualizando: tarda 1-2 minutos');

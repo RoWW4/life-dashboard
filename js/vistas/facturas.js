@@ -130,6 +130,19 @@ const fxVarItem = f => {
 };
 /* Plazo: pago con fecha de fin (compra a plazos), frente a los fijos de siempre. */
 const fxIsPz = f => !!fxPz(f);
+/* Subidas de precio: pagos fijos cuyo último cargo del banco (de los últimos 35 días) es más caro que el anterior
+   (más de un 2 % y de 0,50 €). No cuentan los variables, los de una vez ni los de plazos. Al darle a «Entendido»
+   se guarda en el pago la fecha de ese cargo (upOk) y su importe pasa a ser el nuevo. */
+const fxUp = () =>
+  S.fixed
+    .filter(f => f.t === 'g' && fxLive(f) && !f.var && !f.once && !fxIsPz(f))
+    .map(f => {
+      const [x, y] = S.tx.filter(t => t.fid === f.id).sort((a, b) => b.date.localeCompare(a.date));
+      return x && y && fromBank(x) && dayDiff(x.date) >= -35 && f.upOk !== x.date && x.amt > y.amt * 1.02 + 0.5
+        ? { f, x, old: y.amt }
+        : null;
+    })
+    .filter(Boolean);
 /* Pagos de Facturas de este mes: total previsto (lo real si ya llegó), lo pagado y la lista (incluye lo atrasado del mes anterior). */
 function fxMonth() {
   const now = new Date(),
@@ -185,7 +198,11 @@ function vFact() {
   const { tot, paid, cur, pz } = fxMonth();
   const curF = cur.filter(f => !fxIsPz(f)),
     curP = cur.filter(fxIsPz),
-    ult = curP.map(f => f.until).sort().pop() || '',
+    ult =
+      curP
+        .map(f => f.until)
+        .sort()
+        .pop() || '',
     ultM = ult && MS[+ult.slice(5, 7)] + (ult.slice(0, 4) === TD().slice(0, 4) ? '' : ' ' + ult.slice(0, 4));
   const fxDate = f => fxOcc(f, a, b)[0] || fxState(f).due;
   const rest = pays.filter(f => !cur.includes(f));
@@ -213,7 +230,22 @@ function vFact() {
         ? `<div class="dh">Este mes</div>${by(cur, fxDate)}`
         : '') +
     (rest.length ? `<div class="dh">Próximos</div>${by(rest, f => fxState(f).next)}` : '');
+  const up = fxUp();
   const C = {
+    sub:
+      up.length &&
+      panel(
+        'fact',
+        'sub',
+        `${I('trending-up')} Han subido de precio <span class="cnt">· ${up.length}</span>`,
+        up
+          .map(
+            o =>
+              `<div class="row fxup">${tile(CI[o.f.cat] || 'receipt', col(o.f.cat))}<span class="g"><span class="tt">${esc(o.f.name)}</span><span class="fxupp"><s>${eur(o.old)}</s><i class="fxar">→</i><b>${eur(o.x.amt)}</b></span><span class="mu fxupd">Cobrado el ${fdc(o.x.date)}</span></span><span class="fxupc">+${eur(o.x.amt - o.old)}</span><button class="ib fxupok" data-a="fxuok" data-i="${o.f.id}" aria-label="Visto: usar el precio nuevo" title="Visto: usar el precio nuevo">${I('check')}</button></div>`
+          )
+          .join('') + `<div class="mu fxupn">Toca ✓ cuando lo hayas visto: las previsiones usarán el precio nuevo.</div>`,
+        'wide'
+      ),
     det:
       det.length &&
       panel(
@@ -257,7 +289,7 @@ function vFact() {
   };
   VIS.fact = ord(
     'fact',
-    ['det', 'ing', 'pag', 'pau'].filter(k => C[k])
+    ['sub', 'det', 'ing', 'pag', 'pau'].filter(k => C[k])
   );
   return `<div class="hdr"><div><h2>Facturas</h2><div class="sub help">Pagos e ingresos que se repiten. Se marcan como pagados solos cuando llega el cargo del banco; la app ya no apunta gastos por su cuenta.</div></div><div class="hact"><button class="btn" data-a="fxn">${I('plus')} Añadir</button></div></div>
   <div class="grid">${VIS.fact.map(k => C[k]).join('')}</div>`;

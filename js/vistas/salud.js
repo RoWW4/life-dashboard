@@ -244,6 +244,59 @@ function hlNoche(r) {
     `</div>`
   );
 }
+/* Nota del día (como la «preparación» de Oura): de 0 a 100 con tres datos, cada uno de 0 a 1:
+   sueño de anoche frente a la meta (50 %), pulso en reposo frente a la media de los 30 días anteriores (30 %; cada
+   ppm por encima resta un 10 %) y pasos de ayer frente a la meta (20 %). Si falta alguno, cuentan los demás.
+   Debajo, una frase y lo que más ha bajado la nota. */
+function hlNota(by, td, M) {
+  const ayer = addD(td, -1),
+    sd = by[td] && by[td].sleep_min != null ? td : ayer,
+    sl = (by[sd] || {}).sleep_min;
+  const rr = [...HL].reverse().find(r => r.rhr != null && r.day >= addD(td, -2)),
+    base = HL.filter(r => r.rhr != null && rr && r.day < rr.day && r.day >= addD(rr.day, -30)).map(r => r.rhr),
+    med = base.length >= 5 ? base.reduce((a, n) => a + n, 0) / base.length : null,
+    st = (by[ayer] || {}).steps;
+  const P = [
+    sl != null && {
+      k: 'Sueño',
+      c: HLC.sueno,
+      w: 0.5,
+      v: Math.min(1, sl / M.sueno),
+      why: sl >= M.sueno ? `Dormiste ${hlHm(sl)}, tu meta` : `Dormiste ${hlHm(M.sueno - sl)} menos de tu meta`
+    },
+    rr &&
+      med != null && {
+        k: 'Pulso',
+        c: HLC.pulso,
+        w: 0.3,
+        v: Math.max(0, Math.min(1, 1 - (rr.rhr - med) / 10)),
+        why:
+          rr.rhr - med >= 1
+            ? `Pulso en reposo ${Math.round(rr.rhr - med)} ppm por encima de tu media`
+            : 'Pulso en reposo en tu media o por debajo'
+      },
+    st != null && { k: 'Actividad', c: HLC.pasos, w: 0.2, v: Math.min(1, st / M.pasos), why: `Ayer ${hlN(st)} pasos` }
+  ].filter(Boolean);
+  if (!P.length) return null;
+  const W = P.reduce((a, p) => a + p.w, 0),
+    n = Math.round((P.reduce((a, p) => a + p.w * p.v, 0) / W) * 100),
+    peor = P.reduce((a, p) => (p.w * (1 - p.v) > a.w * (1 - a.v) ? p : a));
+  const [txt, c] =
+    n >= 85
+      ? ['Vas descansada: buen día para darle caña', '#34d399']
+      : n >= 70
+        ? ['Buen día, a tu ritmo normal', '#2dd4bf']
+        : n >= 50
+          ? ['Hoy mejor ir con calma', '#fbbf24']
+          : ['Hoy toca descansar', '#f87171'];
+  return { n, txt, c, P, why: peor.v < 0.95 ? peor.why : 'Todo en orden: sueño, pulso y actividad' };
+}
+function hlNotaHTML(o) {
+  if (!o) return '';
+  const R = 26,
+    L = 2 * Math.PI * R;
+  return `<div class="hlnota" style="--c:${o.c}"><div class="hlnr" role="img" aria-label="Nota de hoy: ${o.n} de 100"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="${R}" class="bg"/><circle cx="32" cy="32" r="${R}" class="fg" stroke-dasharray="${((o.n / 100) * L).toFixed(1)} ${L.toFixed(1)}"/></svg><b>${o.n}</b></div><div class="hlnt"><span class="k">Nota de hoy</span><b>${o.txt}</b><span class="mu">${o.why}</span><div class="hlnp">${o.P.map(p => `<span style="--c:${p.c}" title="${p.k}: ${Math.round(p.v * 100)} de 100"><i><em style="width:${Math.max(4, p.v * 100).toFixed(0)}%"></em></i>${p.k}</span>`).join('')}</div></div></div>`;
+}
 let hlSel = null; // día tocado en «Últimos 7 días»
 function hlHTML() {
   if (!sb || !user) return empty('Inicia sesión para ver los datos de Google Health.');
@@ -277,7 +330,7 @@ function hlHTML() {
     : `<div class="hlxi"><b>${rs.steps == null ? 'Sin datos' : hlN(rs.steps) + ' pasos'}</b><span>${cap(new Intl.DateTimeFormat('es-ES', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(sel + 'T12:00')))}${rs.dist_m ? ' · ' + hlKm(rs.dist_m) : ''} · ${hlN(rs.kcal)} kcal · Sueño ${hlH(rs.sleep_min)}</span>${rs.steps == null ? '' : rs.steps >= HL_PASOS ? `<span class="chip ok">Objetivo cumplido</span>` : `<span class="chip">Faltaron ${hlN(HL_PASOS - rs.steps)}</span>`}</div>`;
   return (
     (HL.length
-      ? `<div class="hlg">${hlKpi(HLC.pasos, 'footprints', 'Pasos', hlN(hoy.steps) + (hoy.dist_m ? `<small class="km">${hlKm(hoy.dist_m)}</small>` : ''), `<button class="hlmb" data-a="hlm" data-i="pasos" title="Cambiar el objetivo de pasos">${hoy.steps != null ? Math.round((hoy.steps / HL_PASOS) * 100) + ' % de ' : 'Objetivo '}${hlN(HL_PASOS)} ${I('pencil', 'sm')}</button>`, hoy.steps != null ? (hoy.steps / HL_PASOS) * 100 : null, 'steps')}` +
+      ? `${hlNotaHTML(hlNota(by, td, M))}<div class="hlg">${hlKpi(HLC.pasos, 'footprints', 'Pasos', hlN(hoy.steps) + (hoy.dist_m ? `<small class="km">${hlKm(hoy.dist_m)}</small>` : ''), `<button class="hlmb" data-a="hlm" data-i="pasos" title="Cambiar el objetivo de pasos">${hoy.steps != null ? Math.round((hoy.steps / HL_PASOS) * 100) + ' % de ' : 'Objetivo '}${hlN(HL_PASOS)} ${I('pencil', 'sm')}</button>`, hoy.steps != null ? (hoy.steps / HL_PASOS) * 100 : null, 'steps')}` +
         `${hlKpi(HLC.kcal, 'flame', 'Calorías', `${hlN(hoy.kcal)}<small>kcal</small>`, 'Quemadas hoy', null, 'kcal')}` +
         `${hlKpi(HLC.sueno, 'moon', 'Sueño', hlD(sl), `<button class="hlmb" data-a="hlm" data-i="sueno" title="Cambiar el objetivo de sueño">${sleepDay === td ? 'Anoche' : 'Noche anterior'} · Meta ${hlHm(HL_SUENO)} ${I('pencil', 'sm')}</button>`, sl != null ? (sl / HL_SUENO) * 100 : null, 'sleep_min')}` +
         `${hlKpi(HLC.pulso, 'heart-pulse', 'Pulso', rhrRow ? `${rhrRow.rhr}<small>ppm</small>` : '—', 'En reposo' + (rhrRow && rhrRow.day !== td ? ' · ' + fd(rhrRow.day) : ''), null, 'rhr')}</div>
