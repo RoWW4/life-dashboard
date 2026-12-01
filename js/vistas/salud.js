@@ -24,8 +24,8 @@ function salStats() {
     durHab: s.dur || SAL_DUR
   };
 }
-/* Recordatorio de cuántos días duró: la última vez sin final apuntado, desde el día después de cuando debería haber
-   terminado y hasta 14 días después del inicio (salvo «Ahora no»). Propone lo que duró la última vez apuntada
+/* Recordatorio de cuántos días duró: la última vez sin final apuntado, desde el último día previsto (el 6.º si duró 6)
+   y hasta 14 días después del inicio (salvo «Ahora no»). Propone lo que duró la última vez apuntada
    (si no hay ninguna, la duración de Ajustes). */
 function salFinPend() {
   const st = salStats(),
@@ -35,7 +35,7 @@ function salFinPend() {
     k = K[K.length - 1],
     ref = k ? dd(st.fin[k], k) + 1 : st.durHab,
     n = dd(TD(), st.last);
-  return n >= ref && n <= 14 ? { ini: st.last, ref } : null;
+  return n >= ref - 1 && n <= 14 ? { ini: st.last, ref } : null;
 }
 function salFinHTML() {
   const p = salFinPend();
