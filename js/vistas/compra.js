@@ -9,7 +9,7 @@ const SHOP_IC = [
   ],
   [/\b(palomita|snack|patatas fritas|nachos|aperitivo)/, 'popcorn', '#f5d33d'],
   [/\b(sopa|caldo|crema de|pure)/, 'soup', '#f0a83a'],
-  [/\b(lech|yogur|nata|mantequill|queso|kefir)/, 'milk', '#7aa7ff'],
+  [/\b(lech(?!ug)|yogur|nata|mantequill|queso|kefir)/, 'milk', '#7aa7ff'],
   [/\bhuevo/, 'egg', '#f5d33d'],
   [/\b(pan|barra|baguette)\b|\b(bolleri|croissant|magdalena|tostad|bizcocho)/, 'croissant', '#f0a83a'],
   [/\b(galleta|cookie)/, 'cookie', '#c08457'],
@@ -82,6 +82,30 @@ const stVar = n =>
     stCol(n)
   );
 const stChip = n => `<span class="chip stc" style="${stVar(n)}">${esc(n)}</span>`;
+/* Pasillos del súper (como en Bring!): cada producto va al de su icono (SHOP_IC); lo que no encaja, a «Otros». */
+const AISLE = [
+  ['Fruta y verdura', ['apple', 'banana', 'citrus', 'cherry', 'grape', 'leafy-green', 'salad', 'carrot']],
+  ['Panadería', ['croissant', 'cookie', 'sandwich']],
+  ['Carne y pescado', ['drumstick', 'ham', 'beef', 'fish']],
+  ['Lácteos y huevos', ['milk', 'egg']],
+  ['Despensa', ['wheat', 'bean', 'soup', 'nut', 'popcorn', 'coffee', 'candy']],
+  ['Bebidas', ['glass-water', 'cup-soda', 'wine', 'beer']],
+  ['Congelados', ['snowflake', 'ice-cream-cone', 'pizza']],
+  ['Limpieza', ['spray-can']],
+  ['Higiene y farmacia', ['bath', 'pill', 'baby']],
+  ['Mascotas', ['paw-print']]
+];
+const aisleOf = n => {
+  const ic = shopIco(n)[1],
+    i = AISLE.findIndex(a => a[1].includes(ic));
+  return i < 0 ? AISLE.length : i;
+};
+/* Cuadrado de un producto: un toque lo marca como comprado (o, en «Recientes», lo vuelve a poner);
+   los tres puntos abren su ficha. La cantidad va en la esquina y, en «Todas», un punto con el color de la tienda. */
+function shTile(s, mini) {
+  const [, ic, c] = shopIco(s.name);
+  return `<div class="shtile${mini ? ' mini' : ''}" style="--c:${c}"><button class="shtb" data-a="${mini ? 'ts' : 'tsm'}" data-i="${s.id}" aria-label="${esc(s.name)}: ${mini ? 'volver a la lista' : 'comprado'}"><span class="shti">${I(ic)}</span><span class="shtn">${esc(s.name)}</span></button>${!mini && s.qty > 1 ? `<span class="shtq">${s.qty}</span>` : ''}${!mini && s.st && S.stores.includes(s.st) && !shopTab ? `<i class="shtst" style="${stVar(s.st)}" title="${esc(s.st)}"></i>` : ''}${mini ? '' : `<button class="shte" data-a="es" data-i="${s.id}" aria-label="Editar ${esc(s.name)}" title="Cantidad, tienda y precio">${I('ellipsis', 'sm')}</button>`}</div>`;
+}
 function vCompra() {
   if (shopTab && !S.stores.includes(shopTab)) shopTab = '';
   const P0 = S.shop.filter(s => !s.done),
@@ -91,22 +115,19 @@ function vCompra() {
     real = D.reduce((a, s) => a + (s.price || 0) * s.qty, 0);
   // Pendientes: − unidades + a la derecha (con 1, el − es una papelera). Comprados: unidades en pequeño y la X.
   const row = s =>
-    `<div class="row ${s.done ? 'is-done' : ''}"><input type="checkbox" class="ck" data-a="ts" data-i="${s.id}" ${s.done ? 'checked' : ''} aria-label="Comprado">${(([, ic, c]) => tile(ic, c))(shopIco(s.name))}<button class="link g" data-a="es" data-i="${s.id}" title="Editar"><span class="tt">${esc(s.name)}</span>${s.done && s.qty > 1 ? ` <span class="mu">×${s.qty}</span>` : ''}${s.price ? `<em class="mu">${eur(s.price * s.qty)}${s.qty > 1 ? ` · ${eur(s.price)}/ud` : ''}</em>` : ''}</button>${s.done ? `<button class="ib" data-a="ds" data-i="${s.id}" aria-label="Eliminar">${I('x')}</button>` : `<span class="shstp"><button data-a="sqm" data-i="${s.id}" aria-label="${s.qty > 1 ? 'Una menos' : 'Eliminar'}">${I(s.qty > 1 ? 'minus' : 'trash-2', 'sm')}</button><b>${s.qty}</b><button data-a="sqp" data-i="${s.id}" aria-label="Una más">${I('plus', 'sm')}</button></span>`}</div>`;
-  // Pendientes agrupados por tienda (en el orden de las pestañas) y al final lo que vale cualquier tienda.
-  const grupos = () => {
-    if (!S.stores.length) return P.map(row).join('');
-    const G = [
-      ...(shopTab ? [shopTab] : S.stores).map(n => [n, P.filter(x => x.st === n)]),
-      ['', P.filter(x => !x.st || !S.stores.includes(x.st))]
-    ];
-    return G.filter(([, L]) => L.length)
-      .map(
-        ([n, L]) =>
-          `<div class="shgh" style="${n ? stVar(n) : ''}">${n ? `<i></i>${esc(n)}` : 'Cualquier tienda'} <span>· ${L.length}</span></div>${L.map(row).join('')}`
+    `<div class="row ${s.done ? 'is-done' : ''}"><input type="checkbox" class="ck" data-a="ts" data-i="${s.id}" ${s.done ? 'checked' : ''} aria-label="Comprado">${(([, ic, c]) => tile(ic, c))(shopIco(s.name))}<button class="link g" data-a="es" data-i="${s.id}" title="Editar"><span class="tt">${esc(s.name)}</span>${!s.done && !shopTab && s.st && S.stores.includes(s.st) ? `<i class="shrst" style="${stVar(s.st)}" title="${esc(s.st)}"></i>` : ''}${s.done && s.qty > 1 ? ` <span class="mu">×${s.qty}</span>` : ''}${s.price ? `<em class="mu">${eur(s.price * s.qty)}${s.qty > 1 ? ` · ${eur(s.price)}/ud` : ''}</em>` : ''}</button>${s.done ? `<button class="ib" data-a="ds" data-i="${s.id}" aria-label="Eliminar">${I('x')}</button>` : `<span class="shstp"><button data-a="sqm" data-i="${s.id}" aria-label="${s.qty > 1 ? 'Una menos' : 'Eliminar'}">${I(s.qty > 1 ? 'minus' : 'trash-2', 'sm')}</button><b>${s.qty}</b><button data-a="sqp" data-i="${s.id}" aria-label="Una más">${I('plus', 'sm')}</button></span>`}</div>`;
+  // Pendientes por pasillos, en el orden de un súper: en lista o en cuadrados (S.shopView = 'mos').
+  const grupos = () =>
+    [...AISLE.map(a => a[0]), 'Otros']
+      .map((n, k) => [n, P.filter(x => aisleOf(x.name) === k)])
+      .filter(([, L]) => L.length)
+      .map(([n, L]) =>
+        S.shopView === 'mos'
+          ? `<div class="shgh">${n} <span>· ${L.length}</span></div><div class="shgrid">${L.map(x => shTile(x)).join('')}</div>`
+          : `<div class="shgh">${n} <span>· ${L.length}</span></div>${L.map(row).join('')}`
       )
       .join('');
-  };
-  const tabs = `<div class="stbar"><div class="sttabs" role="tablist" aria-label="Tienda"><button class="sttab${shopTab ? '' : ' on'}" role="tab" aria-selected="${!shopTab}" data-a="stt" data-i="">Todas</button>${S.stores.map(n => `<button class="sttab${shopTab === n ? ' on' : ''}" role="tab" aria-selected="${shopTab === n}" style="${stVar(n)}" data-a="stt" data-i="${esc(n)}">${esc(n)}${(c => (c ? ` <b>${c}</b>` : ''))(P0.filter(x => x.st === n).length)}</button>`).join('')}</div><button class="sttab ed" data-a="stm" aria-label="Añadir o quitar tiendas" title="Añadir o quitar tiendas">${I('settings', 'sm')}</button></div>`;
+  const tabs = `<div class="stbar"><div class="sttabs" role="tablist" aria-label="Tienda"><button class="sttab${shopTab ? '' : ' on'}" role="tab" aria-selected="${!shopTab}" data-a="stt" data-i="">Todas</button>${S.stores.map(n => `<button class="sttab${shopTab === n ? ' on' : ''}" role="tab" aria-selected="${shopTab === n}" style="${stVar(n)}" data-a="stt" data-i="${esc(n)}">${esc(n)}${(c => (c ? ` <b>${c}</b>` : ''))(P0.filter(x => x.st === n).length)}</button>`).join('')}</div><button class="sttab ed" data-a="shv" aria-label="${S.shopView === 'mos' ? 'Ver en lista' : 'Ver en cuadrados'}" title="${S.shopView === 'mos' ? 'Ver en lista' : 'Ver en cuadrados'}">${I(S.shopView === 'mos' ? 'list' : 'layout-grid', 'sm')}</button><button class="sttab ed" data-a="stm" aria-label="Añadir o quitar tiendas" title="Añadir o quitar tiendas">${I('settings', 'sm')}</button></div>`;
   const nW = S.wish.filter(w => !w.done).length,
     secTabs = `<div class="seg dtabs" role="tablist" aria-label="Compra">${[
       ['lista', 'Lista de la compra', P0.length],
@@ -121,18 +142,25 @@ function vCompra() {
     VIS.compra = ['deseos'];
     return `<div class="hdr dinh"><div><h2>Compra</h2></div></div>${secTabs}<div class="grid2">${wishCard().replace('class="card ', 'class="card wide ')}</div>`;
   }
+  // Recientes (como en Bring!): lo comprado (un toque lo vuelve a poner en la lista) y, después, lo que más se añade
+  // y no está ya en la lista (un toque lo añade). «Quitar» borra productos de los que más se añaden.
+  const pend = new Set(P0.map(x => shopKey(x.name))),
+    hechos = new Set(D.map(x => shopKey(x.name))),
+    Q = Object.entries(S.shopN)
+      .filter(([k]) => !pend.has(k) && !hechos.has(k))
+      .sort(([, a], [, b]) => b.c - a.c || (b.t || '').localeCompare(a.t || ''))
+      .slice(0, 12);
+  const recent =
+    D.length || Q.length
+      ? (D.length
+          ? `<div class="shgh">Comprado <span>· ${D.length}</span><button class="link shvac" data-a="cs">Vaciar</button></div><div class="shgrid">${D.map(x => shTile(x, true)).join('')}</div>`
+          : '') +
+        (Q.length
+          ? `<div class="shgh">Lo que más compras<button class="link shvac" data-a="sqe">${shopQEdit ? 'Hecho' : 'Quitar'}</button></div><div class="shgrid">${Q.map(([k, o]) => (([, ic, c]) => `<div class="shtile mini${shopQEdit ? ' del' : ''}" style="--c:${c}"><button class="shtb" data-a="sq" data-i="${esc(k)}" aria-label="${shopQEdit ? 'Quitar' : 'Añadir'} ${esc(o.n)}"><span class="shti">${I(shopQEdit ? 'x' : ic)}</span><span class="shtn">${esc(o.n)}</span></button></div>`)(shopIco(o.n))).join('')}</div>`
+          : '')
+      : empty('Aquí saldrá lo que compres, para volver a añadirlo con un toque.');
   return `<div class="hdr dinh"><div><h2>Compra</h2></div></div>${secTabs}<div class="sub shsub">Estimado pendiente ${eur(est)} · Comprado ${eur(real)}</div>
-  <div class="card"><div class="f shf"><span class="shin"><input id="s1" placeholder="Producto…" aria-label="Producto"><button class="inb" data-a="vs" aria-label="Dictar" title="Dictar">${I('mic')}</button></span><input id="s2" type="number" min="1" value="1" aria-label="Cantidad"><input id="s3" type="number" step="0.01" min="0" placeholder="Precio/ud (opcional)" aria-label="Precio por unidad"><button class="btn" data-a="as">Añadir</button></div>${SCAN_OK ? `<button class="btn shscan" data-a="scan">${I('scan-barcode')} Escanear productos</button>` : ''}${(() => {
-    // Más usadas: las 10 que más veces se han añadido (y que no están ya pendientes).
-    const pend = new Set(P0.map(x => shopKey(x.name))),
-      Q = Object.entries(S.shopN)
-        .filter(([k]) => !pend.has(k))
-        .sort(([, a], [, b]) => b.c - a.c || (b.t || '').localeCompare(a.t || ''))
-        .slice(0, 10);
-    return Q.length
-      ? `<div class="shq"><div class="shqh"><span>${I('star', 'sm')} Más usadas</span><button class="link" data-a="sqe">${shopQEdit ? 'Hecho' : 'Quitar'}</button></div><div class="shqc">${Q.map(([k, o]) => `<button class="chip${shopQEdit ? ' del' : ''}" data-a="sq" data-i="${esc(k)}">${shopQEdit ? I('x', 'sm') : (([, ic, c]) => `<span style="color:${c}">${I(ic, 'sm')}</span>`)(shopIco(o.n))} ${esc(o.n)}</button>`).join('')}</div></div>`
-      : '';
-  })()}</div>
+  <div class="card"><div class="f shf"><span class="shin"><input id="s1" placeholder="Producto…" aria-label="Producto"><button class="inb" data-a="vs" aria-label="Dictar" title="Dictar">${I('mic')}</button></span><input id="s2" type="number" min="1" value="1" aria-label="Cantidad"><input id="s3" type="number" step="0.01" min="0" placeholder="Precio/ud (opcional)" aria-label="Precio por unidad"><button class="btn" data-a="as">Añadir</button></div>${SCAN_OK ? `<button class="btn shscan" data-a="scan">${I('scan-barcode')} Escanear productos</button>` : ''}</div>
   ${(() => {
     const C = {
       pend: panel(
@@ -141,14 +169,7 @@ function vCompra() {
         `${I('shopping-cart')} Pendientes <span class="cnt">· ${P.length}</span>`,
         tabs + (P.length ? grupos() : empty(shopTab ? 'Nada pendiente para ' + esc(shopTab) + '.' : 'Lista vacía'))
       ),
-      hecho: panel(
-        'compra',
-        'hecho',
-        `${I('circle-check')} Comprados <span class="cnt">· ${D.length}</span>`,
-        D.length
-          ? D.map(row).join('') + '<div class="more"><button class="btn sm ghost" data-a="cs">Vaciar comprados</button></div>'
-          : empty('Nada comprado aún.')
-      )
+      hecho: panel('compra', 'hecho', `${I('repeat')} Recientes`, recent)
     };
     VIS.compra = ord('compra', ['pend', 'hecho']);
     return `<div class="grid2">${VIS.compra.map(k => C[k]).join('')}</div>`;

@@ -356,6 +356,22 @@ const A = {
     s.done = !s.done;
     ch();
   },
+  // Compra: cambiar entre lista y cuadrados (se recuerda).
+  shv: () => {
+    S.shopView = S.shopView === 'mos' ? '' : 'mos';
+    ch();
+  },
+  // Toque en un cuadrado de la compra: comprado, con «Deshacer».
+  tsm: i => {
+    const s = S.shop.find(x => x.id === i);
+    if (!s) return;
+    s.done = true;
+    ch();
+    toast('✓ ' + s.name, () => {
+      s.done = false;
+      ch();
+    });
+  },
   es: i => shopEdit(S.shop.find(x => x.id === i)),
   ds: i => {
     S.shop = S.shop.filter(x => x.id !== i);
