@@ -260,7 +260,6 @@ const barKeys = () => {
     .filter(k => b.includes(k) && k !== 'dia' && k !== 'ajus' && !(S.navOff || ['compra']).includes(k))
     .slice(0, 3);
 };
-const tabs = () => secs().filter(x => x[0] === 'dia' || barKeys().includes(x[0])); // para deslizar entre secciones en el móvil
 const MS = ['', 'ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
 const KW = [
   [/cumplea/i, 'cake'],

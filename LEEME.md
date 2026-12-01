@@ -110,6 +110,8 @@ Cómo se trabaja con Claude en este proyecto (historial, pendientes, cuándo se 
 ## Piezas quitadas que se pueden recuperar
 - **Tres cifras de Mi día** (quitadas en v192, commit `eb27cc0`): tres tarjetas bajo el saludo, montadas encima del borde de la cabecera. «Tareas hoy» (pendientes con fecha de hoy o antes, en rojo las atrasadas), «Por pagar» (facturas de los próximos 7 días y su total, en rojo las vencidas) y «Gasto del mes» (porcentaje del tope con un anillo pequeño, o lo gastado si no hay tope). Cada una llevaba a su sección. Para volver a ponerlas: `git revert eb27cc0` (o copiar `js/vistas/dia.js` y `styles.css` del commit anterior, `bf8c947`, en la parte de `.hst`/`.hs` y el `padding` de `.hero`).
 
+- **Deslizar en el móvil** (quitado en v292, buscar con `git log --grep="Quitado deslizar"`): deslizar una tarea a la derecha la marcaba hecha y a la izquierda la pasaba a mañana; deslizar el contenido cambiaba de sección. Estaba en `js/eventos.js` (con `tabs()` en `js/base.js` y los estilos `.swbg`/`.row.swiping`). Para recuperarlo: `git revert` de ese commit.
+
 ## Archivos
 | Archivo | Para qué sirve |
 |---|---|
