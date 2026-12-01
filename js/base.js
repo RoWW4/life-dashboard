@@ -217,6 +217,7 @@ const SEC = [
   ['dia', 'house', 'Mi día', 'Hoy'],
   ['tareas', 'list-checks', 'Tareas', 'Tareas'],
   ['compra', 'shopping-cart', 'Compra', 'Compra'],
+  ['comidas', 'chef-hat', 'Menú', 'Menú'],
   ['fin', 'wallet', 'Finanzas', 'Finanzas'],
   ['docs', 'folder-open', 'Documentos', 'Docs'],
   ['salud', 'heart-pulse', 'Salud', 'Salud'],

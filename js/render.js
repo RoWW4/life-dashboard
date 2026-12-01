@@ -13,6 +13,7 @@ const V_ = {
   salud: vSalud,
   coche: vCoche,
   mascotas: vMascotas,
+  comidas: vComidas,
   ajus: vAjus
 };
 function theme() {
@@ -95,6 +96,7 @@ function render() {
   document.body.classList.toggle('solo', (VIS[view] || []).length < 2);
   masonry();
   if (view === 'coche') carMapMount(); // mapa de dónde está aparcado (si está abierto)
+  if (view === 'comidas') ckMount(); // buscador de recetas sin perder el foco
   if (!same && (view === 'fin' || view === 'inv')) requestAnimationFrame(countUp); // después de envolver las cifras (wrapMoney)
   if (!same) window.scrollTo(0, 0);
   else window.scrollTo(0, y);
