@@ -259,6 +259,7 @@ function hlNota(by, td, M) {
   const P = [
     sl != null && {
       k: 'Sueño',
+      d: hlHm(sl),
       c: HLC.sueno,
       w: 0.5,
       v: Math.min(1, sl / M.sueno),
@@ -267,6 +268,7 @@ function hlNota(by, td, M) {
     rr &&
       med != null && {
         k: 'Pulso',
+        d: `${rr.rhr} ppm`,
         c: HLC.pulso,
         w: 0.3,
         v: Math.max(0, Math.min(1, 1 - (rr.rhr - med) / 10)),
@@ -275,7 +277,7 @@ function hlNota(by, td, M) {
             ? `Pulso en reposo ${Math.round(rr.rhr - med)} ppm por encima de tu media`
             : 'Pulso en reposo en tu media o por debajo'
       },
-    st != null && { k: 'Actividad', c: HLC.pasos, w: 0.2, v: Math.min(1, st / M.pasos), why: `Ayer ${hlN(st)} pasos` }
+    st != null && { k: 'Pasos ayer', d: hlN(st), c: HLC.pasos, w: 0.2, v: Math.min(1, st / M.pasos), why: `Ayer ${hlN(st)} pasos` }
   ].filter(Boolean);
   if (!P.length) return null;
   const W = P.reduce((a, p) => a + p.w, 0),
@@ -295,7 +297,7 @@ function hlNotaHTML(o) {
   if (!o) return '';
   const R = 26,
     L = 2 * Math.PI * R;
-  return `<div class="hlnota" style="--c:${o.c}"><div class="hlnr" role="img" aria-label="Nota de hoy: ${o.n} de 100"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="${R}" class="bg"/><circle cx="32" cy="32" r="${R}" class="fg" stroke-dasharray="${((o.n / 100) * L).toFixed(1)} ${L.toFixed(1)}"/></svg><b>${o.n}</b></div><div class="hlnt"><span class="k">Nota de hoy</span><b>${o.txt}</b><span class="mu">${o.why}</span><div class="hlnp">${o.P.map(p => `<span style="--c:${p.c}" title="${p.k}: ${Math.round(p.v * 100)} de 100"><i><em style="width:${Math.max(4, p.v * 100).toFixed(0)}%"></em></i>${p.k}</span>`).join('')}</div></div></div>`;
+  return `<div class="hlnota" style="--c:${o.c}"><div class="hlnr" role="img" aria-label="Nota de hoy: ${o.n} de 100"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="${R}" class="bg"/><circle cx="32" cy="32" r="${R}" class="fg" stroke-dasharray="${((o.n / 100) * L).toFixed(1)} ${L.toFixed(1)}"/></svg><b>${o.n}</b></div><div class="hlnt"><span class="k">Nota de hoy</span><b>${o.txt}</b><span class="mu">${o.why}</span><div class="hlnp">${o.P.map(p => `<span style="--c:${p.c}" title="${p.k}: ${Math.round(p.v * 100)} de 100"><i><em style="width:${Math.max(4, p.v * 100).toFixed(0)}%"></em></i>${p.k} <b>${p.d}</b></span>`).join('')}</div></div></div>`;
 }
 let hlSel = null; // día tocado en «Últimos 7 días»
 function hlHTML() {
