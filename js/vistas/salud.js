@@ -88,6 +88,13 @@ async function hlLoad() {
 const hlPaint = () => {
   const e = document.getElementById('hlbox');
   if (e) e.innerHTML = hlHTML();
+  const b = document.querySelector('.hlsb');
+  if (b) b.outerHTML = hlSyncBtn();
+};
+/* Flechita de «Sincronizar ahora», arriba a la derecha del panel (como la de actualizar banco en Finanzas). */
+const hlSyncBtn = () => {
+  const st = HLS ? (hlSync.on ? 'Sincronizando…' : 'Actualizado ' + ago(HLS.last_sync)) : 'Aún no se ha sincronizado nunca';
+  return `<button class="ib hlsb${hlSync.on ? ' spin' : ''}" data-a="hls" aria-label="Sincronizar ahora" title="Sincronizar ahora · ${st}" ${hlSync.on ? 'disabled' : ''}>${I('refresh-cw')}</button>`;
 };
 /* Al abrir Salud: trae los datos (como mucho una vez por minuto) y, si la última sincronización es vieja, pide otra. */
 function hlOpen() {
@@ -250,7 +257,6 @@ function hlHTML() {
   const info = !sel
     ? `<div class="hlxi mu">${I('info', 'sm')} Toca una barra para ver su dato</div>`
     : `<div class="hlxi"><b>${rs.steps == null ? 'Sin datos' : hlN(rs.steps) + ' pasos'}</b><span>${cap(new Intl.DateTimeFormat('es-ES', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(sel + 'T12:00')))}${rs.dist_m ? ' · ' + hlKm(rs.dist_m) : ''} · ${hlN(rs.kcal)} kcal · Sueño ${hlH(rs.sleep_min)}</span>${rs.steps == null ? '' : rs.steps >= HL_PASOS ? `<span class="chip ok">Objetivo cumplido</span>` : `<span class="chip">Faltaron ${hlN(HL_PASOS - rs.steps)}</span>`}</div>`;
-  const st = HLS ? (hlSync.on ? 'Sincronizando…' : 'Actualizado ' + ago(HLS.last_sync)) : 'Aún no se ha sincronizado nunca';
   return (
     (HL.length
       ? `<div class="hlg">${hlKpi(HLC.pasos, 'footprints', 'Pasos', hlN(hoy.steps) + (hoy.dist_m ? `<small class="km">${hlKm(hoy.dist_m)}</small>` : ''), `<button class="hlmb" data-a="hlm" data-i="pasos" title="Cambiar el objetivo de pasos">${hoy.steps != null ? Math.round((hoy.steps / HL_PASOS) * 100) + ' % de ' : 'Objetivo '}${hlN(HL_PASOS)} ${I('pencil', 'sm')}</button>`, hoy.steps != null ? (hoy.steps / HL_PASOS) * 100 : null, 'steps')}` +
@@ -266,7 +272,7 @@ function hlHTML() {
             : 'Cuando el programa de Google Health esté instalado, aquí saldrán tus pasos, kcal y sueño.'
         )) +
     (HLS && HLS.last_error ? `<div class="mu wa" style="margin-top:8px">${I('triangle-alert', 'sm')} ${esc(HLS.last_error)}</div>` : '') +
-    `<div class="sact"><span class="mu">${I('clock', 'sm')} ${st}</span><button class="btn ghost" data-a="hls" ${hlSync.on ? 'disabled' : ''}>${I('refresh-cw')} Sincronizar ahora</button></div>`
+    ''
   );
 }
 /* ---------- Entrenos del reloj (health_exercise) ----------
@@ -559,7 +565,13 @@ function vSalud() {
     n = st.next ? dayDiff(st.next) : null;
   const add = `<div class="f inl" style="margin-top:12px"><input id="sa1" type="date" value="${TD()}" max="${TD()}" aria-label="Fecha de inicio"><button class="btn" data-a="sai">${I('plus')} Apuntar inicio</button></div>`;
   const C = {
-    act: panel('salud', 'act', `${I('footprints')} Actividad y sueño`, `<div id="hlbox">${hlHTML()}</div>`, 'wide'),
+    act: panel(
+      'salud',
+      'act',
+      `${I('footprints')} Actividad y sueño${user ? hlSyncBtn() : ''}`,
+      `<div id="hlbox">${hlHTML()}</div>`,
+      'wide'
+    ),
     seg: panel(
       'salud',
       'seg',
