@@ -27,8 +27,15 @@ const prop = k => { const v = P().getProperty(k); if (!v) throw new Error('Falta
 
 /* ---------- Telegram ---------- */
 let fallo = ''; // último fallo de esta ejecución: se manda al panel con el latido (ver latido())
+/* Fallo de red de Google al llamar a Telegram («Dirección no disponible», «Address unavailable», tiempo agotado…):
+   pasa a veces y se arregla solo, así que se reintenta una vez tras 2 s. */
+const esRed = e => /no disponible|unavailable|timed? ?out|tiempo de espera|DNS|connection|conexi/i.test(String(e && e.message));
+function pedirTg(url, opts) {
+  try { return UrlFetchApp.fetch(url, opts); }
+  catch (e) { if (!esRed(e)) throw e; Utilities.sleep(2000); return UrlFetchApp.fetch(url, opts); }
+}
 function tg(metodo, datos) {
-  const r = UrlFetchApp.fetch('https://api.telegram.org/bot' + prop('TELEGRAM_TOKEN') + '/' + metodo, {
+  const r = pedirTg('https://api.telegram.org/bot' + prop('TELEGRAM_TOKEN') + '/' + metodo, {
     method: 'post', contentType: 'application/json', payload: JSON.stringify(datos || {}), muteHttpExceptions: true });
   let j; try { j = JSON.parse(r.getContentText()); } catch (e) { j = { ok: false, description: 'respuesta no válida (HTTP ' + r.getResponseCode() + ')' }; }
   if (!j.ok) { console.warn(metodo + ': ' + r.getContentText().slice(0, 300)); fallo = 'Telegram ' + metodo + ': ' + (j.description || r.getResponseCode()); }
@@ -67,7 +74,14 @@ function revisar() {
       console.log('update ' + u.update_id + ': ' + (u.callback_query ? 'botón ' + u.callback_query.data : u.message ? (u.message.document ? 'archivo' : u.message.photo ? 'foto' : 'texto') : '?'));
       try { atender(u); } catch (e) { console.error(e); fallo = 'atender: ' + e.message; decir('⚠️ No he podido terminar: ' + e.message + '\nVuelve a intentarlo o mándalo otra vez.'); }
     }
-  } catch (e) { console.error(e); fallo = 'revisar: ' + e.message; }
+    P().deleteProperty('FALLOS_RED');
+  } catch (e) {
+    console.error(e);
+    // Un fallo de red suelto no es un error (se vuelve a mirar al minuto siguiente): solo se avisa si se repite 3 veces seguidas.
+    const n = esRed(e) ? +(P().getProperty('FALLOS_RED') || 0) + 1 : 0;
+    if (n) P().setProperty('FALLOS_RED', String(n));
+    if (!n || n >= 3) fallo = 'revisar: ' + e.message + (n ? ' (' + n + ' veces seguidas)' : '');
+  }
   finally { lock.releaseLock(); }
   latido();
 }

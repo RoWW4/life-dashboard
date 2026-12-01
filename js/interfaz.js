@@ -312,7 +312,7 @@ const badgeTxt = (k, n) =>
     b: n === 1 ? '1 recibo vence esta semana o está sin pagar' : n + ' recibos vencen esta semana o están sin pagar'
   })[k];
 
-/* Fondo (se elige en cada dispositivo): ninguno, estrellas (hecho con CSS), el planeta (img/fondo-planeta.jpg, el de serie) o una imagen propia.
+/* Fondo (se elige en cada dispositivo): ninguno, estrellas (hecho con CSS), el planeta (img/fondo-planeta.webp, el de serie) o una imagen propia.
    La imagen propia no se sube a ningún sitio.
    Se ve en la portada de Mi día o, si se elige, detrás de toda la app. La imagen se guarda reducida en este navegador. */
 const BG = (() => {
@@ -409,7 +409,7 @@ function heroBg() {
 function bgApply() {
   const b = document.body,
     r = document.documentElement,
-    img = BG.k === 'img' ? bgImg() : BG.k === 'planet' ? 'img/fondo-planeta.jpg' : '',
+    img = BG.k === 'img' ? bgImg() : BG.k === 'planet' ? 'img/fondo-planeta.webp' : '',
     gen = BGGEN.includes(BG.k),
     on = BG.k === 'stars' || !!img || gen;
   b.classList.toggle('bg-on', on);

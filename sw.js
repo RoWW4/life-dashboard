@@ -3,7 +3,7 @@
 //   lleva otro ?v= y se descarga aparte).
 // - La página: red primero (para coger siempre la versión nueva) y copia guardada si la red no contesta en 4 s.
 // - El resto de archivos propios (config, imágenes, manifiesto): copia guardada al momento y se actualiza por detrás.
-const C = 'ldb-shell-v292';
+const C = 'ldb-shell-v293';
 const SHELL = [
   './',
   'index.html',
@@ -39,7 +39,8 @@ const SHELL = [
   'js/acciones-salud.js',
   'js/eventos.js',
   'js/arranque.js',
-  'img/fondo-planeta.jpg',
+  'img/fondo-planeta.webp',
+  'fonts/inter-latin.woff2',
   'manifest.webmanifest',
   'icons/icon-192.png'
 ];
@@ -72,7 +73,7 @@ self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
   const u = new URL(e.request.url);
   // Solo cacheamos la propia app y librerías/fuentes; nunca las llamadas a Supabase.
-  if (u.origin !== location.origin && !/jsdelivr|fonts\.(googleapis|gstatic)/.test(u.hostname)) return;
+  if (u.origin !== location.origin && !/jsdelivr/.test(u.hostname)) return;
   const guarda = r => {
     if (r.ok || r.type === 'opaque') {
       const cp = r.clone();

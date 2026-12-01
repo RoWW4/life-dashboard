@@ -200,20 +200,31 @@ function mergeInto(remote) {
   }
   return cj(S) !== before;
 }
+/* Lee la nube gastando poco: primero solo su versión (_ts); si es la misma que BASE (la última que vio este dispositivo),
+   no hace falta bajar todos los datos y se usa BASE. Si cambió (o no hay BASE), se baja entera.
+   Devuelve { remote, same } (same = la nube sigue igual que BASE). */
+async function cloudGet() {
+  if (BASE && BASE._ts) {
+    const v = await sb.from('ldb_state').select('ts:data->_ts').eq('user_id', user.id).maybeSingle();
+    if (v.error) throw v.error;
+    if (v.data && +v.data.ts === BASE._ts) return { remote: BASE, same: true };
+  }
+  const cur = await sb.from('ldb_state').select('data').eq('user_id', user.id).maybeSingle();
+  if (cur.error) throw cur.error;
+  return { remote: cur.data && cur.data.data, same: false };
+}
 async function push(force) {
   pushT = 0;
   if (!sb || !user || !cloudOK) return;
   pushing = true;
   try {
     // 1) ¿Ha cambiado la nube desde la última vez? Entonces se juntan los cambios antes de subir.
-    const cur = await sb.from('ldb_state').select('data').eq('user_id', user.id).maybeSingle();
-    if (cur.error) throw cur.error;
-    const remote = cur.data && cur.data.data;
+    const { remote, same } = await cloudGet();
     if (remote) {
       cloudN = nItems(remote);
       cloudSec = Object.keys(SECS).filter(k => secOn(remote, k));
       if ((remote._ts || 0) === (S._ts || 0)) {
-        setBase(remote);
+        if (!same) setBase(remote);
         syncOK();
         return;
       }
@@ -253,6 +264,14 @@ async function push(force) {
     }
     if (error) throw error;
     if (!res || !res.ok) {
+      // Otro dispositivo guardó entre medias. Nueva marca de hora para este: si los dos guardaron en el mismo
+      // milisegundo, al reintentar parecería que ya está al día y se perdería este cambio.
+      S._ts = Math.max(Date.now(), (S._ts || 0) + 1);
+      try {
+        localStorage.setItem(K, JSON.stringify(S));
+      } catch (e) {
+        logErr('almacenamiento', e, 'reintento');
+      }
       if ((push.cf = (push.cf || 0) + 1) <= 5) {
         setSync('Guardando…');
         clearTimeout(pushT);
@@ -292,14 +311,51 @@ async function cloudInit() {
   await pull();
   return 'ok';
 }
+/* Aviso al momento entre dispositivos: se escucha la tabla ldb_ping (una fila diminuta con la versión _ts de la nube,
+   ver supabase/schema.sql). Si la versión no es la de este dispositivo, se traen los cambios y se repinta.
+   Para no perder nada, espera mientras hay una ventana abierta (sus botones guardan sobre los datos de ahora), se está
+   escribiendo en un campo del panel o hay una subida pendiente. Si el aviso no funciona, queda lo de siempre:
+   se trae lo nuevo al volver a la app. */
+let rtCh = null,
+  rtT = 0;
+function rtStart() {
+  if (rtCh || !sb || !user || typeof sb.channel !== 'function') return;
+  try {
+    rtCh = sb
+      .channel('ldb-ping')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'ldb_ping', filter: 'user_id=eq.' + user.id }, p =>
+        rtPing(p && p.new && p.new.ts)
+      )
+      .subscribe();
+  } catch (e) {
+    rtCh = null;
+    logErr('nube/aviso', e);
+  }
+}
+const rtNuevo = ts => ts != null && +ts !== (S._ts || 0) && !(BASE && +ts === BASE._ts);
+function rtPing(ts) {
+  if (!rtNuevo(ts)) return;
+  clearTimeout(rtT);
+  const go = async () => {
+    rtT = 0;
+    if (!rtNuevo(ts)) return;
+    const a = document.activeElement,
+      ocupado =
+        pushT ||
+        pushing ||
+        document.querySelector('.ov') ||
+        (a && a.closest && a.closest('#m') && a.matches('input,textarea,select,[contenteditable]'));
+    if (ocupado) return (rtT = setTimeout(go, 2000));
+    if (await pull()) render();
+  };
+  rtT = setTimeout(go, 300);
+}
 /* Trae el estado de la nube. Si este dispositivo no tiene cambios sin subir, se queda con la nube;
    si los tiene, push() los junta con lo de la nube y sube el resultado. */
 async function pull() {
   if (!sb || !user || pushT) return false;
   try {
-    const { data, error } = await sb.from('ldb_state').select('data').eq('user_id', user.id).maybeSingle();
-    if (error) throw error;
-    const remote = data && data.data;
+    const { remote, same } = await cloudGet();
     let changed = false;
     if (remote) {
       cloudN = nItems(remote);
@@ -308,8 +364,9 @@ async function pull() {
     const wasOK = cloudOK;
     cloudOK = true;
     if (!remote) await push();
-    else if ((remote._ts || 0) === (S._ts || 0)) setBase(remote);
-    else if (!dirty() || (!BASE && (remote._ts || 0) > (S._ts || 0))) {
+    else if ((remote._ts || 0) === (S._ts || 0)) {
+      if (!same) setBase(remote);
+    } else if (!dirty() || (!BASE && (remote._ts || 0) > (S._ts || 0))) {
       S = normalize(remote);
       localStorage.setItem(K, JSON.stringify(S));
       setBase(remote);
@@ -320,6 +377,7 @@ async function pull() {
     }
     if (await pullBank()) changed = true;
     if (!pushT && !pushing) syncOK(); // si hay una subida pendiente o en marcha, su estado manda
+    rtStart();
     return changed || !wasOK;
   } catch (e) {
     cloudOK = false;

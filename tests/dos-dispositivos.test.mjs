@@ -52,6 +52,7 @@ test('dos dispositivos: los cambios de cada uno se juntan y nada se pierde, tamb
     assert.equal(ids(), 'a,b,x1,x2,x3,x4,x5');
 
     // 5) Los dos guardan en el mismo instante: ninguno pisa al otro (la nube rechaza el segundo y este vuelve a juntar).
+    await B.evaluate(() => pull()); await idle(B); // los dos al día: leen solo la versión y suben a la vez sobre la misma
     st.barrier = 2; const c0 = st.conflicts;
     // Los dos suben a la vez y la nube hace que los dos lean la misma versión antes de que ninguno guarde: justo el caso
     // en que antes uno pisaba al otro.
@@ -65,6 +66,32 @@ test('dos dispositivos: los cambios de cada uno se juntan y nada se pierde, tamb
     await A.evaluate(() => setTimeout(() => { throw new Error('fallo de prueba'); }, 0));
     await A.waitForFunction(() => errLog().some(e => e.w === 'global' && /fallo de prueba/.test(e.m)), null, { timeout: 5000 });
     assert.deepEqual(errs.filter(m => !/fallo de prueba/.test(m)), [], 'la app no da otros errores');
+
+    // 6b) Sin cambios en la nube, volver a la app no baja el panel entero: solo su versión.
+    await A.evaluate(() => pull()); await idle(A);
+    const f0 = st.full, l0 = st.light;
+    await A.evaluate(() => pull()); await idle(A);
+    assert.equal(st.full, f0, 'sin cambios no se baja todo');
+    assert.ok(st.light > l0, 'solo se mira la versión');
+    // Y guardar un cambio tampoco baja todo antes de subir (la nube sigue en la versión que conoce).
+    await add(A, 'w0'); await idle(A);
+    assert.equal(st.full, f0, 'guardar sin cambios de otro lado no baja todo');
+
+    // 6c) Aviso al momento: B guarda y A se entera sola (sin volver a la app), también con una ventana abierta (espera a que se cierre).
+    await add(B, 'w1'); await idle(B);
+    const fire = () => A.evaluate(ts => window.__rtFire({ ts }), st.db.ldb_state[0].data._ts);
+    await A.evaluate(() => modal('<p>Prueba</p>'));
+    await fire();
+    await A.waitForTimeout(800);
+    assert.ok(!(await A.evaluate(() => S.tasks.some(t => t.id === 'w1'))), 'con una ventana abierta no cambia nada debajo');
+    await A.evaluate(() => document.querySelectorAll('.ov').forEach(o => o.remove()));
+    await A.waitForFunction(() => S.tasks.some(t => t.id === 'w1'), null, { timeout: 8000 });
+    assert.ok(await A.evaluate(() => document.body.innerText.length > 0));
+    // El aviso de su propio guardado no hace nada (ni baja nada).
+    await idle(A); const f1 = st.full;
+    await fire(); await A.waitForTimeout(600);
+    assert.equal(st.full, f1, 'el aviso de lo propio no baja nada');
+    assert.equal(ids(), 'a,b,w0,w1,x1,x2,x3,x4,x5,y1,y2');
 
     // 7) Cerrar sesión: con cambios sin subir (nube caída) no se cierra ni se borra nada; con la nube bien, se sube
     //    lo pendiente y se borra la copia del dispositivo.

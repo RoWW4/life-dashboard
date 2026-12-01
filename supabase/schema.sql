@@ -242,3 +242,34 @@ revoke all on function public.ldb_save(jsonb, numeric) from public, anon;
 grant execute on function public.ldb_save(jsonb, numeric) to authenticated;
 -- Distancia total del día en metros (28/11/2026): la escribe el script de Google Health; Salud la enseña junto a los pasos.
 alter table public.health_daily add column if not exists dist_m int;
+-- Aviso al momento entre dispositivos (01/12/2026): cada vez que cambia ldb_state se apunta su versión (_ts) en ldb_ping,
+-- una fila diminuta por usuaria. La app escucha esa tabla con Supabase Realtime y, si la versión no es la suya, trae
+-- los cambios. Así no viaja el panel entero (unos 200 kB) en cada aviso.
+create table if not exists public.ldb_ping (
+  user_id uuid primary key references auth.users (id) on delete cascade,
+  ts numeric,
+  at timestamptz not null default now()
+);
+alter table public.ldb_ping enable row level security;
+drop policy if exists "ldb_ping leer propio" on public.ldb_ping;
+create policy "ldb_ping leer propio" on public.ldb_ping for select using (auth.uid() = user_id);
+revoke all on public.ldb_ping from anon;
+grant select on public.ldb_ping to authenticated;
+grant all on public.ldb_ping to service_role;
+create or replace function public.ldb_ping_set() returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  insert into ldb_ping (user_id, ts, at) values (new.user_id, (new.data->>'_ts')::numeric, now())
+  on conflict (user_id) do update set ts = excluded.ts, at = excluded.at;
+  return new;
+exception when others then
+  return new; -- el aviso nunca impide guardar
+end $$;
+revoke all on function public.ldb_ping_set() from public, anon, authenticated;
+drop trigger if exists ldb_state_ping on public.ldb_state;
+create trigger ldb_state_ping after insert or update on public.ldb_state for each row execute function public.ldb_ping_set();
+do $$ begin
+  if not exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and tablename = 'ldb_ping') then
+    alter publication supabase_realtime add table public.ldb_ping;
+  end if;
+end $$;
+insert into public.ldb_ping (user_id, ts) select user_id, (data->>'_ts')::numeric from public.ldb_state on conflict (user_id) do nothing;
