@@ -42,21 +42,55 @@ const fxSub = (f, s) => {
    que tiene «Editar»); a la derecha la etiqueta arriba, alineada con el nombre, y el importe debajo. */
 const fxRow = (f, sub, chip, amt, cls = '') =>
   `<div class="row txrow fxrow${cls}">${tile(CI[f.cat] || 'receipt', col(f.cat))}<button class="g link txg" data-a="fxinf" data-i="${f.id}" title="Ver la ficha: lo que cuesta, cargos y editar"><span class="tt">${esc(f.name)}</span>${fxNoteL(f)}<span class="meta mu">${sub}</span></button><span class="txr"><span class="txc">${chip}</span><span class="txb"><span class="amt">${amt}</span></span></span></div>`;
-const fxItem = f => {
-  if (f.var) return fxVarItem(f);
+/* Lo retenido por el banco sin detalle (HELD) suele ser un cobro ya hecho que tarda días en llegar como movimiento.
+   Si coincide (±1 céntimo) con lo que suman uno o varios pagos atrasados, esos se dan por «En el banco».
+   Se calcula al pintar Facturas (fxHeld). */
+let fxHeld = new Set();
+function fxHeldIds() {
+  if (!(HELD < 0)) return new Set();
+  const L = S.fixed
+      .filter(f => f.t === 'g' && fxLive(f) && !f.var)
+      .filter(f => {
+        const s = fxState(f);
+        return s.due && s.due === s.prev;
+      })
+      .slice(0, 12),
+    T = Math.round(-HELD * 100);
+  for (let m = 1; m < 1 << L.length; m++) {
+    const q = L.filter((_, i) => (m >> i) & 1);
+    if (Math.abs(q.reduce((a, f) => a + Math.round(f.amt * 100), 0) - T) <= 1) return new Set(q.map(f => f.id));
+  }
+  return new Set();
+}
+/* Estado de un pago tal como se enseña: late = atrasado, held = atrasado pero retenido en el banco. */
+function fxView(f) {
   const s0 = fxState(f),
-    late = s0.due && s0.due === s0.prev,
+    late = !!s0.due && s0.due === s0.prev,
     // Cobro de este mes que aún no ha llegado: no se enseña el pago del mes anterior.
     pm = !late && s0.next && mon(s0.next) === MN(new Date()) && !(s0.paid && Math.abs(dd(s0.paid.date, s0.next)) <= 10),
-    s = pm ? { ...s0, paid: null } : s0,
+    s = pm ? { ...s0, paid: null } : s0;
+  return { s, late, held: late && fxHeld.has(f.id) };
+}
+/* Orden dentro de cada grupo: lo que falta por pagar (atrasado, luego retenido en el banco, luego lo próximo, los
+   variables) y al final lo ya pagado, cada parte por su fecha. */
+function fxSortKey(f) {
+  if (f.var) return '3' + (fxState(f).next || '9999');
+  const { s, late, held } = fxView(f);
+  return late ? (held ? '1' : '0') + s.prev : s.paid ? '4' + s.paid.date : s.next ? '2' + s.next : '5';
+}
+const fxItem = f => {
+  if (f.var) return fxVarItem(f);
+  const { s, late, held } = fxView(f),
     ag = late ? dd(TD(), s.prev) : 0;
-  const chip = late
-    ? `<span class="chip ${ag > 5 ? 'er' : 'wa'}">${ag > 5 ? 'Vencido' : 'Pendiente'} ${fdc(s.prev)}</span>`
-    : s.paid
-      ? `<span class="chip ok">${f.t === 'i' ? 'Cobrado' : 'Pagado'} ${fdc(s.paid.date)}</span>`
-      : s.next
-        ? `<span class="chip${f.t === 'g' && dayDiff(s.next) <= 7 ? ' wa' : ''}">Próximo ${fdc(s.next)}</span>`
-        : '<span class="chip">Terminado</span>';
+  const chip = held
+    ? `<span class="chip ac" title="Ya cobrado: el banco lo tiene retenido y aún no ha llegado como movimiento">En el banco ${fdc(s.prev)}</span>`
+    : late
+      ? `<span class="chip ${ag > 5 ? 'er' : 'wa'}">${ag > 5 ? 'Vencido' : 'Pendiente'} ${fdc(s.prev)}</span>`
+      : s.paid
+        ? `<span class="chip ok">${f.t === 'i' ? 'Cobrado' : 'Pagado'} ${fdc(s.paid.date)}</span>`
+        : s.next
+          ? `<span class="chip${f.t === 'g' && dayDiff(s.next) <= 7 ? ' wa' : ''}">Próximo ${fdc(s.next)}</span>`
+          : '<span class="chip">Terminado</span>';
   return fxRow(f, fxSub(f, s), chip, eur(f.amt));
 };
 /* Fila de un pago en pausa (p. ej. lo paga otra persona por ahora): no cuenta; botón para quitar la pausa. */
@@ -186,8 +220,9 @@ function vFact() {
     m = MN(now),
     a = m + '-01',
     b = m + '-' + p2(new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate());
-  const by = (L, key) =>
-    L.map(f => [key(f) || '9999', f])
+  fxHeld = fxHeldIds();
+  const by = L =>
+    L.map(f => [fxSortKey(f), f])
       .sort((p, q) => p[0].localeCompare(q[0]))
       .map(x => fxItem(x[1]))
       .join('');
@@ -204,7 +239,6 @@ function vFact() {
         .sort()
         .pop() || '',
     ultM = ult && MS[+ult.slice(5, 7)] + (ult.slice(0, 4) === TD().slice(0, 4) ? '' : ' ' + ult.slice(0, 4));
-  const fxDate = f => fxOcc(f, a, b)[0] || fxState(f).due;
   const rest = pays.filter(f => !cur.includes(f));
   const paus = S.fixed.filter(f => f.pause);
   const mes = new Intl.DateTimeFormat('es-ES', { month: 'long' }).format(now),
@@ -223,13 +257,13 @@ function vFact() {
       : '') +
     `<div class="mu">Pagado ${eur(paid)} · Falta ${eur(tot - paid)}</div>${tot ? `<div class="bar fxbar" role="img" aria-label="Pagado el ${Math.round((paid / tot) * 100)} % de los pagos del mes"><div style="width:${Math.min(100, (paid / tot) * 100)}%;background:var(--ok)"></div></div>` : ''}` +
     (curP.length
-      ? (curF.length ? `<div class="dh">Fijos mensuales</div>${by(curF, fxDate)}` : '') +
-        `<div class="dh">Plazos · se acaban</div>${by(curP, fxDate)}` +
+      ? (curF.length ? `<div class="dh">Fijos mensuales</div>${by(curF)}` : '') +
+        `<div class="dh">Plazos · se acaban</div>${by(curP)}` +
         `<div class="fxfin">${I('trending-down', 'sm')}<span>Cuando acaben los plazos (el último en ${ultM}), pagarás ${eur(pz)} menos al mes</span></div>`
       : cur.length
-        ? `<div class="dh">Este mes</div>${by(cur, fxDate)}`
+        ? `<div class="dh">Este mes</div>${by(cur)}`
         : '') +
-    (rest.length ? `<div class="dh">Próximos</div>${by(rest, f => fxState(f).next)}` : '');
+    (rest.length ? `<div class="dh">Próximos</div>${by(rest)}` : '');
   const up = fxUp();
   const C = {
     sub:
@@ -266,7 +300,7 @@ function vFact() {
         'fact',
         'ing',
         `${I('wallet')} Ingresos`,
-        by(ings, f => fxState(f).due) +
+        by(ings) +
           `<div class="mu" style="margin-top:8px">En ${mes} quedan libres <b class="${ingm - tot < 0 ? 'er' : 'ok'}">${eur(ingm - tot)}</b> (ingresos ${eur(ingm)} − pagos ${eur(tot)})</div>`,
         'wide'
       ),
