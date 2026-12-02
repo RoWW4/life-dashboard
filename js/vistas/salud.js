@@ -504,6 +504,17 @@ function fitFicha(e) {
     azm ? ['target', `${azm} min en zona`] : ''
   ].filter(Boolean);
   const log = fitLogros(e, vel);
+  // Google no da los límites de cada zona: se estiman con el pulso minuto a minuto, repartiendo los minutos
+  // de menor a mayor pulso según el tiempo que estuviste en cada zona (suave, moderada, intensa, pico).
+  if (Z && hr.length > 10 && !Z.some(z => z.lo)) {
+    const V = hr.map(x => x[1]).sort((a, b) => a - b),
+      tot = Z.reduce((a, z) => a + z.min, 0);
+    let acc = 0;
+    [...Z].reverse().forEach((z, i) => {
+      if (i) z.lo = V[Math.min(V.length - 1, Math.round((acc / tot) * V.length))];
+      acc += z.min;
+    });
+  }
   // Zonas: anillo con los minutos en zona en el centro y la lista al lado.
   const enZona = azm != null ? azm : Z ? Math.round(Z.filter(z => z.n !== 'Suave').reduce((a, z) => a + z.min, 0)) : 0,
     zonas = Z
@@ -513,7 +524,7 @@ function fitFicha(e) {
     <div class="fitbig">${big}</div><div class="fit3">${abajo}</div></div>
     ${log.length ? `<div class="fitlog">${log.map(([ic, tx, c]) => `<span style="--c:${c}">${I(ic, 'sm')}${tx}</span>`).join('')}</div>` : ''}
     ${pills.length ? `<div class="fitpil">${pills.map(([ic, tx]) => `<span>${I(ic, 'sm')}${tx}</span>`).join('')}</div>` : ''}
-    ${Z ? fitEsfuerzo(Z) : ''}${fitGraf(e, hr, Z)}${zonas}${fitHist(e)}
+    ${Z ? fitEsfuerzo(Z) : ''}${fitGraf(e, hr, Z)}${zonas}${fitKm(e)}${fitHist(e)}
     ${e.det ? '' : `<div class="hlxi mu">${I('info', 'sm')} El esfuerzo, el pulso minuto a minuto y las zonas saldrán en los entrenos nuevos.</div>`}
     <div class="acts"><span class="sp"></span><button class="btn ghost" data-close>Cerrar</button></div>`;
 }
@@ -580,6 +591,28 @@ function fitEsfuerzo(Z) {
   return `<div class="fitfs fitesf"><b>Esfuerzo</b><div class="fitgau"><svg viewBox="0 0 180 150"><defs><linearGradient id="fitgg" gradientUnits="userSpaceOnUse" x1="20" y1="0" x2="160" y2="0"><stop offset="0" stop-color="#38bdf8"/><stop offset=".45" stop-color="#4ade80"/><stop offset=".75" stop-color="#fbbf24"/><stop offset="1" stop-color="#f87171"/></linearGradient></defs>
     <path d="${arc(1)}" fill="none" stroke="var(--card2)" stroke-width="14" stroke-linecap="round"/>${sc ? `<path d="${arc(Math.max(0.01, sc / 100))}" fill="none" stroke="url(#fitgg)" stroke-width="14" stroke-linecap="round"/>` : ''}</svg>
     <div><b>${sc}</b><span>${tx}</span></div></div></div>`;
+}
+/* Por kilómetro (det.sp = [[metros, segundos]]): velocidad en bici o ritmo (min/km) andando, con una barra
+   proporcional a la velocidad; el más rápido resaltado. El último puede ser un trozo (p. ej. 0,9 km). */
+function fitKm(e) {
+  const sp = (e.det && Array.isArray(e.det.sp) && e.det.sp) || [];
+  if (sp.length < 2) return '';
+  const t = fitTipo(e),
+    bici = t.n === 'Ciclismo',
+    V = sp.map(([m, s]) => m / 1000 / (s / 3600)),
+    mx = Math.max(...V),
+    ri = (m, s) => {
+      const x = Math.round(s / (m / 1000));
+      return `${Math.floor(x / 60)}:${String(x % 60).padStart(2, '0')}`;
+    };
+  let acc = 0;
+  return `<div class="fitfs"><b>Por kilómetro</b><div class="fitkm" style="--c:${t.c}">${sp
+    .map(([m, s], i) => {
+      acc += m;
+      const top = V[i] === mx;
+      return `<div class="${top ? 'top' : ''}"><span>${m < 950 ? (acc / 1000).toFixed(1).replace('.', ',') : Math.round(acc / 1000)}</span><i><s style="width:${Math.max(6, (V[i] / mx) * 100).toFixed(1)}%"></s></i><b>${bici ? V[i].toFixed(1).replace('.', ',') + '<em>km/h</em>' : ri(m, s) + '<em>/km</em>'}</b></div>`;
+    })
+    .join('')}</div></div>`;
 }
 /* Barras con tus últimos entrenos del mismo tipo (km, o minutos si no hay distancia); el de hoy resaltado. */
 function fitHist(e) {

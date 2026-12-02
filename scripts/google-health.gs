@@ -217,7 +217,7 @@ function entrenos(desde, hasta, detalle) {
       avg_hr: r(numero(m.averageHeartRateBeatsPerMinute)), steps: r(numero(m.steps)),
       // Detalle (solo en la sincronización normal, no en historico()): el resumen entero tal como lo da Google
       // (pulso máximo, desnivel, velocidad, minutos en zona…) y el pulso minuto a minuto, para la ficha del entreno.
-      ...(detalle ? { det: { m: m, hr: fin ? pulsoEntreno(ini, fin) : null } } : {})
+      ...(detalle ? { det: { m: m, hr: fin ? pulsoEntreno(ini, fin) : null, sp: tramosKm(e.splits) } } : {})
     };
   }).filter(x => x && (x.dur_min == null || x.dur_min > 0));
 }
@@ -244,6 +244,13 @@ function pulsoEntreno(ini, fin) {
     if (out.length) return out;
   }
   return null;
+}
+/* Tramos por kilómetro de un entreno (splits de tipo DISTANCE): [[metros, segundos en movimiento]]. */
+function tramosKm(L) {
+  const out = (L || []).filter(x => x && x.splitType === 'DISTANCE').map(x => [
+    Math.round((numero((x.metricsSummary || {}).distanceMillimeters) || 0) / 1000), Math.round(numero(x.activeDuration) || 0)
+  ]).filter(x => x[0] > 0 && x[1] > 0);
+  return out.length ? out : null;
 }
 /* Primer valor dentro de un objeto (a cualquier profundidad) cuya clave cumple fk y el valor fv. */
 function hondo(o, fk, fv) {
