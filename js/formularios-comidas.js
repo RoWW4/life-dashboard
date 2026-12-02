@@ -102,7 +102,9 @@ function ckIngRow(line, k, j, on) {
       UL = { cda: ['cucharada', 'cucharadas'], cdta: ['cucharadita', 'cucharaditas'] },
       num = ['g', 'ml'].includes(x.u) ? String(q >= 100 ? Math.round(q / 10) * 10 : Math.round(q)) : fmtNum(q, x.u),
       un = !x.u ? '' : UL[x.u] ? UL[x.u][many ? 1 : 0] : many && !['g', 'kg', 'ml', 'l'].includes(x.u) ? ckPl(x.u) : x.u;
-    qty = `${num}${un ? ' ' + un : ''}`;
+    // Un rango («700–750 ml») se deja tal cual si no hay que recalcular.
+    const rg = Math.abs(k - 1) < 0.01 && line.match(/^\s*(\d+(?:[.,]\d+)?\s*[–-]\s*\d+(?:[.,]\d+)?)/);
+    qty = `${rg ? rg[1].replace(/\s*[–-]\s*/, '–') : num}${un ? ' ' + un : ''}`;
     name = (!x.u && many ? x.n.replace(/^([a-záéíóúñ]+)/i, w => ckPl(w)) : x.n).replace(/^de\s+/i, '');
   } else {
     const g = line.match(/\s+(al gusto|c\/n|cantidad necesaria|opcional)\.?$/i);
