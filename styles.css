@@ -1681,3 +1681,4 @@ input.sw:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
 .ckmore2 summary{cursor:pointer;font-size:13px;color:var(--mu);font-weight:500}.ckmore2 summary span{font-size:16px;letter-spacing:2px}
 .ckstat.ckst3{grid-template-columns:repeat(auto-fit,minmax(110px,1fr))}.ckstat.ckst3 .ckpp{grid-column:span 2}
 .dlg.ckdlgf textarea{font:inherit;font-size:14.5px;line-height:1.5}
+.ckhidl{margin-top:22px;text-align:center}.ckhidl .link{display:inline-flex;flex:none;font-size:13px}

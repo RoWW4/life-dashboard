@@ -1,6 +1,7 @@
 // Servicio «receta-enlace» (Supabase Edge Function): recibe { url } y devuelve el texto de la receta de ese enlace para que
 // el panel (sección Menú → «Tus recetas») lo separe en ingredientes y pasos. Sin inteligencia artificial.
-// - TikTok: la descripción del vídeo (oEmbed público de TikTok).
+// - TikTok: la descripción del vídeo y, si los tiene, sus subtítulos automáticos (lo que se dice en el vídeo), de la propia
+//   página del vídeo. (Su oEmbed público ya no trae la descripción.)
 // - YouTube: la descripción del vídeo.
 // - Webs de recetas: la receta ordenada que llevan dentro (schema.org «Recipe»), si la tienen; si no, su descripción.
 // - Instagram: lo poco que deja ver sin sesión (a veces nada).
@@ -25,10 +26,10 @@ function safe(raw: string): URL {
   return u;
 }
 // Descargar siguiendo como mucho 5 redirecciones, comprobando cada una; tope de 10 s y 3 MB.
-async function get(u: URL): Promise<{ url: URL; text: string }> {
+async function get(u: URL, extra: Record<string, string> = {}): Promise<{ url: URL; text: string }> {
   let cur = u;
   for (let i = 0; i < 6; i++) {
-    const r = await fetch(cur, { redirect: 'manual', headers: { 'User-Agent': UA, 'Accept-Language': 'es-ES,es;q=0.9' }, signal: AbortSignal.timeout(10000) });
+    const r = await fetch(cur, { redirect: 'manual', headers: { 'User-Agent': UA, 'Accept-Language': 'es-ES,es;q=0.9', ...extra }, signal: AbortSignal.timeout(10000) });
     if (r.status >= 300 && r.status < 400 && r.headers.get('location')) {
       cur = safe(new URL(r.headers.get('location')!, cur).href);
       continue;
@@ -59,6 +60,55 @@ const iso = (s: string) => {
   const m = String(s || '').match(/P(?:(\d+)D)?T?(?:(\d+)H)?(?:(\d+)M)?/i);
   return m ? (+m[1] || 0) * 1440 + (+m[2] || 0) * 60 + (+m[3] || 0) : 0;
 };
+// Subtítulos WebVTT → texto seguido (sin tiempos ni frases repetidas).
+const vtt = (s: string) => {
+  const out: string[] = [];
+  s.split(/\r?\n/)
+    .map(l => l.trim())
+    .filter(l => l && l !== 'WEBVTT' && !/-->/.test(l) && !/^\d+$/.test(l) && !/^(NOTE|STYLE|Kind:|Language:)/.test(l))
+    .map(l => strip(l))
+    .forEach(l => l && l !== out[out.length - 1] && out.push(l));
+  return out.join(' ').replace(/\s+/g, ' ').trim();
+};
+// Datos del vídeo de TikTok dentro de su página.
+async function tiktok(u: URL) {
+  const { url: fin, text: html } = await get(u);
+  let item: any = null;
+  const m = html.match(/<script[^>]+id="__UNIVERSAL_DATA_FOR_REHYDRATION__"[^>]*>([\s\S]*?)<\/script>/);
+  if (m) {
+    try {
+      item = JSON.parse(m[1]).__DEFAULT_SCOPE__['webapp.video-detail'].itemInfo.itemStruct;
+    } catch (_) {
+      item = null;
+    }
+  }
+  let desc = (item && item.desc) || '';
+  if (!desc) {
+    const d = html.match(/"desc":"((?:[^"\\]|\\.)*)"/);
+    try {
+      desc = d ? JSON.parse('"' + d[1] + '"') : '';
+    } catch (_) {
+      desc = '';
+    }
+  }
+  let subs = '';
+  const L: any[] = (item && item.video && item.video.subtitleInfos) || [];
+  const pick = L.find(x => /^(spa|es)/i.test(x.LanguageCodeName || '')) || L.find(x => /^(eng|en)/i.test(x.LanguageCodeName || '')) || L[0];
+  if (pick && pick.Url) {
+    try {
+      subs = vtt((await get(safe(pick.Url), { Referer: 'https://www.tiktok.com/' })).text).slice(0, 20000);
+    } catch (_) {
+      subs = '';
+    }
+  }
+  return {
+    url: fin.origin + fin.pathname,
+    text: desc,
+    subs,
+    author: (item && item.author && (item.author.nickname || item.author.uniqueId)) || '',
+    thumb: (item && item.video && item.video.cover) || ''
+  };
+}
 // Receta ordenada (schema.org) dentro de la web.
 function ldRecipe(html: string) {
   const blocks = [...html.matchAll(/<script[^>]+application\/ld\+json[^>]*>([\s\S]*?)<\/script>/gi)].map(m => m[1]);
@@ -122,17 +172,10 @@ Deno.serve(async req => {
     const { url } = await req.json();
     let u = safe(url);
     const out: Record<string, unknown> = { url: u.href, title: '', text: '', author: '', thumb: '', recipe: null, source: '' };
-    // Enlaces cortos de TikTok (vm.tiktok.com, tiktok.com/t/…): primero se averigua el vídeo al que llevan.
-    if (/(^|\.)tiktok\.com$/.test(u.hostname) && !/\/video\//.test(u.pathname)) {
-      const r = await fetch(u, { redirect: 'manual', headers: { 'User-Agent': UA }, signal: AbortSignal.timeout(10000) });
-      const loc = r.headers.get('location');
-      if (loc) u = safe(new URL(loc, u).href);
-    }
     if (/(^|\.)tiktok\.com$/.test(u.hostname)) {
-      const r = await fetch('https://www.tiktok.com/oembed?url=' + encodeURIComponent(u.origin + u.pathname), { headers: { 'User-Agent': UA }, signal: AbortSignal.timeout(10000) });
-      if (!r.ok) throw new Error('TikTok no deja ver ese vídeo (¿es privado?)');
-      const o = await r.json();
-      Object.assign(out, { source: 'tiktok', url: u.origin + u.pathname, title: o.title || '', text: o.title || '', author: o.author_name || '', thumb: o.thumbnail_url || '' });
+      const t = await tiktok(u);
+      if (!t.text && !t.subs) throw new Error('TikTok no ha dejado leer ese vídeo (¿es privado o una foto?). Prueba otra vez o pega tú la descripción.');
+      Object.assign(out, { source: 'tiktok', title: t.text.split(/\s{2,}|\n/)[0] || '', ...t });
       return json(out);
     }
     const { url: fin, text: html } = await get(u);

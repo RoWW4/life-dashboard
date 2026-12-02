@@ -63,7 +63,11 @@ function ckDetail(id) {
             .join('')}</ol><div class="mu cksm">Toca un paso para tacharlo.</div></div>`
     }
     ${r.s.length > 1 ? `<button class="btn ckcookb" id="ckdc">${I('chef-hat', 'sm')} Cocinar paso a paso</button>` : ''}
-    ${r.mine ? `<div class="acts ckfoot"><button class="btn ghost sm" id="cked">${I('pencil', 'sm')} Editar</button><span class="sp"></span><button class="btn ghost sm danger" id="ckdx">${I('trash-2', 'sm')} Eliminar</button></div>` : ''}</div>`;
+    ${
+      r.mine
+        ? `<div class="acts ckfoot"><button class="btn ghost sm" id="cked">${I('pencil', 'sm')} Editar</button><span class="sp"></span><button class="btn ghost sm danger" id="ckdx">${I('trash-2', 'sm')} Eliminar</button></div>`
+        : `<div class="acts ckfoot"><span class="sp"></span>${ckHid(r.id) ? `<button class="btn ghost sm" id="ckhd">${I('eye', 'sm')} Volver a mostrarla</button>` : `<button class="btn ghost sm" id="ckhd">${I('eye-off', 'sm')} No me interesa: ocultarla</button>`}</div>`
+    }</div>`;
     const q = s => dlg.querySelector(s),
       on = (s, f) => q(s) && (q(s).onclick = f);
     on('#ckm', () => {
@@ -83,6 +87,23 @@ function ckDetail(id) {
     });
     on('#ckds', () => ckToShop(r, p, miss));
     on('#ckdc', () => ckCook(r, p));
+    on('#ckhd', () => {
+      const c = CK(),
+        h = ckHid(r.id);
+      c.ocultas = h ? c.ocultas.filter(x => x !== r.id) : [...c.ocultas, r.id];
+      if (!h) c.fav = c.fav.filter(x => x !== r.id);
+      o.remove();
+      ch();
+      toast(
+        h ? 'Se volverá a proponer' : 'Oculta: ya no te la propondré',
+        h
+          ? null
+          : () => {
+              CK().ocultas = CK().ocultas.filter(x => x !== r.id);
+              ch();
+            }
+      );
+    });
     on('#cked', () => ckMineForm(CK().mias.find(x => x.id === r.id)));
     on('#ckdx', () =>
       CF(`¿Eliminar «${r.n}» de tus recetas?`, () => {
@@ -261,6 +282,9 @@ function ckMineForm(x, pre) {
     <div class="two"><label>Raciones <span class="mu">de la receta</span><input id="cm5" type="number" min="1" max="20" inputmode="numeric" value="${x.sv || ''}" placeholder="—"></label><label>Minutos <span class="mu">aprox.</span><input id="cm3" type="number" min="0" inputmode="numeric" value="${x.t || ''}" placeholder="—"></label></div>
     <label>Ingredientes <span class="mu">uno por línea, con su cantidad</span><textarea id="cm6" rows="6" placeholder="200 g de pasta&#10;1 pechuga de pollo&#10;200 ml de nata">${esc((x.ing || []).join('\n'))}</textarea></label>
     <label>Pasos <span class="mu">uno por línea</span><textarea id="cm4" rows="6" placeholder="Cuece la pasta.&#10;Dora el pollo…">${esc((x.st || []).join('\n'))}</textarea></label>
+    <details class="ckmore2" id="cmrawd"><summary>Texto del vídeo <span class="mu">(lo leído, o pega tú la descripción)</span></summary><div class="fs" style="margin:10px 0 0">
+    <textarea id="cmraw" rows="6" placeholder="Si no se puede leer el enlace, copia aquí la descripción de la receta y toca «Separar»."></textarea>
+    <button type="button" class="btn ghost sm" id="cmsep" style="align-self:flex-start">${I('sparkles', 'sm')} Separar en ingredientes y pasos</button></div></details>
     <details class="ckmore2"><summary>Para que te la proponga: <span id="cmsum"></span></summary><div class="fs" style="margin:10px 0 0">
     <div class="mu">Se marcan solos según los ingredientes; puedes cambiarlos.</div><div class="ckings2 sm">${CK_ING.map(([i, l, e]) => `<button type="button" class="${sel.has(i) ? 'on' : ''}" data-i="${i}" aria-pressed="${sel.has(i)}"><span class="cke2">${e}</span><span class="ckl2">${l}</span></button>`).join('')}</div>
     <div><div class="cklbl">Es…</div><div class="ckchs">${[
@@ -324,7 +348,7 @@ function ckMineForm(x, pre) {
       })
   );
   // Rellenar con lo que se saca de un texto (lo que no venga, se deja como estaba).
-  const fill = (r, msgOk) => {
+  const fill = (r, msgOk, extra = '') => {
     if (r.n && (!q('#cm2').value.trim() || /^Receta de /.test(q('#cm2').value))) q('#cm2').value = cap(r.n);
     if (r.sv && !q('#cm5').value) q('#cm5').value = r.sv;
     if (r.t && !q('#cm3').value) q('#cm3').value = r.t;
@@ -340,8 +364,9 @@ function ckMineForm(x, pre) {
       ni && ns
         ? `${msgOk}: ${ni} ingrediente${ni === 1 ? '' : 's'} y ${ns} paso${ns === 1 ? '' : 's'}. Revísalo antes de guardar.`
         : ni || ns
-          ? `${msgOk}, pero solo ${ni ? ni + ' ingredientes' : ns + ' pasos'}: completa lo que falte.`
-          : 'La descripción no trae la receta escrita (quizá solo se dice en el vídeo). Apunta tú los ingredientes y los pasos.';
+          ? `${msgOk}: ${ni ? ni + ' ingredientes' : ns + ' pasos'}, pero ${ni ? 'no los pasos' : 'no los ingredientes'}. Complétalo tú (o mira «Texto del vídeo»).`
+          : 'No he encontrado la receta escrita. Mira «Texto del vídeo» por si está ahí y apúntala tú.';
+    if (extra) st.textContent = st.textContent.replace(' Revísalo antes de guardar.', '') + ' ' + extra;
   };
   const sacar = async () => {
     const url = q('#cm1').value.trim();
@@ -360,14 +385,23 @@ function ckMineForm(x, pre) {
           p2 = ckParseRecipe(r.st.join('\n'));
         fill({ n: r.n, sv: r.sv, t: r.t, ing: r.ing, st: r.st.length ? r.st : p2.st }, 'Receta encontrada en la web');
       } else {
-        const r = ckParseRecipe([d.text || '', pre && pre.nota && !d.text ? pre.nota : ''].join('\n'));
+        const txt = d.text || (pre && pre.nota) || '',
+          r = ckParseRecipe(txt);
         if (!r.n && d.title) r.n = ckParseRecipe(d.title).n || d.title;
-        fill(r, `He leído la descripción de ${ckHost(url) || 'la web'}`);
+        // Sin pasos escritos: se sacan de lo que se dice en el vídeo (subtítulos automáticos de TikTok).
+        let extra = '';
+        if (!r.st.length && d.subs) {
+          r.st = ckSpeechSteps(d.subs);
+          if (r.st.length) extra = 'Los pasos salen de lo que se dice en el vídeo: revísalos.';
+        }
+        q('#cmraw').value = [txt, d.subs ? '— Lo que se dice en el vídeo —\n' + d.subs : ''].filter(Boolean).join('\n\n');
+        fill(r, `He leído ${ckHost(url) || 'la web'}`, extra);
       }
     } catch (e) {
       st.className = 'ckmsg er';
       st.textContent = e.message || 'No se pudo leer el enlace';
       logErr('receta-enlace', e, ckHost(url));
+      q('#cmrawd').open = true;
       // Si se compartió con texto (la descripción), se usa ese texto.
       if (pre && pre.nota && pre.nota.length > 30) fill(ckParseRecipe(pre.nota), 'He leído el texto compartido');
     } finally {
@@ -375,6 +409,20 @@ function ckMineForm(x, pre) {
     }
   };
   q('#cmx').onclick = sacar;
+  // Separar lo que haya en «Texto del vídeo» (lo leído, editado, o pegado a mano).
+  q('#cmsep').onclick = () => {
+    const [desc, subs = ''] = q('#cmraw').value.split('— Lo que se dice en el vídeo —');
+    if (!desc.trim() && !subs.trim()) return toast('Pega primero el texto de la receta');
+    const r = ckParseRecipe(desc);
+    let extra = '';
+    if (!r.st.length && subs.trim()) {
+      r.st = ckSpeechSteps(subs);
+      if (r.st.length) extra = 'Los pasos salen de lo que se dice en el vídeo: revísalos.';
+    }
+    q('#cm6').value = '';
+    q('#cm4').value = '';
+    fill(r, 'He separado el texto', extra);
+  };
   q('#cm1').onchange = () => {
     if (!q('#cm2').value.trim() && ckHost(q('#cm1').value)) q('#cm2').value = 'Receta de ' + ckHost(q('#cm1').value);
   };
@@ -422,4 +470,30 @@ function ckMineForm(x, pre) {
   // Llega un enlace (compartido): se saca la receta sin tener que tocar nada.
   if (n && pre && pre.url) setTimeout(sacar, 50);
   else if (n) setTimeout(() => q('#cm1').focus(), 50);
+}
+
+/* Recetas del recetario que se ocultaron: verlas y volver a mostrarlas. */
+function ckHidForm() {
+  const L = CK()
+    .ocultas.map(i => CK_REC.find(r => r.id === i))
+    .filter(Boolean);
+  if (!L.length) return toast('No hay recetas ocultas');
+  const o = modal(
+    `<h3>Recetas que ocultaste</h3><div class="mu" style="margin:-8px 0 10px">No se te proponen. Toca «Mostrar» para recuperar una.</div><div class="ckmore3">${L.map(r => `<div class="ckpi">${ckDish(r, 'sm')}<span class="g"><b>${esc(r.n)}</b></span><button class="btn ghost sm" data-u="${r.id}">Mostrar</button></div>`).join('')}</div><div class="acts" style="margin-top:14px"><button class="btn ghost sm" id="ckha">Mostrar todas</button><span class="sp"></span><button class="btn" data-close>Hecho</button></div>`
+  );
+  o.querySelectorAll('[data-u]').forEach(
+    b =>
+      (b.onclick = () => {
+        CK().ocultas = CK().ocultas.filter(x => x !== b.dataset.u);
+        b.closest('.ckpi').remove();
+        ch();
+        if (!CK().ocultas.length) o.remove();
+      })
+  );
+  o.querySelector('#ckha').onclick = () => {
+    CK().ocultas = [];
+    o.remove();
+    ch();
+    toast('Todas vuelven a proponerse');
+  };
 }

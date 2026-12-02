@@ -1809,7 +1809,8 @@ const ckHost = u => {
 };
 /* Ingredientes que se nombran en un texto (la descripción de un vídeo, por ejemplo). */
 const ckFindIng = t => {
-  const k = nt(t);
+  // «caldo de pollo», «sabor a queso»…: no son ingredientes de verdad.
+  const k = nt(t).replace(/ (caldo|pastilla|consome|sabor a|aroma de|polvo de) (de )?[a-z]+/g, ' ');
   return CK_ING.filter(([i, l]) =>
     [l, ...(CK_SYN[i] || [])].some(w => {
       const n = nt(w).trim();
@@ -1823,7 +1824,7 @@ const CK_SYN = {
   pimiento: ['pimientos'],
   champi: ['champinon', 'setas', 'hongos'],
   espinaca: ['espinaca'],
-  picada: ['carne molida', 'picada', 'ternera'],
+  picada: ['carne molida', 'carne picada', 'ternera'],
   lomo: ['cerdo', 'lomo'],
   jamon: ['jamon', 'bacon', 'beicon', 'panceta'],
   atun: ['atun'],
@@ -1877,7 +1878,16 @@ const CK_FR = { '½': 0.5, '¼': 0.25, '¾': 0.75, '⅓': 1 / 3, '⅔': 2 / 3 };
 function ckIngParse(line) {
   const L = String(line).trim(),
     m = L.match(/^(\d+(?:[.,]\d+)?(?:\s*[½¼¾⅓⅔]|\s+\d\/\d|\/\d+)?|[½¼¾⅓⅔])\s*(.*)$/);
-  if (!m) return { q: 0, u: '', n: L };
+  if (!m) {
+    // «Camarón 200 GR», «Pulpo 300 gr»: el nombre delante.
+    const b = L.match(/^(.+?)\s+(\d+(?:[.,]\d+)?|½|¼|¾)\s*([a-záéíóúñ]+)?\.?$/i);
+    if (b) {
+      const un = b[3] && CK_UNI.find(([, r]) => r.test(b[3].toLowerCase()));
+      if (!b[3] || un || /^unid|^uds?$/i.test(b[3]))
+        return { q: CK_FR[b[2]] || parseFloat(b[2].replace(',', '.')), u: un ? un[0] : '', n: b[1].trim() };
+    }
+    return { q: 0, u: '', n: L };
+  }
   let t = m[1].replace(',', '.'),
     q = 0,
     f;
@@ -1902,7 +1912,7 @@ const ckIngScale = (line, k) => {
     n = ['g', 'ml'].includes(x.u) ? String(q >= 100 ? Math.round(q / 10) * 10 : Math.round(q)) : fmtNum(q, x.u),
     many = q > 1.01,
     u = x.u && many && !['g', 'kg', 'ml', 'l', 'cda', 'cdta'].includes(x.u) ? ckPl(x.u) : x.u,
-    nn = !x.u && many ? x.n.replace(/^([a-záéíóúñ]+)/i, w => ckPl(w)) : x.n;
+    nn = !x.u && many ? x.n.replace(/^([a-záéíóúñ]+)/i, w => ckPl(w)) : x.u ? x.n.charAt(0).toLowerCase() + x.n.slice(1) : x.n;
   return `${n}${u ? ' ' + u : ''} ${u ? 'de ' : ''}${nn}`.replace(/\s+/g, ' ');
 };
 const CK_VERB =
@@ -1913,60 +1923,106 @@ const CK_SEC_I = /^(ingredientes|ingredients|necesitas|lo que necesitas)\b/i,
 /* Texto → {n, ing, st, sv, t}. Pensado para descripciones de TikTok, Instagram o YouTube: a veces en una sola línea,
    con emojis o guiones como viñetas y pasos numerados. */
 function ckParseRecipe(txt) {
+  const HI = 'ingredientes|ingredients|necesitas|lo que necesitas|lista de ingredientes',
+    HS =
+      'preparaci[oó]n|elaboraci[oó]n|instrucciones|pasos|procedimiento|modo de preparaci[oó]n|paso a paso|c[oó]mo (?:se )?hac(?:e|er)(?:lo|la|los|las)?|m[eé]todo';
   let s = String(txt || '')
     .replace(/\r/g, '')
     .replace(/#[\p{L}\p{N}_]+/gu, ' ')
-    .replace(/@[\w.]+/g, ' ');
-  // Separar en líneas: títulos de partes, viñetas (•, -, ✅, 👉…) y pasos numerados (1. 2) 1️⃣).
-  s = s
+    .replace(/@[\w.]+/g, ' ')
+    // TikTok junta todo en una línea: los saltos de línea llegan como dos espacios.
+    .replace(/ {2,}/g, '\n')
+    .replace(/[\t ]+/g, ' ')
+    // Precios («$7», «$.50», «2,50 €») entre ingredientes: sirven de separador.
+    .replace(/\$\s?\d*(?:[.,]?\d+)|\d+(?:[.,]\d+)?\s?€/g, '\n')
+    // Títulos de las partes, estén donde estén.
     .replace(
-      /\s*(ingredientes|preparaci[oó]n|elaboraci[oó]n|instrucciones|pasos|procedimiento|modo de preparaci[oó]n)\s*[:：]/gi,
-      '\n$1:\n'
+      new RegExp(`(^|[^\\p{L}])(${HI})(\\s*\\([^)]{0,30}\\))?\\s*(?:[:：]|(?=\\n)|(?=\\s*[\\p{Extended_Pictographic}]))`, 'giu'),
+      '$1\nINGREDIENTES:\n'
     )
-    .replace(/\s*(?:[•▪◦●✔✅☑👉➡▶🔸🔹⭐🟢🔴⚪️]|\uFE0F)+\s*/gu, m => (/\S/.test(m.replace(/\uFE0F/g, '')) ? '\n' : ' '))
-    .replace(/(^|\s)[-–—*]\s+/g, '\n')
-    .replace(/\s(\d{1,2})\s*[.)]\s+(?=\p{L})/gu, '\n$1. ')
-    .replace(/(\d)\uFE0F?\u20E3\s*/gu, '\n$1. ');
+    .replace(new RegExp(`(^|[^\\p{L}])(${HS})\\s*(?:[:：]|(?=\\n)|(?=\\s*[\\p{Extended_Pictographic}]))`, 'giu'), '$1\nPASOS:\n')
+    // Subtítulos tipo «Para la salsa:» o «ADICIONAL:».
+    .replace(/(^|\s)(para (?:el|la|los|las) [\p{L} ]{2,25}|[A-ZÁÉÍÓÚÑ]{4,}(?: [A-ZÁÉÍÓÚÑ]+)*)\s*:\s*/gu, '$1\n$2:\n')
+    // Viñetas: emojis, guiones y puntos.
+    .replace(/[\p{Extended_Pictographic}‍️\u{1F3FB}-\u{1F3FF}]+/gu, '\n')
+    .replace(/(^|\s)[-–—*•·▪◦]\s*(?=[\p{L}\d½¼¾])/gu, '\n')
+    // Pasos numerados: «1.», «2)», «1️⃣».
+    .replace(/(\d)⃣/gu, '\n$1. ')
+    .replace(/(^|\s)(\d{1,2})\s*[.)]\s+(?=\p{L})/gu, '\n$2. ');
   const L = s
     .split('\n')
-    .map(l => l.replace(/^[\p{Extended_Pictographic}\s]+|[\p{Extended_Pictographic}\s]+$/gu, '').trim())
-    .filter(Boolean);
+    .map(l => l.replace(/^[\s:.,;]+|[\s,;]+$/g, '').trim())
+    .filter(l => l && !/^total\b/i.test(l) && !/^(pesos|euros|d[oó]lares|=)$/i.test(l));
   const all = L.join('\n'),
-    sv = all.match(/(?:para|raciones?|porciones?)\s*:?\s*(\d{1,2})|(\d{1,2})\s*(?:personas|raciones|porciones|comensales)/i),
+    sv = all.match(
+      /(?:para|raciones?|porciones?)\s*:?\s*(\d{1,2})\s*(?:personas|raciones|porciones|comensales)?|(\d{1,2})\s*(?:personas|raciones|porciones|comensales)/i
+    ),
     tm = all.match(
       /(?:\ben|tiempo(?: total)?|total|listo en|lista en)\s*:?\s*(\d{1,3})\s*(?:min\b|minutos)|(?:\ben|tiempo(?: total)?|total)\s*:?\s*(\d)\s*(?:h\b|horas?)/i
     );
   const out = { n: '', ing: [], st: [], sv: sv ? +(sv[1] || sv[2]) : 0, t: tm ? (tm[1] ? +tm[1] : +tm[2] * 60) : 0 };
-  let mode = '';
+  const hasH = L.some(l => /^(INGREDIENTES|PASOS):$/.test(l));
   const verb = l => CK_VERB.test(l.replace(/^\d{1,2}\s*[.)-]\s*/, ''));
-  const looksIng = l => l.length <= 60 && (/^(\d|[½¼¾⅓⅔]|un[ao]?\s|media?\s)/i.test(l) || (!/[.!?]$/.test(l) && l.split(' ').length <= 5));
+  const looksIng = l =>
+    l.length <= 70 &&
+    (/^(\d|[½¼¾⅓⅔]|un[ao]?\s|media?\s|medio\s)/i.test(l) ||
+      /\d+\s*(g|gr|kg|ml|l|unid)\.?$/i.test(l) ||
+      (!/[.!?]$/.test(l) && l.split(' ').length <= 5));
+  const addIng = l => {
+    let parts = [l];
+    // Varios ingredientes seguidos en una línea: por comas (si hay dos o más) o donde empieza otra cantidad.
+    if ((l.match(/,/g) || []).length >= 2) parts = l.split(/,\s*|\s+y\s+(?=\D)/);
+    else if (l.length > 50) parts = l.split(/(?<=[^\d\s/,.])\s+(?=(?:\d+(?:[.,/]\d+)?|½|¼|¾)\s)/);
+    parts
+      .map(x =>
+        x
+          .replace(/^de\s+/i, '')
+          .replace(/[.;:]$/, '')
+          .trim()
+      )
+      .filter(x => x && !/:$/.test(x))
+      .forEach(x => out.ing.push(x));
+  };
+  const addSteps = l =>
+    l
+      .replace(/^\d{1,2}\s*[.)-]\s*/, '')
+      .split(/(?<=[.!?])\s+(?=\S)/)
+      .map(x => x.trim())
+      .filter(Boolean)
+      .forEach(x => {
+        // Trozos muy cortos («reserva.») van con el paso anterior.
+        if (x.length < 18 && out.st.length) out.st[out.st.length - 1] += ' ' + x;
+        else out.st.push(cap(x));
+      });
+  let mode = '';
   for (const l of L) {
-    if (CK_SEC_I.test(l)) {
+    if (l === 'INGREDIENTES:') {
       mode = 'i';
-      const rest = l.replace(CK_SEC_I, '').replace(/^\s*[:：]\s*/, '');
-      if (rest) rest.split(/,\s*|;\s*/).forEach(x => x.trim() && out.ing.push(x.trim()));
       continue;
     }
-    if (CK_SEC_S.test(l)) {
+    if (l === 'PASOS:') {
       mode = 's';
-      const rest = l.replace(CK_SEC_S, '').replace(/^\s*[:：]\s*/, '');
-      if (rest) out.st.push(rest);
       continue;
     }
-    if (!mode && !out.n && !looksIng(l) && !verb(l)) {
-      out.n = l.replace(/[.:!]+$/, '').slice(0, 80);
+    if (/:$/.test(l) && l.length <= 30) continue; // «Para la salsa:», «ADICIONAL:»
+    if (!mode) {
+      if (!out.n && !verb(l) && (!looksIng(l) || (hasH && !/^(\d|[½¼¾])/.test(l)))) {
+        out.n = l.replace(/[.:!¡]+$/, '').slice(0, 80);
+        continue;
+      }
+      if (hasH) continue; // antes de «Ingredientes:» suele ir una presentación, no la receta
+      if (verb(l)) addSteps(l);
+      else if (looksIng(l)) addIng(l);
       continue;
     }
-    const step = l.replace(/^\d{1,2}\s*[.)-]\s*/, '').trim();
-    if (verb(l) && (mode !== 'i' || !looksIng(l) || /^\D/.test(l))) {
-      if (mode !== 's' && !CK_SEC_S.test(l)) mode = mode || 's';
-      if (step) out.st.push(step);
-    } else if (mode === 'i' || (!mode && looksIng(l))) {
-      // «200 g de pasta, 1 pechuga, nata y queso» en una sola línea: uno por cada coma.
-      (l.includes(',') ? l.split(/,\s*|\s+y\s+(?=\D)/) : [l]).forEach(x => x.trim() && out.ing.push(x.trim().replace(/[.;]$/, '')));
-    } else if (step) out.st.push(step);
+    if (mode === 'i') {
+      if (verb(l) && !looksIng(l)) {
+        mode = 's';
+        addSteps(l);
+      } else addIng(l);
+    } else addSteps(l);
   }
-  // Sin partes reconocibles (todo seguido): frases que empiezan por un verbo = pasos; una lista tras «:» = ingredientes.
+  // Sin partes reconocibles (todo seguido en frases): las que empiezan por un verbo = pasos; una lista tras «:» = ingredientes.
   if (!out.ing.length && !out.st.length) {
     out.n = '';
     all
@@ -1975,7 +2031,7 @@ function ckParseRecipe(txt) {
       .filter(Boolean)
       .forEach(f => {
         const c = f.match(/:\s*([^:]+,[^:]+)$/);
-        if (verb(f)) out.st.push(f);
+        if (verb(f)) out.st.push(cap(f));
         else if (c)
           c[1]
             .replace(/\.$/, '')
@@ -1984,12 +2040,12 @@ function ckParseRecipe(txt) {
         else if (!out.n) out.n = f.replace(/[.:!]+$/, '').slice(0, 80);
       });
   }
-  if (!out.n && L[0] && L[0].length <= 80) out.n = L[0];
-  // Nombre limpio: sin emojis, solo la primera frase y sin «Para 2 personas…» o «lista en 20 minutos».
+  if (!out.n && L[0] && L[0].length <= 80 && !/^(INGREDIENTES|PASOS):$/.test(L[0])) out.n = L[0];
+  // Nombre limpio: solo la primera frase y sin «Para 2 personas…» o «lista en 20 minutos».
   out.n = out.n
-    .replace(/[\p{Extended_Pictographic}\uFE0F]/gu, '')
     .split(/[.!?]\s|\s[|–—-]\s/)[0]
     .replace(/[,;:]?\s*(para \d+|en \d+ min|listas? en|\d+ personas|\d+ raciones).*$/i, '')
+    .replace(/[!¡]+/g, '')
     .replace(/\s+/g, ' ')
     .trim()
     .slice(0, 70);
@@ -1997,8 +2053,30 @@ function ckParseRecipe(txt) {
   out.n = cap(out.n.replace(/^receta( de)?\s*[:\-]?\s*/i, '') || out.n);
   return out;
 }
-const ckAll = () => [...ckMine(), ...CK_REC];
-const ckRec = i => ckAll().find(r => r.id === i);
+/* Lo que se dice en el vídeo (subtítulos) → pasos: una frase por paso, juntando las muy cortas. */
+function ckSpeechSteps(t) {
+  const out = [];
+  String(t || '')
+    .split(/(?<=[.!?])\s+/)
+    .map(x => x.trim())
+    // Fuera las frases de presentación o despedida del vídeo.
+    .filter(
+      x =>
+        x &&
+        !/(te va a encantar|os va a encantar|os traigo|te traigo|hoy (te|os) |s[ií]gueme|dale (a )?like|suscr[ií]bete|comenta|link|enlace|nos vemos|espero que)/i.test(
+          x
+        )
+    )
+    .forEach(x => {
+      if ((x.length < 40 || /^(y|e|pero|luego|después)\b/i.test(x)) && out.length) out[out.length - 1] += ' ' + x;
+      else out.push(cap(x));
+    });
+  return out.filter(x => x.length > 12);
+}
+/* Las del recetario que se han ocultado («No me interesa») no se proponen; se pueden volver a mostrar. */
+const ckHid = i => (CK().ocultas || []).includes(i);
+const ckAll = () => [...ckMine(), ...CK_REC.filter(r => !ckHid(r.id))];
+const ckRec = i => ckMine().find(r => r.id === i) || CK_REC.find(r => r.id === i);
 const ckWant = r => ({
   rap: r.t > 0 && r.t <= 30,
   lig: r.k.includes('lig'),
@@ -2040,6 +2118,7 @@ const CK = () => {
   const c = (S.cocina = S.cocina && typeof S.cocina === 'object' && !Array.isArray(S.cocina) ? S.cocina : {});
   if (!Array.isArray(c.fav)) c.fav = [];
   if (!Array.isArray(c.mias)) c.mias = [];
+  if (!Array.isArray(c.ocultas)) c.ocultas = [];
   // Restos de la primera versión de esta sección (planificador semanal), que se quitó: se borran si están vacíos.
   for (const k of ['rec', 'plan', 'tpl', 'lst', 'pref']) if (k in c) delete c[k];
   return c;
@@ -2092,7 +2171,10 @@ const ckMissTxt = o =>
 
 function ckPaso0() {
   const p = ckPers(),
-    favs = CK().fav.map(ckRec).filter(Boolean);
+    favs = CK()
+      .fav.map(ckRec)
+      .filter(r => r && !ckHid(r.id)),
+    nh = CK().ocultas.length;
   return `<div class="ckqh"><div class="ckqe">👋</div><h3>¿Para cuántas personas cocinas?</h3></div>
   <div class="ckpers">${[1, 2, 3, 4, 5, 6]
     .map(
@@ -2103,7 +2185,9 @@ function ckPaso0() {
   ${favs.length ? `<div class="ckfavs"><h4 class="fv">${I('heart', 'sm')} Tus favoritas</h4><div class="ckrow">${favs.map(r => `<button class="ckmini" data-a="ckr" data-i="${r.id}">${ckDish(r, 'sm')}<span>${esc(r.n)}</span></button>`).join('')}</div></div>` : ''}
   <div class="ckfavs"><h4>${I('book-open', 'sm')} Tus recetas</h4><div class="ckrow"><button class="ckmini ckaddr" data-a="ckmn">${I('plus', 'sm')}<span>Añadir de TikTok, Instagram…</span></button>${ckMine()
     .map(r => `<button class="ckmini" data-a="ckr" data-i="${r.id}">${ckDish(r, 'sm')}<span>${esc(r.n)}</span></button>`)
-    .join('')}</div></div>`;
+    .join(
+      ''
+    )}</div></div>${nh ? `<div class="ckhidl"><button class="link mu" data-a="ckhidv">${I('eye-off', 'sm')} Recetas que ocultaste (${nh})</button></div>` : ''}`;
 }
 function ckPaso1() {
   return `<div class="ckqh"><div class="ckqe">🤔</div><h3>¿Qué te apetece?</h3></div>
