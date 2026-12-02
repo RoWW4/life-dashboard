@@ -1745,3 +1745,5 @@ input.sw:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
 .ckfrbt{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:6px}
 .nvmv{display:inline-flex;flex-direction:column;vertical-align:middle;margin:-6px 4px -6px -6px}.nvmv .ib{padding:3px 6px}.nvmv .ib:disabled{opacity:.25;cursor:default}.nvmv .i{width:14px;height:14px}
 .nvr .g{display:flex;align-items:center;gap:4px}
+.ckwant button.off{opacity:.45;cursor:default}
+.ckotros{margin-top:18px}.ckotros summary{cursor:pointer;font-size:14px;font-weight:600;color:var(--tx2);padding:6px 0}.ckotros summary .mu{font-weight:400}

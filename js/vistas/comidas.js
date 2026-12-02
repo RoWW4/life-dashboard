@@ -103,7 +103,7 @@ const CK_SYN = {
   espinaca: ['espinaca'],
   picada: ['carne molida', 'carne picada', 'ternera'],
   lomo: ['cerdo', 'lomo'],
-  jamon: ['jamon', 'bacon', 'beicon', 'panceta'],
+  jamon: ['jamon', 'bacon', 'beicon', 'panceta', 'guanciale', 'tocino', 'tocineta'],
   atun: ['atun'],
   leche: ['leche', 'nata', 'crema de leche'],
   pasta: ['espaguetis', 'macarrones', 'tallarines', 'fideos', 'spaghetti', 'penne', 'lasana'],
@@ -125,7 +125,10 @@ const ckMine = () =>
       d: 'f',
       t: +x.t || 0,
       k: Array.isArray(x.k) ? x.k : [],
-      i: (Array.isArray(x.i) ? x.i : []).map(i => [i, 0]),
+      // Ingredientes para las propuestas: los marcados y, además, los que se reconozcan en su lista (por si se editó).
+      i: [...new Set([...(Array.isArray(x.i) ? x.i : []), ...ckFindIng([x.n, ...(Array.isArray(x.ing) ? x.ing : [])].join('\n'))])].map(
+        i => [i, 0]
+      ),
       s: (Array.isArray(x.st) && x.st.length ? x.st : String(x.nota || '').split('\n')).map(l => String(l).trim()).filter(Boolean),
       ingL: (Array.isArray(x.ing) ? x.ing : []).map(l => String(l).trim()).filter(Boolean),
       sv: Math.max(0, Math.round(+x.sv || 0)),
@@ -562,23 +565,30 @@ document.addEventListener('input', e => {
 });
 function ckPaso1() {
   return `<div class="ckqh"><div class="ckqe">🤔</div><h3>¿Qué te apetece?</h3></div>
-  <div class="ckwant">${CK_WANT.map(
-    ([k, l, e, d]) =>
-      `<button class="${ckW.want === k ? 'on' : ''}" data-a="ckwant" data-i="${k}"><span class="ckwe">${e}</span><b>${l}</b><span class="mu">${d}</span></button>`
+  <div class="ckwant">${CK_WANT.map(([k, l, e, d]) =>
+    // Cuántas de tus recetas encajan con cada opción (las que no tienen ninguna salen apagadas).
+    (n =>
+      `<button class="${ckW.want === k ? 'on' : ''}${n ? '' : ' off'}" data-a="ckwant" data-i="${k}" ${n ? '' : 'disabled'}><span class="ckwe">${e}</span><b>${l}</b><span class="mu">${n ? `${n} receta${n === 1 ? '' : 's'}` : 'Ninguna de tus recetas'}</span></button>`)(
+      ckMine().filter(r => !k || ckWant(r)[k]).length
+    )
   ).join('')}</div>`;
 }
 function ckPaso2() {
   const n = ckMatch().length;
+  // Primero los ingredientes que salen en tus recetas; el resto, plegado (elegirlos no daría resultados).
+  const usados = new Set(ckMine().flatMap(r => r.i.map(x => x[0]))),
+    tile = ([i, l, e]) =>
+      `<button class="${ckSel.has(i) ? 'on' : ''}" data-a="ckhay" data-i="${i}" aria-pressed="${ckSel.has(i)}"><span class="cke2">${e}</span><span class="ckl2">${l}</span>${ckSel.has(i) ? `<i class="ckok">${I('check', 'sm')}</i>` : ''}</button>`,
+    otros = CK_ING.filter(x => !usados.has(x[0]));
   return `<div class="ckqh"><div class="ckqe">🧺</div><h3>¿Qué tienes o te gusta?</h3><p class="mu">Toca los ingredientes. Aceite, sal y especias se dan por hechos.</p></div>
-  ${CK_GR.map(
-    ([g, gl]) =>
-      `<h4 class="ckgh2">${gl}</h4><div class="ckings2">${CK_ING.filter(x => x[3] === g)
-        .map(
-          ([i, l, e]) =>
-            `<button class="${ckSel.has(i) ? 'on' : ''}" data-a="ckhay" data-i="${i}" aria-pressed="${ckSel.has(i)}"><span class="cke2">${e}</span><span class="ckl2">${l}</span>${ckSel.has(i) ? `<i class="ckok">${I('check', 'sm')}</i>` : ''}</button>`
-        )
-        .join('')}</div>`
-  ).join('')}
+  ${
+    usados.size
+      ? `<h4 class="ckgh2">En tus recetas</h4><div class="ckings2">${CK_ING.filter(x => usados.has(x[0]))
+          .map(tile)
+          .join('')}</div>`
+      : ''
+  }
+  ${otros.length ? `<details class="ckotros"${usados.size && !otros.some(x => ckSel.has(x[0])) ? '' : ' open'}><summary>Otros ingredientes <span class="mu">(no salen en tus recetas)</span></summary>${CK_GR.map(([g, gl]) => (L => (L.length ? `<h4 class="ckgh2">${gl}</h4><div class="ckings2">${L.map(tile).join('')}</div>` : ''))(otros.filter(x => x[3] === g))).join('')}</details>` : ''}
   <div class="ckgo">${ckSel.size ? `<button class="btn ghost" data-a="ckclr">${I('x', 'sm')} Quitar (${ckSel.size})</button>` : ''}<button class="btn" data-a="ckpaso" data-i="3" ${n ? '' : 'disabled'}>${n ? `Ver ${n} receta${n === 1 ? '' : 's'} ${I('arrow-right', 'sm')}` : 'Ninguna receta con eso'}</button></div>`;
 }
 function ckPaso3() {
