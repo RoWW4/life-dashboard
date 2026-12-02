@@ -67,6 +67,122 @@ function ckShrink(src, cb) {
   im.onerror = () => toast('No se pudo leer la imagen');
   im.src = u;
 }
+/* Una línea de ingrediente de tus recetas: su dibujo (si se reconoce), el nombre y la cantidad aparte. */
+const CK_ICO2 = [
+  [/\bsal\b|pimienta|especia|piment[oó]n|or[eé]gano|comino|canela/, '🧂'],
+  [/aceite/, '🫒'],
+  [/caldo|fondo/, '🍲'],
+  [/\bagua\b/, '💧'],
+  [/az[uú]car|miel/, '🍯'],
+  [/vino/, '🍷'],
+  [/perejil|albahaca|cilantro|hierba|menta/, '🌿'],
+  [/guanciale|panceta|tocino|bacon/, '🥓'],
+  [/yema|clara/, '🥚']
+];
+function ckIngRow(line, k, j, on) {
+  const x = ckIngParse(line),
+    k2 = nt(line),
+    ic = (CK_ICO2.find(([r]) => r.test(k2)) || [])[1] || (ckFindIng(line)[0] ? ckIng(ckFindIng(line)[0])[2] : '·');
+  let qty = '',
+    name = x.n || line;
+  if (x.q) {
+    // «250 g de pasta orzo» → cantidad «250 g» y nombre «pasta orzo» (ya multiplicada por las personas).
+    const m = ckIngScale(line, k).match(
+      /^([\d½¼¾⅓⅔.,–/\s]+?(?:\s?(?:g|kg|ml|l|cda|cdta|tazas?|vasos?|dientes?|latas?|sobres?|pizcas?|puñados?|lonchas?|rebanadas?)\b)?)\s+(?:de\s+)?(.+)$/i
+    );
+    if (m) {
+      qty = m[1].trim();
+      name = m[2];
+    }
+  } else {
+    const g = line.match(/\s+(al gusto|c\/n|cantidad necesaria|opcional)\.?$/i);
+    if (g) {
+      qty = g[1];
+      name = line.slice(0, g.index);
+    }
+  }
+  return `<li class="${on ? 'got' : ''}" data-g="${j}"><span class="ckie">${ic}</span><span class="ckin">${esc(cap(name))}</span>${qty ? `<span class="ckq">${esc(qty)}</span>` : ''}</li>`;
+}
+/* Encuadrar una foto (4:3): arrastrar para mover y la barra (o dos dedos) para acercar. Devuelve una foto nueva de 640×480. */
+function ckCrop(src, cb) {
+  const im = new Image();
+  im.onload = () => {
+    const o = document.createElement('div');
+    o.className = 'ov';
+    o.innerHTML = `<div class="dlg" role="dialog" aria-modal="true" aria-label="Encuadrar la foto"><h3>Encuadrar la foto</h3><div class="ckcropv"><img alt="" draggable="false"></div><label class="pcz">${I('minus', 'sm')}<input type="range" min="1" max="4" step="0.01" value="1" aria-label="Acercar">${I('plus', 'sm')}</label><div class="mu" style="text-align:center;margin:6px 0 14px">Arrastra para que se vea el plato y acerca con la barra.</div><div class="acts"><span class="sp"></span><button class="btn ghost" data-x>Cancelar</button><button class="btn" data-ok>Usar</button></div></div>`;
+    document.body.appendChild(o);
+    const box = o.querySelector('.ckcropv'),
+      img = o.querySelector('img'),
+      rg = o.querySelector('input'),
+      W = im.width,
+      H = im.height,
+      BW = box.clientWidth,
+      BH = box.clientHeight,
+      base = Math.max(BW / W, BH / H);
+    img.src = src;
+    let z = 1,
+      x = (BW - W * base) / 2,
+      y = (BH - H * base) / 2;
+    const draw = () => {
+      const s = base * z;
+      x = Math.min(0, Math.max(BW - W * s, x));
+      y = Math.min(0, Math.max(BH - H * s, y));
+      img.style.width = W * s + 'px';
+      img.style.transform = `translate(${x}px,${y}px)`;
+    };
+    const zoom = (nz, cx = BW / 2, cy = BH / 2) => {
+      nz = Math.max(1, Math.min(4, nz));
+      const k = nz / z;
+      x = cx - (cx - x) * k;
+      y = cy - (cy - y) * k;
+      z = nz;
+      rg.value = z;
+      draw();
+    };
+    draw();
+    const P = new Map();
+    let pd = 0;
+    box.addEventListener('pointerdown', e => {
+      box.setPointerCapture(e.pointerId);
+      P.set(e.pointerId, [e.clientX, e.clientY]);
+    });
+    box.addEventListener('pointermove', e => {
+      if (!P.has(e.pointerId)) return;
+      const [px, py] = P.get(e.pointerId);
+      P.set(e.pointerId, [e.clientX, e.clientY]);
+      if (P.size === 1) {
+        x += e.clientX - px;
+        y += e.clientY - py;
+        draw();
+      } else if (P.size === 2) {
+        const [a, b] = [...P.values()],
+          d = Math.hypot(a[0] - b[0], a[1] - b[1]),
+          rc = box.getBoundingClientRect();
+        if (pd) zoom((z * d) / pd, (a[0] + b[0]) / 2 - rc.left, (a[1] + b[1]) / 2 - rc.top);
+        pd = d;
+      }
+    });
+    const up = e => {
+      P.delete(e.pointerId);
+      pd = 0;
+    };
+    box.addEventListener('pointerup', up);
+    box.addEventListener('pointercancel', up);
+    rg.oninput = () => zoom(+rg.value);
+    o.querySelector('[data-x]').onclick = () => o.remove();
+    o.querySelector('[data-ok]').onclick = () => {
+      const s = base * z,
+        c = document.createElement('canvas');
+      c.width = 640;
+      c.height = 480;
+      c.getContext('2d').drawImage(im, -x / s, -y / s, BW / s, BH / s, 0, 0, 640, 480);
+      o.remove();
+      cb(c.toDataURL('image/jpeg', 0.75));
+    };
+  };
+  im.onerror = () => toast('No se pudo abrir la foto');
+  im.src = src;
+}
 /* Selector de personas de la ficha. */
 const ckPersBox = p =>
   `<div class="ckpp"><span>personas</span><span class="ckstep"><button id="ckm" aria-label="Una persona menos" ${p <= 1 ? 'disabled' : ''}>${I('minus', 'sm')}</button><b>${p}</b><button id="ckp" aria-label="Una persona más" ${p >= 8 ? 'disabled' : ''}>${I('plus', 'sm')}</button></span></div>`;
@@ -74,7 +190,8 @@ function ckDetail(id) {
   const r = ckRec(id);
   if (!r) return;
   let p = ckPers();
-  const done = new Set();
+  const done = new Set(),
+    got = new Set(); // ingredientes tachados (solo mientras está abierta)
   const o = modal('');
   const dlg = o.querySelector('.dlg');
   dlg.classList.add('ckdlg');
@@ -83,19 +200,21 @@ function ckDetail(id) {
     const miss = r.i.filter(x => !ckSel.has(x[0])).map(x => x[0]);
     const ph = ckImgOf(r),
       vsrc = ckVidSrc(r);
-    dlg.innerHTML = `<div class="ckhead${ph ? ' ph' : ''}" style="--c:${ckBg(r)}">${ckDish(r, 'xxl')}<button class="ib ckclose" data-close aria-label="Cerrar">${I('x')}</button><label class="ckphb" title="${ph ? 'Cambiar la foto' : 'Poner una foto'}">${I('upload', 'sm')} ${ph ? 'Foto' : 'Poner foto'}<input type="file" id="ckphf" accept="image/*" hidden></label></div>
+    dlg.innerHTML = `<div class="ckhead${ph ? ' ph' : ''}" style="--c:${ckBg(r)}">${ckDish(r, 'xxl')}<button class="ib ckclose" data-close aria-label="Cerrar">${I('x')}</button><span class="ckphbs">${ph ? `<button class="ckphb" id="ckcrop">${I('move-horizontal', 'sm')} Encuadrar</button>` : ''}<label class="ckphb" title="${ph ? 'Cambiar la foto' : 'Poner una foto'}">${I('upload', 'sm')} ${ph ? 'Cambiar' : 'Poner foto'}<input type="file" id="ckphf" accept="image/*" hidden></label></span></div>
     <div class="ckdb"><div class="ckdh2"><h3>${esc(r.n)}</h3><button class="ckfav${ckFav(r.id) ? ' on' : ''}" id="ckdf" aria-pressed="${ckFav(r.id)}" aria-label="${ckFav(r.id) ? 'Quitar de favoritas' : 'Guardar en favoritas'}">${I('heart')}</button></div>
     ${r.mine ? `${vsrc ? `<button class="btn ckvid" id="ckvv">▶ Ver el vídeo</button><div id="ckvbox"></div>` : ''}${r.url ? `<a class="link mu ckvl" href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">${I('external-link', 'sm')} Abrir en ${esc(ckHost(r.url) || 'la web')}</a>` : ''}${r.t || r.sv ? `<div class="ckstat ckst3">${r.t ? `<div><b>${r.t} min</b><span>en total</span></div>` : ''}${r.sv ? ckPersBox(p) : ''}</div>` : ''}` : `<div class="ckstat"><div><b>${r.t} min</b><span>en total</span></div><div><b>${r.d === 'm' ? 'Media' : 'Fácil'}</b><span>dificultad</span></div>${ckPersBox(p)}</div>`}
     <div class="cksec"><h4>Ingredientes</h4>${
       r.mine && r.ingL.length
-        ? `<ul class="ckings">${r.ingL.map(l => `<li><span class="ckin">${esc(ckIngScale(l, r.sv ? p / r.sv : 1))}</span></li>`).join('')}</ul>${r.sv && p !== r.sv ? `<div class="mu cksm">Cantidades para ${p} (la receta es para ${r.sv}).</div>` : ''}`
+        ? `<ul class="ckings">${r.ingL.map((l, j) => ckIngRow(l, r.sv ? p / r.sv : 1, j, got.has(j))).join('')}</ul>${r.sv && p !== r.sv ? `<div class="mu cksm">Cantidades para ${p} (la receta es para ${r.sv}).</div>` : ''}`
         : ''
     }<ul class="ckings"${r.mine && r.ingL.length ? ' hidden' : ''}>${r.i
       .map(
         x =>
-          `<li class="${ckSel.has(x[0]) ? 'y' : 'n'}"><span class="ckie">${ckIng(x[0])[2]}</span><span class="ckin">${esc(ckIng(x[0])[1])}</span><span class="ckq">${esc(ckAmt(x, p))}</span>${ckSel.size ? `<span class="ckst2">${ckSel.has(x[0]) ? I('check', 'sm') : 'Falta'}</span>` : ''}</li>`
+          `<li class="${ckSel.has(x[0]) ? 'y' : 'n'}${got.has('c' + x[0]) ? ' got' : ''}" data-g="c${x[0]}"><span class="ckie">${ckIng(x[0])[2]}</span><span class="ckin">${esc(ckIng(x[0])[1])}</span><span class="ckq">${esc(ckAmt(x, p))}</span>${ckSel.size ? `<span class="ckst2">${ckSel.has(x[0]) ? I('check', 'sm') : 'Falta'}</span>` : ''}</li>`
       )
-      .join('')}</ul>${r.b ? `<div class="mu cksm">Además: ${esc(r.b)}.</div>` : ''}
+      .join(
+        ''
+      )}</ul>${r.b ? `<div class="mu cksm">Además: ${esc(r.b)}.</div>` : ''}<div class="mu cksm">Toca un ingrediente para tacharlo mientras cocinas.</div>
     ${miss.length ? `<button class="btn ghost ckbuy" id="ckds">${I('shopping-cart', 'sm')} ${ckSel.size ? `Añadir lo que falta a la Compra (${miss.length})` : 'Añadir los ingredientes a la Compra'}</button>` : ''}</div>
     ${
       r.mine && !r.s.length
@@ -107,7 +226,16 @@ function ckDetail(id) {
             )
             .join('')}</ol><div class="mu cksm">Toca un paso para tacharlo.</div></div>`
     }
-    ${r.mine && Array.isArray(r.tip) && r.tip.length ? `<div class="cksec"><h4>Consejos</h4><ul class="cktips">${r.tip.map(t => `<li>${esc(t)}</li>`).join('')}</ul></div>` : ''}
+    ${
+      r.mine && Array.isArray(r.tip) && r.tip.length
+        ? `<div class="cksec"><h4>Consejos</h4><ul class="cktips">${r.tip
+            .map(t => {
+              const m = t.match(/^([^:]{3,60}):\s*(.+)$/);
+              return `<li><span class="cktpi">💡</span><span>${m ? `<b>${esc(m[1])}</b> ${esc(m[2])}` : esc(t)}</span></li>`;
+            })
+            .join('')}</ul></div>`
+        : ''
+    }
     ${r.s.length > 1 ? `<button class="btn ckcookb" id="ckdc">${I('chef-hat', 'sm')} Cocinar paso a paso</button>` : ''}
     ${
       r.mine
@@ -153,6 +281,21 @@ function ckDetail(id) {
           paint();
           toast('Foto guardada');
         });
+    on('#ckcrop', () =>
+      ckCrop(ph, src => {
+        ckSetImg(r, src);
+        paint();
+        toast('Foto encuadrada');
+      })
+    );
+    dlg.querySelectorAll('[data-g]').forEach(
+      li =>
+        (li.onclick = () => {
+          const k = isNaN(+li.dataset.g) ? li.dataset.g : +li.dataset.g;
+          got.has(k) ? got.delete(k) : got.add(k);
+          li.classList.toggle('got', got.has(k));
+        })
+    );
     on('#ckhd', () => {
       const c = CK(),
         h = ckHid(r.id);
@@ -224,7 +367,7 @@ function ckCook(r, p) {
     <div class="ckcs"><span class="ckcn2">${i + 1}</span><p>${esc(s)}</p>${mn ? `<button class="btn ghost" data-t="${mn}">${I('timer', 'sm')} Temporizador de ${mn} min</button>` : ''}</div>
     <details class="ckci"><summary>${r.mine && !r.sv ? 'Ingredientes' : `Ingredientes para ${p} ${p === 1 ? 'persona' : 'personas'}`}</summary><ul class="ckings">${
       r.mine && r.ingL.length
-        ? r.ingL.map(l => `<li><span class="ckin">${esc(ckIngScale(l, r.sv ? p / r.sv : 1))}</span></li>`).join('')
+        ? r.ingL.map((l, j) => ckIngRow(l, r.sv ? p / r.sv : 1, j, false)).join('')
         : r.i
             .map(
               x =>
