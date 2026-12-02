@@ -68,13 +68,14 @@ function vAjus() {
           S.navAll
             ? 'En el móvil salen abajo todas las secciones que no estén ocultas, solo con su icono.'
             : 'En el móvil, abajo salen Mi día y las 3 que pongas en «Barra»; el resto, en el botón «Más».'
-        } En el ordenador se elige aparte. Ocultar una no borra nada (todas se abren también desde Mi día).</div><div class="row nvr nvh"><span class="g"></span><span>Móvil</span><span>Ordenador</span></div>${SEC.filter(
-          ([k]) => k !== 'dia' && k !== 'ajus'
-        )
-          .map(([k, e, l, sh]) => {
+        } En el ordenador se elige aparte. Ocultar una no borra nada (todas se abren también desde Mi día).</div><div class="row nvr nvh"><span class="g mu">Orden</span><span>Móvil</span><span>Ordenador</span></div>${secs()
+          .filter(([k]) => k !== 'dia' && k !== 'ajus')
+          .map(([k, e, l, sh], j, L) => {
             const st = navOffL().includes(k) ? 'o' : S.navAll ? 's' : barKeys().includes(k) ? 'b' : 'm',
               pc = navOffPcL().includes(k) ? 'o' : 's';
-            return `<div class="row nvr"><span class="g">${I(e, 'sm')} <span class="ln">${l}</span><span class="ls">${sh}</span></span><div class="seg" aria-label="${l} en el móvil">${(S.navAll
+            // Flechas para cambiar el orden (en el ordenador también se puede arrastrar en el menú).
+            const mv = `<span class="nvmv"><button class="ib" data-a="navmv" data-i="${k}:-1" aria-label="Subir ${l}" ${j ? '' : 'disabled'}>${I('chevron-up', 'sm')}</button><button class="ib" data-a="navmv" data-i="${k}:1" aria-label="Bajar ${l}" ${j < L.length - 1 ? '' : 'disabled'}>${I('chevron-down', 'sm')}</button></span>`;
+            return `<div class="row nvr"><span class="g">${mv}${I(e, 'sm')} <span class="ln">${l}</span><span class="ls">${sh}</span></span><div class="seg" aria-label="${l} en el móvil">${(S.navAll
               ? [
                   ['s', 'Sí'],
                   ['o', 'No']

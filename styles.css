@@ -1743,3 +1743,5 @@ input.sw:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
 .ckfrb{width:70%;height:6px;border-radius:3px;background:rgba(255,255,255,.15);overflow:hidden}.ckfrb i{display:block;height:100%;width:0;background:#f97362;transition:width .2s}
 #ckfrr{width:100%;accent-color:#f97362}
 .ckfrbt{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:6px}
+.nvmv{display:inline-flex;flex-direction:column;vertical-align:middle;margin:-6px 4px -6px -6px}.nvmv .ib{padding:3px 6px}.nvmv .ib:disabled{opacity:.25;cursor:default}.nvmv .i{width:14px;height:14px}
+.nvr .g{display:flex;align-items:center;gap:4px}

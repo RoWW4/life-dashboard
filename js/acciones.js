@@ -793,6 +793,20 @@ const A = {
     ch();
   },
   // Móvil: hoja con las secciones que no están en la barra.
+  // Subir o bajar una sección en el orden del menú (Ajustes → Menú). Mi día y Ajustes no se mueven.
+  navmv: i => {
+    const [k, d] = i.split(':'),
+      keys = secs().map(x => x[0]),
+      mov = keys.filter(x => x !== 'dia' && x !== 'ajus'),
+      j = mov.indexOf(k),
+      t = mov[j + +d];
+    if (j < 0 || !t) return;
+    const a = keys.indexOf(k),
+      b = keys.indexOf(t);
+    [keys[a], keys[b]] = [keys[b], keys[a]];
+    S.order.nav = keys;
+    ch();
+  },
   nmas: () => {
     const bar = ['dia', ...barKeys()],
       L = secs().filter(([k]) => !bar.includes(k) && (k === 'ajus' || !navOff(k)));
