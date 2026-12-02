@@ -24,6 +24,49 @@ function ckToShop(r, p, ids) {
 }
 
 /* ---------- Ficha de la receta ---------- */
+/* Foto de una receta: la tuya (S.cocina.mias[].img) o la que pongas a una del recetario (S.cocina.fotos[id]). */
+const ckImgOf = r => (r && (r.img || (CK().fotos || {})[r.id] || '')) || '';
+function ckSetImg(r, src) {
+  const c = CK();
+  if (r.mine) {
+    const it = c.mias.find(x => x.id === r.id);
+    if (it) src ? (it.img = src) : delete it.img;
+  } else {
+    c.fotos = c.fotos && typeof c.fotos === 'object' ? c.fotos : {};
+    if (src) c.fotos[r.id] = src;
+    else delete c.fotos[r.id];
+  }
+  ch();
+}
+/* Reproductor oficial del vídeo (TikTok o YouTube) para verlo dentro de la receta. */
+const ckVidSrc = r =>
+  !r.mine || !/^[\w-]{6,25}$/.test(r.vid || '')
+    ? ''
+    : r.src === 'youtube'
+      ? `https://www.youtube-nocookie.com/embed/${r.vid}?rel=0`
+      : r.src === 'tiktok'
+        ? `https://www.tiktok.com/player/v1/${r.vid}?music_info=0&description=0&rel=0`
+        : '';
+/* Reducir una foto (archivo o «data:…») a 520 px como mucho, en JPEG, para que pese poco en los datos del panel. */
+function ckShrink(src, cb) {
+  const u = typeof src === 'string' ? src : URL.createObjectURL(src),
+    im = new Image();
+  im.onload = () => {
+    const k = Math.min(1, 520 / Math.max(im.width, im.height)),
+      c = document.createElement('canvas');
+    c.width = Math.round(im.width * k);
+    c.height = Math.round(im.height * k);
+    c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+    if (typeof src !== 'string') URL.revokeObjectURL(u);
+    try {
+      cb(c.toDataURL('image/jpeg', 0.72));
+    } catch (e) {
+      toast('No se pudo usar esa imagen');
+    }
+  };
+  im.onerror = () => toast('No se pudo leer la imagen');
+  im.src = u;
+}
 /* Selector de personas de la ficha. */
 const ckPersBox = p =>
   `<div class="ckpp"><span>personas</span><span class="ckstep"><button id="ckm" aria-label="Una persona menos" ${p <= 1 ? 'disabled' : ''}>${I('minus', 'sm')}</button><b>${p}</b><button id="ckp" aria-label="Una persona más" ${p >= 8 ? 'disabled' : ''}>${I('plus', 'sm')}</button></span></div>`;
@@ -38,9 +81,11 @@ function ckDetail(id) {
   dlg.setAttribute('aria-label', r.n);
   const paint = () => {
     const miss = r.i.filter(x => !ckSel.has(x[0])).map(x => x[0]);
-    dlg.innerHTML = `<div class="ckhead" style="--c:${ckBg(r)}">${ckDish(r, 'xxl')}<button class="ib ckclose" data-close aria-label="Cerrar">${I('x')}</button></div>
+    const ph = ckImgOf(r),
+      vsrc = ckVidSrc(r);
+    dlg.innerHTML = `<div class="ckhead${ph ? ' ph' : ''}" style="--c:${ckBg(r)}">${ckDish(r, 'xxl')}<button class="ib ckclose" data-close aria-label="Cerrar">${I('x')}</button><label class="ckphb" title="${ph ? 'Cambiar la foto' : 'Poner una foto'}">${I('upload', 'sm')} ${ph ? 'Foto' : 'Poner foto'}<input type="file" id="ckphf" accept="image/*" hidden></label></div>
     <div class="ckdb"><div class="ckdh2"><h3>${esc(r.n)}</h3><button class="ckfav${ckFav(r.id) ? ' on' : ''}" id="ckdf" aria-pressed="${ckFav(r.id)}" aria-label="${ckFav(r.id) ? 'Quitar de favoritas' : 'Guardar en favoritas'}">${I('heart')}</button></div>
-    ${r.mine ? `${r.url ? `<a class="btn ckvid" href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">${I('external-link', 'sm')} Ver en ${esc(ckHost(r.url) || 'la web')}</a>` : ''}${r.t || r.sv ? `<div class="ckstat ckst3">${r.t ? `<div><b>${r.t} min</b><span>en total</span></div>` : ''}${r.sv ? ckPersBox(p) : ''}</div>` : ''}` : `<div class="ckstat"><div><b>${r.t} min</b><span>en total</span></div><div><b>${r.d === 'm' ? 'Media' : 'Fácil'}</b><span>dificultad</span></div>${ckPersBox(p)}</div>`}
+    ${r.mine ? `${vsrc ? `<button class="btn ckvid" id="ckvv">▶ Ver el vídeo</button><div id="ckvbox"></div>` : ''}${r.url ? `<a class="link mu ckvl" href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">${I('external-link', 'sm')} Abrir en ${esc(ckHost(r.url) || 'la web')}</a>` : ''}${r.t || r.sv ? `<div class="ckstat ckst3">${r.t ? `<div><b>${r.t} min</b><span>en total</span></div>` : ''}${r.sv ? ckPersBox(p) : ''}</div>` : ''}` : `<div class="ckstat"><div><b>${r.t} min</b><span>en total</span></div><div><b>${r.d === 'm' ? 'Media' : 'Fácil'}</b><span>dificultad</span></div>${ckPersBox(p)}</div>`}
     <div class="cksec"><h4>Ingredientes</h4>${
       r.mine && r.ingL.length
         ? `<ul class="ckings">${r.ingL.map(l => `<li><span class="ckin">${esc(ckIngScale(l, r.sv ? p / r.sv : 1))}</span></li>`).join('')}</ul>${r.sv && p !== r.sv ? `<div class="mu cksm">Cantidades para ${p} (la receta es para ${r.sv}).</div>` : ''}`
@@ -62,6 +107,7 @@ function ckDetail(id) {
             )
             .join('')}</ol><div class="mu cksm">Toca un paso para tacharlo.</div></div>`
     }
+    ${r.mine && Array.isArray(r.tip) && r.tip.length ? `<div class="cksec"><h4>Consejos</h4><ul class="cktips">${r.tip.map(t => `<li>${esc(t)}</li>`).join('')}</ul></div>` : ''}
     ${r.s.length > 1 ? `<button class="btn ckcookb" id="ckdc">${I('chef-hat', 'sm')} Cocinar paso a paso</button>` : ''}
     ${
       r.mine
@@ -87,6 +133,26 @@ function ckDetail(id) {
     });
     on('#ckds', () => ckToShop(r, p, miss));
     on('#ckdc', () => ckCook(r, p));
+    // Vídeo dentro de la receta: solo se carga al tocar el botón.
+    on('#ckvv', () => {
+      const b = q('#ckvbox');
+      if (b.innerHTML) {
+        b.innerHTML = '';
+        q('#ckvv').textContent = '▶ Ver el vídeo';
+        return;
+      }
+      b.innerHTML = `<div class="ckvfr ${r.src === 'youtube' ? 'yt' : 'tt'}"><iframe src="${esc(vsrc)}" title="Vídeo de la receta" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>`;
+      q('#ckvv').textContent = 'Ocultar el vídeo';
+    });
+    const pf = q('#ckphf');
+    if (pf)
+      pf.onchange = e =>
+        e.target.files[0] &&
+        ckShrink(e.target.files[0], src => {
+          ckSetImg(r, src);
+          paint();
+          toast('Foto guardada');
+        });
     on('#ckhd', () => {
       const c = CK(),
         h = ckHid(r.id);
@@ -272,12 +338,15 @@ function ckMineForm(x, pre) {
   if (!n && !(x.st || []).length && x.nota) x = { ...x, st: x.nota.split('\n').filter(Boolean) }; // recetas guardadas antes
   const sel = new Set(x.i || []),
     tags = new Set(x.k || []);
+  // Foto (portada del vídeo o la que elijas), vídeo para verlo dentro de la receta y consejos (aparte de los pasos).
+  const med = { img: x.img || '', vid: x.vid || '', src: x.src || '', tip: Array.isArray(x.tip) ? x.tip : [] };
   let emo = x.e || '',
     tocado = !n; // si se tocan a mano los ingredientes de las propuestas, ya no se recalculan solos
   const o = modal(
     `<h3>${n ? 'Añadir tu receta' : 'Editar tu receta'}</h3><div class="fs">
     <label>Enlace del vídeo o la web <span class="mu">TikTok, YouTube, una web de recetas…</span><span class="cklnk"><input id="cm1" type="url" inputmode="url" value="${esc(x.url)}" placeholder="Pega aquí el enlace"><button type="button" class="btn" id="cmx">${I('sparkles', 'sm')} Sacar receta</button></span></label>
     <div id="cmst" class="ckmsg" hidden></div>
+    <div class="ckfph"><span id="cmimg" class="ckfpi">${med.img ? `<img src="${esc(med.img)}" alt="">` : I('upload')}</span><label class="btn ghost sm">${I('upload', 'sm')} <span id="cmimgl">${med.img ? 'Cambiar foto' : 'Poner foto'}</span><input type="file" id="cmimgf" accept="image/*" hidden></label><button type="button" class="link mu" id="cmimgx"${med.img ? '' : ' hidden'}>Quitar</button></div>
     <label>Nombre<input id="cm2" value="${esc(x.n)}" placeholder="Ej.: Pasta cremosa de pollo"></label>
     <div class="two"><label>Raciones <span class="mu">de la receta</span><input id="cm5" type="number" min="1" max="20" inputmode="numeric" value="${x.sv || ''}" placeholder="—"></label><label>Minutos <span class="mu">aprox.</span><input id="cm3" type="number" min="0" inputmode="numeric" value="${x.t || ''}" placeholder="—"></label></div>
     <label>Ingredientes <span class="mu">uno por línea, con su cantidad</span><textarea id="cm6" rows="6" placeholder="200 g de pasta&#10;1 pechuga de pollo&#10;200 ml de nata">${esc((x.ing || []).join('\n'))}</textarea></label>
@@ -285,7 +354,7 @@ function ckMineForm(x, pre) {
     <details class="ckmore2" id="cmrawd"><summary>Texto del vídeo <span class="mu">(lo leído, o pega tú la descripción)</span></summary><div class="fs" style="margin:10px 0 0">
     <textarea id="cmraw" rows="6" placeholder="Si no se puede leer el enlace, copia aquí la descripción de la receta y toca «Separar»."></textarea>
     <button type="button" class="btn ghost sm" id="cmsep" style="align-self:flex-start">${I('sparkles', 'sm')} Separar en ingredientes y pasos</button></div></details>
-    <details class="ckmore2"><summary>Para que te la proponga: <span id="cmsum"></span></summary><div class="fs" style="margin:10px 0 0">
+    <details class="ckmore2" id="cmpropd"><summary>Para que te la proponga: <span id="cmsum"></span></summary><div class="fs" style="margin:10px 0 0">
     <div class="mu">Se marcan solos según los ingredientes; puedes cambiarlos.</div><div class="ckings2 sm">${CK_ING.map(([i, l, e]) => `<button type="button" class="${sel.has(i) ? 'on' : ''}" data-i="${i}" aria-pressed="${sel.has(i)}"><span class="cke2">${e}</span><span class="ckl2">${l}</span></button>`).join('')}</div>
     <div><div class="cklbl">Es…</div><div class="ckchs">${[
       ['lig', 'Ligera'],
@@ -380,6 +449,8 @@ function ckMineForm(x, pre) {
     try {
       const d = await ckFetchLink(url);
       if (d.url) q('#cm1').value = d.url;
+      if (d.vid) Object.assign(med, { vid: String(d.vid), src: d.source });
+      if (d.img && !med.img) ckShrink(d.img, setImg);
       if (d.recipe && (d.recipe.ing || []).length) {
         const r = d.recipe,
           p2 = ckParseRecipe(r.st.join('\n'));
@@ -387,7 +458,9 @@ function ckMineForm(x, pre) {
       } else {
         const txt = d.text || (pre && pre.nota) || '',
           r = ckParseRecipe(txt);
+        if (!r.n && d.subs) r.n = ckSpeechName(d.subs); // el nombre que se dice al principio del vídeo
         if (!r.n && d.title) r.n = ckParseRecipe(d.title).n || d.title;
+        if (r.tip.length) med.tip = r.tip;
         // Sin pasos escritos: se sacan de lo que se dice en el vídeo (subtítulos automáticos de TikTok).
         let extra = '';
         if (!r.st.length && d.subs) {
@@ -395,7 +468,8 @@ function ckMineForm(x, pre) {
           if (r.st.length) extra = 'Los pasos salen de lo que se dice en el vídeo: revísalos.';
         }
         q('#cmraw').value = [txt, d.subs ? '— Lo que se dice en el vídeo —\n' + d.subs : ''].filter(Boolean).join('\n\n');
-        fill(r, `He leído ${ckHost(url) || 'la web'}`, extra);
+        if (r.tip.length) extra += ` Además, ${r.tip.length} consejo${r.tip.length === 1 ? '' : 's'} que verás aparte en la receta.`;
+        fill(r, `He leído ${ckHost(url) || 'la web'}`, extra.trim());
       }
     } catch (e) {
       st.className = 'ckmsg er';
@@ -409,6 +483,14 @@ function ckMineForm(x, pre) {
     }
   };
   q('#cmx').onclick = sacar;
+  const setImg = src => {
+    med.img = src;
+    q('#cmimg').innerHTML = src ? `<img src="${src}" alt="">` : I('upload');
+    q('#cmimgl').textContent = src ? 'Cambiar foto' : 'Poner foto';
+    q('#cmimgx').hidden = !src;
+  };
+  q('#cmimgf').onchange = e => e.target.files[0] && ckShrink(e.target.files[0], setImg);
+  q('#cmimgx').onclick = () => setImg('');
   // Separar lo que haya en «Texto del vídeo» (lo leído, editado, o pegado a mano).
   q('#cmsep').onclick = () => {
     const [desc, subs = ''] = q('#cmraw').value.split('— Lo que se dice en el vídeo —');
@@ -444,11 +526,13 @@ function ckMineForm(x, pre) {
     if (!y.n) return toast('Ponle un nombre');
     if (url && !y.url) return toast('El enlace debe empezar por https://');
     if (!y.i.length) {
-      q('.ckmore2').open = true;
+      q('#cmpropd').open = true;
       return toast('Marca al menos un ingrediente principal, para poder proponértela');
     }
     y.e = emo || ckEmoGuess(y.n, y.i);
-    for (const k of ['url', 'sv', 't']) if (!y[k]) delete y[k];
+    Object.assign(y, med);
+    for (const k of ['url', 'sv', 't', 'img', 'vid', 'src']) if (!y[k]) delete y[k];
+    if (!y.tip.length) delete y.tip;
     o.remove();
     if (n) {
       const z = { id: 'm-' + id(), ...y };
@@ -459,7 +543,7 @@ function ckMineForm(x, pre) {
     } else {
       const it = CK().mias.find(z => z.id === x.id);
       if (it) {
-        ['url', 'sv', 't', 'nota'].forEach(k => delete it[k]);
+        ['url', 'sv', 't', 'nota', 'img', 'vid', 'src', 'tip'].forEach(k => delete it[k]);
         Object.assign(it, y);
       }
       ch();

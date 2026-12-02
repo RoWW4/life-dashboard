@@ -1682,3 +1682,18 @@ input.sw:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
 .ckstat.ckst3{grid-template-columns:repeat(auto-fit,minmax(110px,1fr))}.ckstat.ckst3 .ckpp{grid-column:span 2}
 .dlg.ckdlgf textarea{font:inherit;font-size:14.5px;line-height:1.5}
 .ckhidl{margin-top:22px;text-align:center}.ckhidl .link{display:inline-flex;flex:none;font-size:13px}
+/* Fotos y vídeo de las recetas */
+.ckdish.ph{overflow:hidden;background:var(--card2)}.ckdish.ph img{width:100%;height:100%;object-fit:cover;display:block}
+.ckhead.ph{height:260px;background:var(--card2)}
+.ckphb{position:absolute;right:12px;bottom:12px;display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;background:rgba(10,12,16,.55);color:#fff;font-size:12.5px;font-weight:600;cursor:pointer;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.ckphb .i{width:14px;height:14px}
+.ckvl{display:inline-flex;flex:none;font-size:13px;margin:2px 0 10px}
+#ckvbox:not(:empty){margin:4px 0 12px}
+.ckvfr{position:relative;width:100%;border-radius:16px;overflow:hidden;background:#000}
+.ckvfr.tt{aspect-ratio:9/16;max-width:340px;margin:0 auto}.ckvfr.yt{aspect-ratio:16/9}
+.ckvfr iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.cktips{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:8px;font-size:14px;line-height:1.5;color:var(--tx2)}
+.ckfph{display:flex;align-items:center;gap:10px}
+.ckfpi{width:64px;height:64px;border-radius:14px;overflow:hidden;display:grid;place-items:center;background:var(--card2);border:1px dashed var(--bd2);color:var(--mu);flex-shrink:0}
+.ckfpi img{width:100%;height:100%;object-fit:cover}
+.ckfph label.btn{cursor:pointer}

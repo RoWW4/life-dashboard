@@ -60,9 +60,22 @@ const iso = (s: string) => {
   const m = String(s || '').match(/P(?:(\d+)D)?T?(?:(\d+)H)?(?:(\d+)M)?/i);
   return m ? (+m[1] || 0) * 1440 + (+m[2] || 0) * 60 + (+m[3] || 0) : 0;
 };
-// Subtítulos WebVTT → texto seguido (sin tiempos ni frases repetidas).
+// Subtítulos → texto seguido. TikTok los da en WebVTT o en JSON ({utterances: [{text}]}).
 const vtt = (s: string) => {
   const out: string[] = [];
+  if (/^\s*\{/.test(s)) {
+    try {
+      const j = JSON.parse(s);
+      return (j.utterances || [])
+        .map((u: any) => strip(u.text))
+        .filter(Boolean)
+        .join(' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+    } catch (_) {
+      return '';
+    }
+  }
   s.split(/\r?\n/)
     .map(l => l.trim())
     .filter(l => l && l !== 'WEBVTT' && !/-->/.test(l) && !/^\d+$/.test(l) && !/^(NOTE|STYLE|Kind:|Language:)/.test(l))
@@ -70,6 +83,22 @@ const vtt = (s: string) => {
     .forEach(l => l && l !== out[out.length - 1] && out.push(l));
   return out.join(' ').replace(/\s+/g, ' ').trim();
 };
+// Imagen (portada del vídeo o foto de la receta) como «data:…» para guardarla en el panel: los enlaces de TikTok caducan.
+async function dataImg(raw: string, referer = ''): Promise<string> {
+  try {
+    if (!raw) return '';
+    const r = await fetch(safe(raw), { headers: { 'User-Agent': UA, ...(referer ? { Referer: referer } : {}) }, signal: AbortSignal.timeout(8000) });
+    const ct = (r.headers.get('content-type') || '').split(';')[0];
+    if (!r.ok || !/^image\/(jpeg|png|webp|gif|avif)$/.test(ct)) return '';
+    const b = new Uint8Array(await r.arrayBuffer());
+    if (b.length > 900_000) return '';
+    let bin = '';
+    for (let i = 0; i < b.length; i += 0x8000) bin += String.fromCharCode(...b.subarray(i, i + 0x8000));
+    return `data:${ct};base64,${btoa(bin)}`;
+  } catch (_) {
+    return '';
+  }
+}
 // Datos del vídeo de TikTok dentro de su página.
 async function tiktok(u: URL) {
   const { url: fin, text: html } = await get(u);
@@ -101,12 +130,14 @@ async function tiktok(u: URL) {
       subs = '';
     }
   }
+  const v = (item && item.video) || {};
   return {
     url: fin.origin + fin.pathname,
     text: desc,
     subs,
     author: (item && item.author && (item.author.nickname || item.author.uniqueId)) || '',
-    thumb: (item && item.video && item.video.cover) || ''
+    vid: (item && item.id) || (fin.pathname.match(/\/video\/(\d+)/) || [])[1] || '',
+    img: (await dataImg(v.cover, 'https://www.tiktok.com/')) || (await dataImg(v.originCover, 'https://www.tiktok.com/'))
   };
 }
 // Receta ordenada (schema.org) dentro de la web.
@@ -170,8 +201,8 @@ Deno.serve(async req => {
   }
   try {
     const { url } = await req.json();
-    let u = safe(url);
-    const out: Record<string, unknown> = { url: u.href, title: '', text: '', author: '', thumb: '', recipe: null, source: '' };
+    const u = safe(url);
+    const out: Record<string, unknown> = { url: u.href, title: '', text: '', subs: '', author: '', vid: '', img: '', recipe: null, source: '' };
     if (/(^|\.)tiktok\.com$/.test(u.hostname)) {
       const t = await tiktok(u);
       if (!t.text && !t.subs) throw new Error('TikTok no ha dejado leer ese vídeo (¿es privado o una foto?). Prueba otra vez o pega tú la descripción.');
@@ -189,7 +220,8 @@ Deno.serve(async req => {
       } catch (_) {
         d = '';
       }
-      Object.assign(out, { source: 'youtube', title: meta(html, 'og:title'), text: d || meta(html, 'og:description'), thumb: meta(html, 'og:image') });
+      const id = (fin.searchParams.get('v') || (fin.pathname.match(/\/(?:shorts|embed|live)\/([\w-]{6,})/) || [])[1] || (h === 'youtu.be' ? fin.pathname.slice(1) : '')).slice(0, 20);
+      Object.assign(out, { source: 'youtube', vid: id, title: meta(html, 'og:title'), text: d || meta(html, 'og:description'), img: await dataImg(meta(html, 'og:image')) });
       return json(out);
     }
     const rec = ldRecipe(html);
@@ -197,7 +229,7 @@ Deno.serve(async req => {
       source: /instagram\.com$/.test(h) ? 'instagram' : 'web',
       title: meta(html, 'og:title') || strip((html.match(/<title[^>]*>([\s\S]*?)<\/title>/i) || [])[1] || ''),
       text: meta(html, 'og:description') || meta(html, 'description'),
-      thumb: meta(html, 'og:image'),
+      img: await dataImg((rec && rec.img) || meta(html, 'og:image')),
       recipe: rec
     });
     return json(out);

@@ -1853,6 +1853,7 @@ const ckMine = () =>
       ingL: (Array.isArray(x.ing) ? x.ing : []).map(l => String(l).trim()).filter(Boolean),
       sv: Math.max(0, Math.round(+x.sv || 0)),
       b: '',
+      tip: Array.isArray(x.tip) ? x.tip : [],
       mine: true
     }));
 /* ---------- Separar una receta escrita (la descripción de un vídeo, una nota…) en ingredientes y pasos ---------- */
@@ -1877,7 +1878,7 @@ const CK_FR = { '½': 0.5, '¼': 0.25, '¾': 0.75, '⅓': 1 / 3, '⅔': 2 / 3 };
 /* «200 g de pasta», «1/2 cebolla», «2 cdas aceite» → {q, u, n}; sin cantidad, q = 0. */
 function ckIngParse(line) {
   const L = String(line).trim(),
-    m = L.match(/^(\d+(?:[.,]\d+)?(?:\s*[½¼¾⅓⅔]|\s+\d\/\d|\/\d+)?|[½¼¾⅓⅔])\s*(.*)$/);
+    m = L.match(/^(\d+(?:[.,]\d+)?(?:\s*[½¼¾⅓⅔]|\s+\d\/\d|\/\d+)?|[½¼¾⅓⅔])(?:\s*[–-]\s*\d+(?:[.,]\d+)?)?\s*(.*)$/);
   if (!m) {
     // «Camarón 200 GR», «Pulpo 300 gr»: el nombre delante.
     const b = L.match(/^(.+?)\s+(\d+(?:[.,]\d+)?|½|¼|¾)\s*([a-záéíóúñ]+)?\.?$/i);
@@ -1925,7 +1926,8 @@ const CK_SEC_I = /^(ingredientes|ingredients|necesitas|lo que necesitas)\b/i,
 function ckParseRecipe(txt) {
   const HI = 'ingredientes|ingredients|necesitas|lo que necesitas|lista de ingredientes',
     HS =
-      'preparaci[oó]n|elaboraci[oó]n|instrucciones|pasos|procedimiento|modo de preparaci[oó]n|paso a paso|c[oó]mo (?:se )?hac(?:e|er)(?:lo|la|los|las)?|m[eé]todo';
+      'preparaci[oó]n|elaboraci[oó]n|instrucciones|pasos|procedimiento|modo de preparaci[oó]n|paso a paso|c[oó]mo (?:se )?hac(?:e|er)(?:lo|la|los|las)?|m[eé]todo',
+    HX = 'consejos?|trucos?|tips?|notas?|errores a evitar';
   let s = String(txt || '')
     .replace(/\r/g, '')
     .replace(/#[\p{L}\p{N}_]+/gu, ' ')
@@ -1941,6 +1943,11 @@ function ckParseRecipe(txt) {
       '$1\nINGREDIENTES:\n'
     )
     .replace(new RegExp(`(^|[^\\p{L}])(${HS})\\s*(?:[:：]|(?=\\n)|(?=\\s*[\\p{Extended_Pictographic}]))`, 'giu'), '$1\nPASOS:\n')
+    .replace(new RegExp(`(^|[^\\p{L}])(${HX})\\s*(?:[:：]|(?=\\n)|(?=\\s*[\\p{Extended_Pictographic}]))`, 'giu'), '$1\nCONSEJOS:\n')
+    // Frases en MAYÚSCULAS (títulos como «ESTOS SON LOS ERRORES A EVITAR»): línea propia.
+    .replace(/(?<!\p{L})((?:\p{Lu}{1,}[ ,]+){2,}\p{Lu}{2,}[.!:]?)(?!\p{L})/gu, '\n$1\n')
+    // Rangos («700 - 750 ml»): que el guion no parezca una viñeta.
+    .replace(/(\d)\s*[-–]\s*(\d)/g, '$1–$2')
     // Subtítulos tipo «Para la salsa:» o «ADICIONAL:».
     .replace(/(^|\s)(para (?:el|la|los|las) [\p{L} ]{2,25}|[A-ZÁÉÍÓÚÑ]{4,}(?: [A-ZÁÉÍÓÚÑ]+)*)\s*:\s*/gu, '$1\n$2:\n')
     // Viñetas: emojis, guiones y puntos.
@@ -1960,19 +1967,20 @@ function ckParseRecipe(txt) {
     tm = all.match(
       /(?:\ben|tiempo(?: total)?|total|listo en|lista en)\s*:?\s*(\d{1,3})\s*(?:min\b|minutos)|(?:\ben|tiempo(?: total)?|total)\s*:?\s*(\d)\s*(?:h\b|horas?)/i
     );
-  const out = { n: '', ing: [], st: [], sv: sv ? +(sv[1] || sv[2]) : 0, t: tm ? (tm[1] ? +tm[1] : +tm[2] * 60) : 0 };
+  const out = { n: '', ing: [], st: [], tip: [], sv: sv ? +(sv[1] || sv[2]) : 0, t: tm ? (tm[1] ? +tm[1] : +tm[2] * 60) : 0 };
   const hasH = L.some(l => /^(INGREDIENTES|PASOS):$/.test(l));
   const verb = l => CK_VERB.test(l.replace(/^\d{1,2}\s*[.)-]\s*/, ''));
   const looksIng = l =>
-    l.length <= 70 &&
-    (/^(\d|[½¼¾⅓⅔]|un[ao]?\s|media?\s|medio\s)/i.test(l) ||
-      /\d+\s*(g|gr|kg|ml|l|unid)\.?$/i.test(l) ||
-      (!/[.!?]$/.test(l) && l.split(' ').length <= 5));
+    /\b(al gusto|c\/n|cantidad necesaria|opcional)\.?$/i.test(l) ||
+    (l.length <= 70 &&
+      (/^(\d|[½¼¾⅓⅔]|un[ao]?\s|media?\s|medio\s)/i.test(l) ||
+        /\d+\s*(g|gr|kg|ml|l|unid)\.?$/i.test(l) ||
+        (!/[.!?]$/.test(l) && l.split(' ').length <= 5)));
   const addIng = l => {
     let parts = [l];
     // Varios ingredientes seguidos en una línea: por comas (si hay dos o más) o donde empieza otra cantidad.
     if ((l.match(/,/g) || []).length >= 2) parts = l.split(/,\s*|\s+y\s+(?=\D)/);
-    else if (l.length > 50) parts = l.split(/(?<=[^\d\s/,.])\s+(?=(?:\d+(?:[.,/]\d+)?|½|¼|¾)\s)/);
+    else if (l.length > 50) parts = l.split(/(?<=[^\d\s/,.–-])\s+(?=(?:\d+(?:[.,/–]\d+)?|½|¼|¾)\s)/);
     parts
       .map(x =>
         x
@@ -2004,6 +2012,25 @@ function ckParseRecipe(txt) {
       mode = 's';
       continue;
     }
+    if (l === 'CONSEJOS:') {
+      mode = 'x';
+      continue;
+    }
+    // Título en mayúsculas: el nombre si aún no hay; si habla de errores, trucos o consejos, empiezan los consejos.
+    if (l.length > 8 && l === l.toUpperCase() && /\p{Lu}{3}/u.test(l)) {
+      if (/(ERROR|CONSEJO|TRUCO|TIP|NOTA|EVITAR)/.test(l)) {
+        mode = 'x';
+        continue;
+      }
+      if (!out.n && !mode) {
+        out.n = l.replace(/[.:!¡]+$/, '');
+        continue;
+      }
+    }
+    if (mode === 'x') {
+      out.tip.push(cap(l.replace(/^\d{1,2}\s*[.)-]\s*/, '')));
+      continue;
+    }
     if (/:$/.test(l) && l.length <= 30) continue; // «Para la salsa:», «ADICIONAL:»
     if (!mode) {
       if (!out.n && !verb(l) && (!looksIng(l) || (hasH && !/^(\d|[½¼¾])/.test(l)))) {
@@ -2012,7 +2039,7 @@ function ckParseRecipe(txt) {
       }
       if (hasH) continue; // antes de «Ingredientes:» suele ir una presentación, no la receta
       if (verb(l)) addSteps(l);
-      else if (looksIng(l)) addIng(l);
+      else if (looksIng(l) || /^(\d|[½¼¾])/.test(l)) addIng(l);
       continue;
     }
     if (mode === 'i') {
@@ -2040,7 +2067,9 @@ function ckParseRecipe(txt) {
         else if (!out.n) out.n = f.replace(/[.:!]+$/, '').slice(0, 80);
       });
   }
-  if (!out.n && L[0] && L[0].length <= 80 && !/^(INGREDIENTES|PASOS):$/.test(L[0])) out.n = L[0];
+  if (!out.n && L[0] && L[0].length <= 80 && !/^(INGREDIENTES|PASOS|CONSEJOS):$/.test(L[0])) out.n = L[0];
+  // «Esta es la receta, chef»: eso no es un nombre.
+  if (/^(est[aá] es la receta|esta es mi receta|la receta|receta|aqu[ií] (tienes|va|os dejo))\b/i.test(out.n)) out.n = '';
   // Nombre limpio: solo la primera frase y sin «Para 2 personas…» o «lista en 20 minutos».
   out.n = out.n
     .split(/[.!?]\s|\s[|–—-]\s/)[0]
@@ -2055,24 +2084,47 @@ function ckParseRecipe(txt) {
 }
 /* Lo que se dice en el vídeo (subtítulos) → pasos: una frase por paso, juntando las muy cortas. */
 function ckSpeechSteps(t) {
-  const out = [];
-  String(t || '')
-    .split(/(?<=[.!?])\s+/)
-    .map(x => x.trim())
-    // Fuera las frases de presentación o despedida del vídeo.
-    .filter(
-      x =>
-        x &&
-        !/(te va a encantar|os va a encantar|os traigo|te traigo|hoy (te|os) |s[ií]gueme|dale (a )?like|suscr[ií]bete|comenta|link|enlace|nos vemos|espero que)/i.test(
-          x
+  const out = [],
+    F = String(t || '')
+      .split(/(?<=[.!?])\s+/)
+      .map(x => x.trim())
+      .filter(Boolean);
+  // Se empieza en la primera frase en la que se cocina («Empezamos dorando…», «Ponemos…»); lo de antes es presentación.
+  const ini = F.findIndex(x => CK_START.test(x));
+  (ini > 0 ? F.slice(ini) : F)
+    // La despedida del final («y así de fácil…», «sígueme…») se corta.
+    .map(x =>
+      x
+        .replace(
+          /,?\s*(y as[ií] de f[aá]cil|as[ií] de f[aá]cil|encantad[oa] de|mi nombre es|s[ií]gueme|nos vemos|dale (a )?like|suscr[ií]bete|recuerda (no|seguir)|y listo para|te va a encantar|os va a encantar).*$/i,
+          ''
         )
+        .trim()
     )
+    .filter(x => x.length > 12)
     .forEach(x => {
       if ((x.length < 40 || /^(y|e|pero|luego|después)\b/i.test(x)) && out.length) out[out.length - 1] += ' ' + x;
       else out.push(cap(x));
     });
-  return out.filter(x => x.length > 12);
+  return out;
 }
+const CK_START =
+  /\b(empezamos|comenzamos|primero|ponemos|añadimos|agregamos|echamos|doramos|cocemos|cocinamos|mezclamos|preparamos|tostamos|picamos|cortamos|calentamos|hervimos|batimos|incorporamos|sofreímos|horneamos|precalentamos|lavamos|pelamos|vamos a (poner|cocinar|preparar|empezar|agregar|añadir|cortar|picar|dorar))\b/i;
+/* Nombre del plato dicho al principio del vídeo («…? Falso risotto carbonara, una pasta…» → «Falso risotto carbonara»). */
+const ckSpeechName = t => {
+  const c = String(t || '')
+    .slice(0, 300)
+    .split(/[.?!,¿¡]/)
+    .map(x => x.trim())
+    .filter(Boolean)
+    .find(
+      x =>
+        x.split(' ').length >= 2 &&
+        x.split(' ').length <= 6 &&
+        !/\b(hoy|vamos|te|os|es|hacer|qu[eé]|c[oó]mo|aqu[ií]|mira|receta|voy|tengo|esto|este|esta|una|un)\b/i.test(x)
+    );
+  return c ? cap(c) : '';
+};
 /* Las del recetario que se han ocultado («No me interesa») no se proponen; se pueden volver a mostrar. */
 const ckHid = i => (CK().ocultas || []).includes(i);
 const ckAll = () => [...ckMine(), ...CK_REC.filter(r => !ckHid(r.id))];
@@ -2165,7 +2217,10 @@ const ckTop = () => `<div class="cktop">${ckBack()}${ckDots()}<span class="cksp"
 /* Plato con su dibujo (sin fotos: el dibujo de la receta sobre un fondo de color). */
 const CK_BG = ['#f97362', '#f0a83a', '#34c77b', '#38bdf8', '#a78bfa', '#ec84f7', '#2dd4bf', '#fb923c'];
 const ckBg = r => CK_BG[[...r.id].reduce((a, c) => a + c.charCodeAt(0), 0) % CK_BG.length];
-const ckDish = (r, cls = '') => `<span class="ckdish ${cls}" style="--c:${ckBg(r)}" aria-hidden="true">${r.e}</span>`;
+const ckDish = (r, cls = '') => {
+  const ph = typeof ckImgOf === 'function' ? ckImgOf(r) : '';
+  return `<span class="ckdish ${cls}${ph ? ' ph' : ''}" style="--c:${ckBg(r)}" aria-hidden="true">${ph ? `<img src="${esc(ph)}" alt="" loading="lazy">` : r.e}</span>`;
+};
 const ckMissTxt = o =>
   o.miss.length ? `Te falta: ${o.miss.map(i => ckIng(i)[1].toLowerCase()).join(', ')}` : ckSel.size ? '¡Tienes todo!' : '';
 
