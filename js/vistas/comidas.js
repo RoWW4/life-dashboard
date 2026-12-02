@@ -2187,7 +2187,7 @@ const ckSelSave = () => {
     localStorage.setItem('ldb-ckhay', JSON.stringify([...ckSel]));
   } catch (e) {}
 };
-const ckW = { paso: 0, want: '', idx: 0 }; // paso 0 personas · 1 qué apetece · 2 ingredientes · 3 recetas
+const ckW = { paso: -1, want: '', idx: 0 }; // -1 entrada de Menú · 0 personas · 1 qué apetece · 2 ingredientes · 3 recetas
 const ckPers = () => Math.max(1, Math.min(8, +CK().pers || 2));
 const ckFav = i => CK().fav.includes(i);
 
@@ -2212,8 +2212,9 @@ function ckMatch(want = ckW.want, sel = ckSel) {
 const ckDots = () =>
   `<div class="ckdots2" aria-hidden="true">${[0, 1, 2, 3].map(i => `<i class="${i === ckW.paso ? 'on' : i < ckW.paso ? 'ok' : ''}"></i>`).join('')}</div>`;
 const ckBack = () =>
-  ckW.paso ? `<button class="ckback" data-a="ckpaso" data-i="${ckW.paso - 1}">${I('chevron-left', 'sm')} Atrás</button>` : '<span></span>';
-const ckTop = () => `<div class="cktop">${ckBack()}${ckDots()}<span class="cksp"></span></div>`;
+  `<button class="ckback" data-a="ckpaso" data-i="${ckW.paso - 1}">${I('chevron-left', 'sm')} ${ckW.paso ? 'Atrás' : 'Menú'}</button>`;
+const ckTop = () =>
+  `<div class="cktop">${ckBack()}${ckDots()}<span class="cksp">${ckW.paso ? `<button class="ckback ckx" data-a="ckpaso" data-i="-1" aria-label="Salir al Menú">${I('x', 'sm')}</button>` : ''}</span></div>`;
 /* Plato con su dibujo (sin fotos: el dibujo de la receta sobre un fondo de color). */
 const CK_BG = ['#f97362', '#f0a83a', '#34c77b', '#38bdf8', '#a78bfa', '#ec84f7', '#2dd4bf', '#fb923c'];
 const ckBg = r => CK_BG[[...r.id].reduce((a, c) => a + c.charCodeAt(0), 0) % CK_BG.length];
@@ -2225,25 +2226,71 @@ const ckMissTxt = o =>
   o.miss.length ? `Te falta: ${o.miss.map(i => ckIng(i)[1].toLowerCase()).join(', ')}` : ckSel.size ? '¡Tienes todo!' : '';
 
 function ckPaso0() {
-  const p = ckPers(),
-    favs = CK()
-      .fav.map(ckRec)
-      .filter(r => r && !ckHid(r.id)),
-    nh = CK().ocultas.length;
+  const p = ckPers();
   return `<div class="ckqh"><div class="ckqe">👋</div><h3>¿Para cuántas personas cocinas?</h3></div>
   <div class="ckpers">${[1, 2, 3, 4, 5, 6]
     .map(
       n =>
         `<button class="${n === p ? 'on' : ''}" data-a="ckpers" data-i="${n}" aria-pressed="${n === p}"><b>${n}</b><span>${n === 1 ? 'persona' : 'personas'}</span></button>`
     )
-    .join('')}</div>
-  ${favs.length ? `<div class="ckfavs"><h4 class="fv">${I('heart', 'sm')} Tus favoritas</h4><div class="ckrow">${favs.map(r => `<button class="ckmini" data-a="ckr" data-i="${r.id}">${ckDish(r, 'sm')}<span>${esc(r.n)}</span></button>`).join('')}</div></div>` : ''}
-  <div class="ckfavs"><h4>${I('book-open', 'sm')} Tus recetas</h4><div class="ckrow"><button class="ckmini ckaddr" data-a="ckmn">${I('plus', 'sm')}<span>Añadir de TikTok, Instagram…</span></button>${ckMine()
-    .map(r => `<button class="ckmini" data-a="ckr" data-i="${r.id}">${ckDish(r, 'sm')}<span>${esc(r.n)}</span></button>`)
-    .join(
-      ''
-    )}</div></div>${nh ? `<div class="ckhidl"><button class="link mu" data-a="ckhidv">${I('eye-off', 'sm')} Recetas que ocultaste (${nh})</button></div>` : ''}`;
+    .join('')}</div>`;
 }
+/* ---------- Entrada de Menú: tus recetas, favoritas y el recetario; el asistente «¿Qué cocino hoy?» solo si se quiere ---------- */
+const ckB = { q: '', f: '', all: false }; // buscador, filtro y «ver todas» del recetario (no se guardan)
+const CK_FIL = [
+  ['', 'Todas'],
+  ['rap', 'Rápidas'],
+  ['lig', 'Ligeras'],
+  ['cuc', 'De cuchara'],
+  ['pa', 'Pasta y arroz'],
+  ['dul', 'Dulces']
+];
+const ckCard = r =>
+  `<button class="ckcard" data-a="ckr" data-i="${r.id}">${ckDish(r, 'card')}${ckFav(r.id) ? `<span class="ckcfav">${I('heart', 'sm')}</span>` : ''}<span class="ckcn">${esc(r.n)}</span><span class="ckcm">${r.mine ? esc(ckHost(r.url) || 'Tu receta') : r.t + ' min'}</span></button>`;
+/* Recetas que encajan con el buscador (nombre o ingredientes) y el filtro. */
+function ckBrowse() {
+  const k = nt(ckB.q).trim();
+  // Sin buscar, el recetario no repite tus recetas (ya salen arriba); al buscar, salen todas.
+  return ckAll().filter(
+    r =>
+      (k || !r.mine) &&
+      (!ckB.f || ckWant(r)[ckB.f]) &&
+      (!k || nt([r.n, ...(r.ingL || []), ...r.i.map(x => ckIng(x[0])[1])].join(' ')).includes(k))
+  );
+}
+const ckListHTML = () => {
+  const L = ckBrowse(),
+    all = ckB.all || ckB.q.trim() || L.length <= 15;
+  return L.length
+    ? `<div class="ckgrid2">${(all ? L : L.slice(0, 12)).map(ckCard).join('')}</div>${all ? '' : `<button class="btn ghost ckmorel" data-a="ckall">Ver las ${L.length} recetas</button>`}`
+    : empty(ckB.q ? `Ninguna receta con «${esc(ckB.q)}».` : 'No hay recetas con este filtro.');
+};
+function ckHome() {
+  const mine = ckMine(),
+    favs = CK()
+      .fav.map(ckRec)
+      .filter(r => r && !ckHid(r.id)),
+    nh = CK().ocultas.length;
+  return `<div class="cksrch2">${I('search', 'sm')}<input id="ckq" type="search" placeholder="Buscar receta o ingrediente" value="${esc(ckB.q)}" autocomplete="off" aria-label="Buscar receta"></div>
+  <div id="ckhb"${ckB.q ? ' hidden' : ''}>
+  <div class="ckacts2"><button class="ckbig" data-a="ckpaso" data-i="0"><span class="ckbe">✨</span><b>¿Qué cocino hoy?</b><span>Dime cuántos sois y qué tienes, y te propongo recetas</span></button><button class="ckbig alt" data-a="ckmn"><span class="ckbe">＋</span><b>Añadir receta</b><span>De TikTok, YouTube, una web o a mano</span></button></div>
+  <h4 class="ckgh2">${I('book-open', 'sm')} Tus recetas${mine.length ? ` <span class="mu">· ${mine.length}</span>` : ''}</h4>
+  ${mine.length ? `<div class="ckrow ckrowc">${mine.map(ckCard).join('')}</div>` : `<button class="ckempty" data-a="ckmn">${I('plus', 'sm')} Guarda aquí las recetas que veas en TikTok o en webs: el panel saca los ingredientes y los pasos.</button>`}
+  ${favs.length ? `<h4 class="ckgh2 fv">${I('heart', 'sm')} Favoritas</h4><div class="ckrow ckrowc">${favs.map(ckCard).join('')}</div>` : ''}
+  <h4 class="ckgh2">${I('chef-hat', 'sm')} Recetario</h4>
+  <div class="ckchs ckfil2">${CK_FIL.map(([k, l]) => `<button class="ckch${ckB.f === k ? ' on' : ''}" data-a="ckfil" data-i="${k}" aria-pressed="${ckB.f === k}">${l}</button>`).join('')}</div></div>
+  <div id="cklist">${ckListHTML()}</div>
+  ${nh ? `<div class="ckhidl"><button class="link mu" data-a="ckhidv">${I('eye-off', 'sm')} Recetas que ocultaste (${nh})</button></div>` : ''}`;
+}
+/* El buscador filtra sin repintar toda la sección (así no se pierde el teclado). */
+document.addEventListener('input', e => {
+  if (e.target.id !== 'ckq') return;
+  ckB.q = e.target.value;
+  const l = $('#cklist'),
+    h = $('#ckhb');
+  if (l) l.innerHTML = ckListHTML();
+  if (h) h.hidden = !!ckB.q.trim();
+});
 function ckPaso1() {
   return `<div class="ckqh"><div class="ckqe">🤔</div><h3>¿Qué te apetece?</h3></div>
   <div class="ckwant">${CK_WANT.map(
@@ -2298,6 +2345,7 @@ function ckPaso3() {
 
 function vComidas() {
   VIS.comidas = [];
+  if (ckW.paso < 0) return `<div class="hdr dinh"><div><h2>Menú</h2></div></div><div class="ckwiz">${ckHome()}</div>`;
   const body = [ckPaso0, ckPaso1, ckPaso2, ckPaso3][ckW.paso] || ckPaso0;
   return `<div class="hdr dinh"><div><h2>¿Qué cocino hoy?</h2></div></div><div class="ckwiz">${ckTop()}<div class="ckstep2">${body()}</div></div>`;
 }

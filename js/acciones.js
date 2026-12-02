@@ -30,6 +30,7 @@ const A = {
   go: i => {
     // Al entrar en Finanzas desde el menú, vuelve a la última pestaña abierta.
     view = i === 'fin' && secOf(view) !== 'fin' ? dinLast : i;
+    if (i === 'comidas' && typeof ckW === 'object') ckW.paso = -1; // Menú abre siempre su entrada (recetas), no el asistente
     render();
   },
   sd: i => {

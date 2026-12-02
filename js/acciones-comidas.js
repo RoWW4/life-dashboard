@@ -34,6 +34,14 @@ Object.assign(A, {
   ckr: i => ckDetail(i),
   ckmn: () => ckMineForm(),
   ckhidv: () => ckHidForm(),
+  ckall: () => {
+    ckB.all = true;
+    render();
+  },
+  ckfil: i => {
+    ckB.f = i || '';
+    render();
+  },
   ckfav: i => {
     const c = CK();
     c.fav = c.fav.includes(i) ? c.fav.filter(x => x !== i) : [...c.fav, i];
