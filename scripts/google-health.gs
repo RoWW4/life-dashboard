@@ -204,7 +204,7 @@ function pulsoDia(desde, hasta) {
    inicio y fin, minutos activos (sin pausas), kcal, metros, pulso medio y pasos (del resumen metricsSummary). */
 const filtroEntrenos = (desde, hasta) => 'exercise.interval.civil_start_time >= "' + desde + '" AND exercise.interval.civil_start_time < "' + hasta + '"';
 const numero = v => (v == null || isNaN(parseFloat(v)) ? null : parseFloat(v)); // «1800s» → 1800
-function entrenos(desde, hasta) {
+function entrenos(desde, hasta, detalle) {
   return lista('exercise', filtroEntrenos(desde, hasta)).map(p => {
     const e = p.exercise || {}, iv = e.interval || {}, m = e.metricsSummary || {}, ini = iv.startTime, fin = iv.endTime;
     if (!ini) return null;
@@ -214,15 +214,49 @@ function entrenos(desde, hasta) {
       id: String(p.name || ini), day: dia(new Date(ini)), start_at: ini, end_at: fin || null,
       type: e.exerciseType || null, name: e.displayName ? String(e.displayName).slice(0, 80) : null,
       dur_min: r(seg, 1 / 60), kcal: r(numero(m.caloriesKcal)), dist_m: r(numero(m.distanceMillimeters), 1 / 1000),
-      avg_hr: r(numero(m.averageHeartRateBeatsPerMinute)), steps: r(numero(m.steps))
+      avg_hr: r(numero(m.averageHeartRateBeatsPerMinute)), steps: r(numero(m.steps)),
+      // Detalle (solo en la sincronización normal, no en historico()): el resumen entero tal como lo da Google
+      // (pulso máximo, desnivel, velocidad, minutos en zona…) y el pulso minuto a minuto, para la ficha del entreno.
+      ...(detalle ? { det: { m: m, hr: fin ? pulsoEntreno(ini, fin) : null } } : {})
     };
   }).filter(x => x && (x.dur_min == null || x.dur_min > 0));
+}
+/* Pulso de un entreno minuto a minuto: [[minuto desde el inicio, ppm medio de ese minuto]]. Google Health no documenta
+   aquí un único filtro, así que se prueban dos formas; si ninguna sirve, null (la ficha sale igual, sin gráfico). */
+function pulsoEntreno(ini, fin) {
+  const civ = t => Utilities.formatDate(new Date(t), zona(), "yyyy-MM-dd'T'HH:mm:ss");
+  const filtros = [
+    'heart_rate.sample_time.physical_time >= "' + ini + '" AND heart_rate.sample_time.physical_time < "' + fin + '"',
+    'heart_rate.sample_time.civil_time >= "' + civ(ini) + '" AND heart_rate.sample_time.civil_time < "' + civ(fin) + '"'
+  ];
+  const t0 = new Date(ini).getTime(), t1 = new Date(fin).getTime();
+  for (const f of filtros) {
+    let L; try { L = lista('heart-rate', f); } catch (e) { continue; }
+    const min = {};
+    L.forEach(p => {
+      const v = hondo(p, k => /beatsPerMinute/i.test(k), x => typeof x === 'number' || (typeof x === 'string' && !isNaN(parseFloat(x))));
+      const t = hondo(p, k => /physicalTime|time$/i.test(k), x => typeof x === 'string' && /^\d{4}-\d\d-\d\dT/.test(x));
+      if (v == null || !t) return;
+      const ms = new Date(t).getTime(); if (isNaN(ms) || ms < t0 || ms > t1) return;
+      const k = Math.floor((ms - t0) / 60000); (min[k] = min[k] || []).push(Number(v));
+    });
+    const out = Object.keys(min).map(Number).sort((a, b) => a - b).map(k => [k, Math.round(min[k].reduce((a, n) => a + n, 0) / min[k].length)]);
+    if (out.length) return out;
+  }
+  return null;
+}
+/* Primer valor dentro de un objeto (a cualquier profundidad) cuya clave cumple fk y el valor fv. */
+function hondo(o, fk, fv) {
+  if (!o || typeof o !== 'object') return null;
+  for (const k in o) { if (fk(k) && fv(o[k])) return o[k]; }
+  for (const k in o) { const v = hondo(o[k], fk, fv); if (v != null) return v; }
+  return null;
 }
 /** Ejecutar a mano si los entrenos salen raros: enseña en el registro el último entreno tal como lo manda Google y cómo se guarda. */
 function verEntreno() {
   const hoy = dia(new Date()), L = lista('exercise', filtroEntrenos(sumar(hoy, -30), sumar(hoy, 1))); // del más reciente al más antiguo
   console.log(L.length ? JSON.stringify(L[0], null, 1) : 'No hay entrenos en los últimos 30 días.');
-  if (L.length) console.log(JSON.stringify(entrenos(sumar(hoy, -30), sumar(hoy, 1))[0], null, 1));
+  if (L.length) console.log(JSON.stringify(entrenos(sumar(hoy, -30), sumar(hoy, 1), true)[0], null, 1));
 }
 
 /* Batería del reloj (dispositivos vinculados). Google Health la da como dato del dispositivo, no como tipo de dato.
@@ -272,7 +306,7 @@ function guardar(token, tabla, filas, clave) {
 /* ---------- Sincronizar ---------- */
 /* Lee todos los datos de [desde, hasta) y los guarda. Cada tipo por separado: si uno falla, los demás se guardan
    igual y esa columna no se toca. Devuelve los avisos. */
-function leerYGuardar(token, desde, hasta) {
+function leerYGuardar(token, desde, hasta, sinDetalle) {
   const avisos = [], datos = {}, ahora = new Date().toISOString();
   const tipos = { // cada lectura devuelve {columna: {día: valor}}
     pasos: () => ({ steps: porDia('steps', 'countSum', desde, hasta) }),
@@ -283,7 +317,7 @@ function leerYGuardar(token, desde, hasta) {
     'pulso del día': () => pulsoDia(desde, hasta),
   };
   for (const t in tipos) { try { Object.assign(datos, tipos[t]()); } catch (e) { avisos.push(t + ': ' + e.message); } }
-  try { const E = entrenos(desde, hasta); if (E.length) guardar(token, 'health_exercise', E.map(x => Object.assign(x, { updated_at: ahora })), 'user_id,id'); }
+  try { const E = entrenos(desde, hasta, !sinDetalle); if (E.length) guardar(token, 'health_exercise', E.map(x => Object.assign(x, { updated_at: ahora })), 'user_id,id'); }
   catch (e) { avisos.push('entrenos: ' + e.message); }
   const cols = Object.keys(datos);
   const dias = [...new Set(cols.flatMap(c => Object.keys(datos[c])))].filter(d => d >= desde && d < hasta).sort();
@@ -321,7 +355,7 @@ function historico(dias) {
     const hoy = dia(new Date()), token = entrar(), avisos = [];
     for (let fin = sumar(hoy, -(DIAS - 1)), n = 0; n < dias; n += 14) {
       const ini = sumar(fin, -14);
-      leerYGuardar(token, ini, fin).forEach(a => avisos.push(ini + ' · ' + a));
+      leerYGuardar(token, ini, fin, true).forEach(a => avisos.push(ini + ' · ' + a));
       console.log('Hecho hasta el ' + ini);
       fin = ini;
     }

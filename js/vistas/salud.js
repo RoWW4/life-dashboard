@@ -94,7 +94,7 @@ async function hlLoad() {
     sb.from('health_status').select('last_sync,last_error,sync_url').eq('user_id', user.id).maybeSingle(),
     sb
       .from('health_exercise')
-      .select('id,day,start_at,type,name,dur_min,kcal,dist_m,avg_hr,steps')
+      .select('id,day,start_at,end_at,type,name,dur_min,kcal,dist_m,avg_hr,steps,det')
       .gte('day', addD(TD(), -400))
       .order('start_at', { ascending: false })
   ]);
@@ -427,7 +427,176 @@ function fitFila(e) {
     e.kcal ? `<b>${hlN(e.kcal)}</b><small>kcal</small>` : '',
     e.avg_hr ? `<span>${I('heart-pulse', 'sm')} ${e.avg_hr} ppm</span>` : ''
   ].join('');
-  return `<li style="--c:${t.c}"><span class="fitic">${I(t.ic)}</span><div class="fitn"><small>${fitDia(e.day)}</small><b>${t.n}</b><span>${dat.join(' · ')}</span></div><div class="fitr">${der}</div></li>`;
+  return `<li class="fitli" style="--c:${t.c}" data-a="fitver" data-i="${esc(e.id)}" role="button" tabindex="0"><span class="fitic">${I(t.ic)}</span><div class="fitn"><small>${fitDia(e.day)}</small><b>${t.n}</b><span>${dat.join(' · ')}</span></div><div class="fitr">${der}</div></li>`;
+}
+/* ---------- Ficha de un entreno (al tocarlo) ----------
+   Datos básicos de la tabla y, si el script de Google Health ya guarda el detalle (det: {m: resumen de Google,
+   hr: [[minuto, ppm]]}), pulso máximo, desnivel, velocidad, minutos en zona, gráfico del pulso y tiempo en cada zona.
+   Los nombres de los campos de Google se buscan por parecido (no están todos documentados). */
+const FIT_Z = [
+  [/peak|pico/i, 'Pico', '#f87171'],
+  [/vigor|hard|intens|cardio/i, 'Intensa', '#fbbf24'],
+  [/moder|fat/i, 'Moderada', '#4ade80'],
+  [/light|easy|suave|out|below/i, 'Suave', '#38bdf8']
+];
+const fitNum = v => (typeof v === 'number' ? v : typeof v === 'string' && /^-?[\d.]+s?$/.test(v) ? parseFloat(v) : null);
+function fitBusca(o, re, d = 0) {
+  if (!o || typeof o !== 'object' || d > 4) return null;
+  for (const k in o) if (re.test(k) && fitNum(o[k]) != null) return [k, fitNum(o[k])];
+  for (const k in o) {
+    const v = fitBusca(o[k], re, d + 1);
+    if (v) return v;
+  }
+  return null;
+}
+const fitSuma = o =>
+  fitNum(o) != null ? fitNum(o) : o && typeof o === 'object' ? Object.values(o).reduce((a, v) => a + fitSuma(v), 0) : 0;
+/* Tiempo en cada zona: lista u objeto con el nombre de la zona y su duración (segundos o «123s») o minutos. */
+function fitZonas(m) {
+  const k = Object.keys(m || {}).find(x => /zone/i.test(x) && !/activeZoneMinutes/i.test(x) && m[x] && typeof m[x] === 'object');
+  if (!k) return null;
+  const src = m[k],
+    L = Array.isArray(src) ? src : Object.entries(src).map(([n, v]) => (v && typeof v === 'object' ? { n, ...v } : { n, v }));
+  const out = {};
+  L.forEach(z => {
+    const nom = Object.values(z).find(v => typeof v === 'string' && FIT_Z.some(([re]) => re.test(v))) || z.n || '',
+      t = FIT_Z.find(([re]) => re.test(nom));
+    if (!t) return;
+    const d = fitBusca(z, /duration|second|time|^v$/i),
+      m2 = fitBusca(z, /minute/i),
+      min = d ? (/minute/i.test(d[0]) ? d[1] : d[1] / 60) : m2 ? m2[1] : null,
+      lo = fitBusca(z, /^(min|lower|from|start).*|.*(MinBpm|LowerBound|min)$/i);
+    if (min == null) return;
+    out[t[1]] = { n: t[1], c: t[2], min: (out[t[1]] ? out[t[1]].min : 0) + min, lo: lo ? lo[1] : null };
+  });
+  const Z = FIT_Z.map(([, n]) => out[n]).filter(Boolean);
+  return Z.length ? Z : null;
+}
+function fitFicha(e) {
+  const t = fitTipo(e),
+    m = (e.det && e.det.m) || {},
+    hr = (e.det && Array.isArray(e.det.hr) && e.det.hr) || [],
+    max = (fitBusca(m, /max.*(heart|bpm|beats)|(heart|bpm).*max/i) || [])[1] || (hr.length ? Math.max(...hr.map(x => x[1])) : null),
+    el = fitBusca(m, /elevation/i),
+    elev = el ? (/milli/i.test(el[0]) ? el[1] / 1000 : el[1]) : null,
+    sp = fitBusca(m, /averageSpeed/i),
+    km = (e.dist_m || 0) / 1000,
+    vel = fitVel(e, sp),
+    az = Object.keys(m).find(k => /activeZoneMinutes/i.test(k)),
+    azm = az ? Math.round(fitSuma(m[az])) : null,
+    Z = fitZonas(m);
+  const f1 = v => v.toFixed(1).replace('.', ','),
+    kmT = v => v.toFixed(v < 10 ? 2 : 1).replace('.', ','),
+    fin = e.end_at ? ' – ' + hlHM(e.end_at) : '',
+    tres = (k, v, u) => (v == null || v === '' ? '' : `<div><small>${k}</small><b>${v}${u ? `<em>${u}</em>` : ''}</b></div>`);
+  // Cabecera: los km en grande (o el tiempo si no hay distancia) y tres datos debajo.
+  const big = km ? `${kmT(km)}<em>km</em>` : e.dur_min ? fitMin(e.dur_min) : '—',
+    abajo = [
+      km ? tres('Tiempo', e.dur_min ? fitMin(e.dur_min) : null) : '',
+      km ? tres('Velocidad', vel ? f1(vel) : null, 'km/h') : tres('Pulso medio', e.avg_hr || null, 'ppm'),
+      tres('Energía', e.kcal ? hlN(e.kcal) : null, 'kcal')
+    ].join('');
+  const pills = [
+    !km || !e.avg_hr ? '' : ['heart-pulse', max ? `${e.avg_hr} / ${Math.round(max)} ppm` : `pulso medio ${e.avg_hr} ppm`],
+    !e.avg_hr && max ? ['heart-pulse', `máx. ${Math.round(max)} ppm`] : '',
+    elev > 0 ? ['trending-up', `${hlN(elev)} m de desnivel`] : '',
+    e.steps ? ['footprints', `${hlN(e.steps)} pasos`] : '',
+    azm ? ['target', `${azm} min en zona`] : ''
+  ].filter(Boolean);
+  const log = fitLogros(e, vel);
+  // Zonas: anillo con los minutos en zona en el centro y la lista al lado.
+  const enZona = azm != null ? azm : Z ? Math.round(Z.filter(z => z.n !== 'Suave').reduce((a, z) => a + z.min, 0)) : 0,
+    zonas = Z
+      ? `<div class="fitfs"><b>Zonas de pulso</b><div class="fitzz">${fitDonut(Z, enZona, 'min en zona')}<div class="fitzl">${Z.map(z => `<div><i style="background:${z.c}"></i><span>${z.n}</span><b>${Math.round(z.min)} min</b></div>`).join('')}</div></div></div>`
+      : '';
+  return `<div class="fithero" style="--c:${t.c}"><div class="fitht"><span class="fitic">${I(t.ic)}</span><div><b>${t.n}</b><small>${fitDia(e.day)} · ${hlHM(e.start_at)}${fin}</small></div></div>
+    <div class="fitbig">${big}</div><div class="fit3">${abajo}</div></div>
+    ${log.length ? `<div class="fitlog">${log.map(([ic, tx, c]) => `<span style="--c:${c}">${I(ic, 'sm')}${tx}</span>`).join('')}</div>` : ''}
+    ${pills.length ? `<div class="fitpil">${pills.map(([ic, tx]) => `<span>${I(ic, 'sm')}${tx}</span>`).join('')}</div>` : ''}
+    ${Z ? fitEsfuerzo(Z) : ''}${fitGraf(e, hr, Z)}${zonas}${fitHist(e)}
+    ${e.det ? '' : `<div class="hlxi mu">${I('info', 'sm')} El esfuerzo, el pulso minuto a minuto y las zonas saldrán en los entrenos nuevos.</div>`}
+    <div class="acts"><span class="sp"></span><button class="btn ghost" data-close>Cerrar</button></div>`;
+}
+const fitVel = (e, sp) => {
+  const km = (e.dist_m || 0) / 1000;
+  return sp ? (/milli/i.test(sp[0]) ? (sp[1] / 1000) * 3.6 : sp[1] * 3.6) : km && e.dur_min ? km / (e.dur_min / 60) : null;
+};
+/* Entrenos anteriores del mismo tipo (para logros, esfuerzo y barras). */
+const fitIguales = e => HLE.filter(x => x.id !== e.id && x.day <= e.day && fitTipo(x).n === fitTipo(e).n);
+/* Logros automáticos frente a tus entrenos del mismo tipo: el más largo en 30 días, más rápido que tu media,
+   pulso más bajo a ritmo parecido y las kcal en raciones de pasta (≈ 250 kcal). */
+function fitLogros(e, vel) {
+  const P = fitIguales(e),
+    out = [],
+    f1 = v => v.toFixed(1).replace('.', ','),
+    mes = P.filter(x => x.day >= addD(e.day, -30) && x.dist_m);
+  if (e.dist_m && mes.length >= 2 && e.dist_m > Math.max(...mes.map(x => x.dist_m)))
+    out.push(['star', fitTipo(e).n === 'Ciclismo' ? 'Tu salida más larga en 30 días' : 'Tu entreno más largo en 30 días', '#fbbf24']);
+  const V = P.map(x => fitVel(x)).filter(Boolean);
+  if (vel && V.length >= 3) {
+    const vm = V.reduce((a, v) => a + v, 0) / V.length;
+    if (vel - vm >= 0.3) out.push(['trending-up', `${f1(vel - vm)} km/h más rápido que tu media`, '#4ade80']);
+  }
+  // Pulso medio frente a entrenos a ritmo parecido (±1,5 km/h): si es más bajo, vas cogiendo fondo.
+  const S = P.filter(x => x.avg_hr && vel && Math.abs((fitVel(x) || 0) - vel) <= 1.5);
+  if (e.avg_hr && S.length >= 3) {
+    const hm = S.reduce((a, x) => a + x.avg_hr, 0) / S.length;
+    if (hm - e.avg_hr >= 2)
+      out.push(['heart-pulse', `Pulso ${Math.round(hm - e.avg_hr)} ppm más bajo que a ritmo parecido: vas cogiendo fondo`, '#f472b6']);
+  }
+  if (e.kcal >= 200) out.push(['flame', `${hlN(e.kcal)} kcal ≈ ${f1(e.kcal / 250).replace(',0', '')} raciones de pasta`, '#fb923c']);
+  return out;
+}
+/* Anillo de zonas: un arco por zona, con un número y su texto en el centro. */
+function fitDonut(Z, centro, sub) {
+  const tot = Z.reduce((a, z) => a + z.min, 0) || 1,
+    R = 52,
+    C = 2 * Math.PI * R;
+  let o = 0;
+  const arcs = Z.map(z => {
+    const l = (z.min / tot) * C,
+      s =
+        l < 1
+          ? ''
+          : `<circle r="${R}" cx="64" cy="64" fill="none" stroke="${z.c}" stroke-width="14" stroke-dasharray="${Math.max(0.1, l - 4)} ${C}" stroke-dashoffset="${-o}" stroke-linecap="round" transform="rotate(-90 64 64)"/>`;
+    o += l;
+    return s;
+  }).join('');
+  return `<div class="fitdon"><svg viewBox="0 0 128 128"><circle r="${R}" cx="64" cy="64" fill="none" stroke="var(--card2)" stroke-width="14"/>${arcs}</svg><div><b>${centro}</b><small>${sub}</small></div></div>`;
+}
+/* Esfuerzo de 0 a 100 con el tiempo en cada zona (moderada cuenta 1, intensa y pico 2; 150 puntos = 100),
+   en un medidor de colores de azul (suave) a rojo. */
+function fitEsfuerzo(Z) {
+  const w = { Moderada: 1, Intensa: 2, Pico: 2 },
+    sc = Math.min(100, Math.round(Z.reduce((a, z) => a + z.min * (w[z.n] || 0), 0) / 1.5)),
+    tx = sc >= 70 ? 'Esfuerzo alto' : sc >= 40 ? 'Esfuerzo medio' : 'Esfuerzo suave',
+    R = 70,
+    arc = f => {
+      const a0 = (135 * Math.PI) / 180,
+        a1 = a0 + (270 * f * Math.PI) / 180,
+        p = a => [(90 + R * Math.cos(a)).toFixed(1), (88 + R * Math.sin(a)).toFixed(1)];
+      return `M${p(a0)} A${R},${R} 0 ${270 * f > 180 ? 1 : 0} 1 ${p(a1)}`;
+    };
+  return `<div class="fitfs fitesf"><b>Esfuerzo</b><div class="fitgau"><svg viewBox="0 0 180 150"><defs><linearGradient id="fitgg" gradientUnits="userSpaceOnUse" x1="20" y1="0" x2="160" y2="0"><stop offset="0" stop-color="#38bdf8"/><stop offset=".45" stop-color="#4ade80"/><stop offset=".75" stop-color="#fbbf24"/><stop offset="1" stop-color="#f87171"/></linearGradient></defs>
+    <path d="${arc(1)}" fill="none" stroke="var(--card2)" stroke-width="14" stroke-linecap="round"/>${sc ? `<path d="${arc(Math.max(0.01, sc / 100))}" fill="none" stroke="url(#fitgg)" stroke-width="14" stroke-linecap="round"/>` : ''}</svg>
+    <div><b>${sc}</b><span>${tx}</span></div></div></div>`;
+}
+/* Barras con tus últimos entrenos del mismo tipo (km, o minutos si no hay distancia); el de hoy resaltado. */
+function fitHist(e) {
+  const t = fitTipo(e),
+    L = [e, ...fitIguales(e)]
+      .sort((a, b) => b.start_at.localeCompare(a.start_at))
+      .slice(0, 8)
+      .reverse();
+  if (L.length < 3) return '';
+  const conKm = L.every(x => x.dist_m),
+    v = x => (conKm ? x.dist_m / 1000 : x.dur_min || 0),
+    mx = Math.max(...L.map(v)) || 1,
+    tit = t.n === 'Ciclismo' ? 'Tus últimas salidas en bici' : t.n === 'Caminar' ? 'Tus últimos paseos' : 'Tus últimos entrenos';
+  return `<div class="fitfs"><b>${tit}</b><div class="fithist" style="--c:${t.c}">${L.map(
+    x =>
+      `<div class="${x.id === e.id ? 'on' : ''}"><small>${conKm ? v(x).toFixed(1).replace('.', ',') : Math.round(v(x)) + '′'}</small><i style="height:${Math.max(4, (v(x) / mx) * 100)}%"></i><em>${x.id === e.id && fitDia(x.day) === 'Hoy' ? 'Hoy' : +x.day.slice(8)}</em></div>`
+  ).join('')}</div></div>`;
 }
 /* Lista de entrenos agrupada por día: si un día tiene varios, encima va el total de ese día (km y tiempo de todos sus entrenos). */
 function fitLista(L) {
@@ -717,3 +886,76 @@ function vSalud() {
   return `<div class="hdr dinh"><div><h2>Salud</h2></div></div>${tabs}${salSec === 'salud' ? '<div class="sub shsub">Privado: los datos solo se guardan en tu cuenta.</div>' : ''}
   <div class="grid2">${VIS.salud.map(k => C[k]).join('')}</div>`;
 }
+
+// Gráfico del pulso: curva suave con área debajo; el color cambia con la altura según las zonas (si se saben
+// sus límites; si no, rosa). Al tocar o arrastrar se ve la hora y el pulso de ese minuto (fitPunto).
+function fitGraf(e, hr, Z) {
+  let graf = '';
+  if (hr.length > 2) {
+    const W = 320,
+      H = 120,
+      T = hr[hr.length - 1][0] || 1,
+      lo = Math.min(...hr.map(x => x[1])) - 6,
+      hi = Math.max(...hr.map(x => x[1])) + 6,
+      X = mi => +((mi / T) * W).toFixed(1),
+      Y = b => +(H - ((b - lo) / (hi - lo)) * H).toFixed(1),
+      lim = (Z || []).filter(z => z.lo).sort((a, b) => a.lo - b.lo),
+      P = hr.map(([m2, b2]) => [X(m2), Y(b2)]);
+    // Curva suave: cada punto es el control y el punto medio entre dos seguidos es por donde pasa.
+    let d = `M${P[0][0]},${P[0][1]}`;
+    for (let i = 1; i < P.length - 1; i++) d += ` Q${P[i][0]},${P[i][1]} ${(P[i][0] + P[i + 1][0]) / 2},${(P[i][1] + P[i + 1][1]) / 2}`;
+    d += ` L${P[P.length - 1][0]},${P[P.length - 1][1]}`;
+    // Degradado vertical con cortes secos en los límites de zona (de abajo arriba).
+    const pc = b => Math.max(0, Math.min(100, ((b - lo) / (hi - lo)) * 100)).toFixed(1);
+    let stops = '';
+    if (lim.length) {
+      let c = (Z.find(z => z.n === 'Suave') || { c: '#38bdf8' }).c,
+        o = 0;
+      lim.forEach(z => {
+        const k = pc(z.lo);
+        stops += `<stop offset="${o}%" stop-color="${c}"/><stop offset="${k}%" stop-color="${c}"/>`;
+        c = z.c;
+        o = k;
+      });
+      stops += `<stop offset="${o}%" stop-color="${c}"/><stop offset="100%" stop-color="${c}"/>`;
+    } else stops = '<stop offset="0%" stop-color="#f472b6"/><stop offset="100%" stop-color="#f472b6"/>';
+    const guias = lim
+      .filter(z => z.lo > lo && z.lo < hi)
+      .map(z => `<line class="fitg" x1="0" x2="${W}" y1="${Y(z.lo)}" y2="${Y(z.lo)}" stroke="${z.c}" vector-effect="non-scaling-stroke"/>`)
+      .join('');
+    const med = e.avg_hr
+      ? `<line class="fitgm" x1="0" x2="${W}" y1="${Y(e.avg_hr)}" y2="${Y(e.avg_hr)}" vector-effect="non-scaling-stroke"/>`
+      : '';
+    graf = `<div class="fitfs"><b>Pulso</b><div class="fitgr" data-hr="${esc(JSON.stringify(hr))}" data-t0="${esc(e.start_at)}" data-lo="${lo}" data-hi="${hi}">
+    <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><defs><linearGradient id="fitgc" gradientUnits="userSpaceOnUse" x1="0" y1="${H}" x2="0" y2="0">${stops}</linearGradient>
+    <linearGradient id="fitga" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#fff" stop-opacity=".5"/><stop offset="100%" stop-color="#fff" stop-opacity="0"/></linearGradient><mask id="fitgk"><rect width="${W}" height="${H}" fill="url(#fitga)"/></mask></defs>
+    ${guias}${med}<path d="${d} L${W},${H} L0,${H}Z" fill="url(#fitgc)" mask="url(#fitgk)" opacity=".35"/><path d="${d}" fill="none" stroke="url(#fitgc)" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>
+    <div class="fitgy"><span>${Math.round(hi - 6)}</span><span>${Math.round(lo + 6)}</span></div><i class="fitgl" hidden></i><i class="fitgp" hidden></i><span class="fitgt" hidden></span></div>
+    <div class="fitgx"><span>${hlHM(e.start_at)}</span><span class="mu">Toca la gráfica para ver el pulso</span><span>${e.end_at ? hlHM(e.end_at) : ''}</span></div></div>`;
+  }
+  return graf;
+}
+/* Gráfica del pulso de un entreno: al tocar o arrastrar, raya vertical, punto y cartel con la hora y el pulso de ese minuto. */
+function fitPunto(ev) {
+  const g = ev.target.closest && ev.target.closest('.fitgr');
+  if (!g) return;
+  const svg = g.querySelector('svg'),
+    r = svg.getBoundingClientRect(),
+    hr = JSON.parse(g.dataset.hr),
+    T = hr[hr.length - 1][0] || 1,
+    lo = +g.dataset.lo,
+    hi = +g.dataset.hi,
+    f = Math.max(0, Math.min(1, (ev.clientX - r.left) / r.width)),
+    p = hr.reduce((a, x) => (Math.abs(x[0] - f * T) < Math.abs(a[0] - f * T) ? x : a)),
+    x = (p[0] / T) * r.width,
+    y = (1 - (p[1] - lo) / (hi - lo)) * r.height,
+    [ln, pt, tt] = ['.fitgl', '.fitgp', '.fitgt'].map(s => g.querySelector(s));
+  ln.hidden = pt.hidden = tt.hidden = false;
+  ln.style.left = x + 'px';
+  pt.style.left = x + 'px';
+  pt.style.top = y + 'px';
+  tt.innerHTML = `<b>${p[1]} ppm</b> ${hlHM(new Date(new Date(g.dataset.t0).getTime() + p[0] * 60000).toISOString())}`;
+  tt.style.left = Math.max(0, Math.min(r.width - tt.offsetWidth, x - tt.offsetWidth / 2)) + 'px';
+}
+document.addEventListener('pointerdown', fitPunto);
+document.addEventListener('pointermove', e => (e.buttons || e.pointerType === 'mouse') && fitPunto(e));

@@ -103,6 +103,10 @@ Object.assign(A, {
     if (e) e.innerHTML = hlHTML();
   },
   fitm: () => fitMOpen(),
+  fitver: id => {
+    const e = (HLE || []).find(x => x.id === id);
+    if (e) modal(fitFicha(e));
+  },
   fitmm: k => {
     const [y, m] = fitM.m.split('-').map(Number),
       x = new Date(y, m - 1 + +k, 1);
