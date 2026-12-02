@@ -94,7 +94,7 @@ async function hlLoad() {
     sb.from('health_status').select('last_sync,last_error,sync_url').eq('user_id', user.id).maybeSingle(),
     sb
       .from('health_exercise')
-      .select('id,day,start_at,type,name,dur_min,kcal,dist_m,avg_hr')
+      .select('id,day,start_at,type,name,dur_min,kcal,dist_m,avg_hr,steps')
       .gte('day', addD(TD(), -400))
       .order('start_at', { ascending: false })
   ]);
@@ -244,9 +244,32 @@ function hlNoche(r) {
     `</div>`
   );
 }
+/* Pasos equivalentes de un entreno que no es caminar (caminar ya está en los pasos del día):
+   bici ≈ 600 por km o 130 por minuto (lo que dé más), el resto ≈ 100 por minuto. Se restan los pasos que el reloj
+   ya contó durante el entreno, para no contarlos dos veces. Ej.: 1 h de bici y 13 km ≈ 7.800 pasos. */
+function hlEquiv(e) {
+  const t = fitTipo(e).n;
+  if (t === 'Caminar') return 0;
+  const min = e.dur_min || 0,
+    km = (e.dist_m || 0) / 1000,
+    eq = t === 'Ciclismo' ? Math.max(km * 600, min * 130) : min * 100;
+  return Math.max(0, Math.round(eq - (e.steps || 0)));
+}
+/* Actividad de un día: pasos, entrenos (sin caminar), sus km y pasos equivalentes. null si no hay ningún dato. */
+function hlAct(by, d) {
+  const st = (by[d] || {}).steps,
+    E = (HLE || []).filter(e => e.day === d && fitTipo(e).n !== 'Caminar');
+  if (st == null && !E.length) return null;
+  const extra = E.reduce((a, e) => a + hlEquiv(e), 0),
+    km = E.reduce((a, e) => a + (e.dist_m || 0), 0),
+    min = E.reduce((a, e) => a + (e.dur_min || 0), 0),
+    bici = E.length && E.every(e => fitTipo(e).n === 'Ciclismo');
+  return { st: st || 0, extra, tot: (st || 0) + extra, km, min, n: E.length, bici };
+}
 /* Nota del día (como la «preparación» de Oura): de 0 a 100 con tres datos, cada uno de 0 a 1:
    sueño de anoche frente a la meta (50 %), pulso en reposo frente a la media de los 30 días anteriores (30 %; cada
-   ppm por encima resta un 10 %) y pasos de ayer frente a la meta (20 %). Si falta alguno, cuentan los demás.
+   ppm por encima resta un 10 %) y actividad de ayer frente a la meta de pasos (20 %). Si falta alguno, cuentan los demás.
+   Actividad = pasos + entrenos que no son caminar pasados a «pasos equivalentes» (hlEquiv).
    Debajo, una frase y lo que más ha bajado la nota. */
 function hlNota(by, td, M) {
   const ayer = addD(td, -1),
@@ -255,7 +278,7 @@ function hlNota(by, td, M) {
   const rr = [...HL].reverse().find(r => r.rhr != null && r.day >= addD(td, -2)),
     base = HL.filter(r => r.rhr != null && rr && r.day < rr.day && r.day >= addD(rr.day, -30)).map(r => r.rhr),
     med = base.length >= 5 ? base.reduce((a, n) => a + n, 0) / base.length : null,
-    st = (by[ayer] || {}).steps;
+    ac = hlAct(by, ayer);
   const P = [
     sl != null && {
       k: 'Sueño',
@@ -277,7 +300,16 @@ function hlNota(by, td, M) {
             ? `Pulso en reposo ${Math.round(rr.rhr - med)} ppm por encima de tu media`
             : 'Pulso en reposo en tu media o por debajo'
       },
-    st != null && { k: 'Pasos ayer', d: hlN(st), c: HLC.pasos, w: 0.2, v: Math.min(1, st / M.pasos), why: `Ayer ${hlN(st)} pasos` }
+    ac && {
+      k: 'Actividad ayer',
+      d: ac.n ? `${hlN(ac.st)} pasos + ${ac.km ? hlKm(ac.km) : fitMin(ac.min)}` : `${hlN(ac.st)} pasos`,
+      c: HLC.pasos,
+      w: 0.2,
+      v: Math.min(1, ac.tot / M.pasos),
+      why: ac.n
+        ? `Ayer ${hlN(ac.st)} pasos y ${ac.km ? hlKm(ac.km) : fitMin(ac.min)} ${ac.bici ? 'en bici' : 'de entreno'} (≈ ${hlN(ac.tot)} pasos)`
+        : `Ayer ${hlN(ac.st)} pasos`
+    }
   ].filter(Boolean);
   if (!P.length) return null;
   const W = P.reduce((a, p) => a + p.w, 0),
