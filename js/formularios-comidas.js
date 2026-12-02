@@ -334,7 +334,7 @@ async function ckFetchLink(url) {
 function ckMineForm(x, pre) {
   const n = !x;
   x = x || { n: '', e: '', url: '', ing: [], st: [], sv: '', t: '', i: [], k: [], ...(pre || {}) };
-  if (n && pre && pre.n) x.n = ckParseRecipe(pre.n).n || pre.n; // nombre limpio (sin emojis ni «en 15 minutos»)
+  if (n && pre && pre.n) x.n = ckParseRecipe(pre.n).n || (pre.n.length <= 50 && !/\d/.test(pre.n) ? pre.n : ''); // nombre limpio (sin emojis ni «en 15 minutos»)
   if (!n && !(x.st || []).length && x.nota) x = { ...x, st: x.nota.split('\n').filter(Boolean) }; // recetas guardadas antes
   const sel = new Set(x.i || []),
     tags = new Set(x.k || []);

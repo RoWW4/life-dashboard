@@ -88,10 +88,13 @@ async function dataImg(raw: string, referer = ''): Promise<string> {
   try {
     if (!raw) return '';
     const r = await fetch(safe(raw), { headers: { 'User-Agent': UA, ...(referer ? { Referer: referer } : {}) }, signal: AbortSignal.timeout(8000) });
-    const ct = (r.headers.get('content-type') || '').split(';')[0];
-    if (!r.ok || !/^image\/(jpeg|png|webp|gif|avif)$/.test(ct)) return '';
+    if (!r.ok) return '';
     const b = new Uint8Array(await r.arrayBuffer());
-    if (b.length > 900_000) return '';
+    if (b.length < 100 || b.length > 900_000) return '';
+    // El tipo se mira en los primeros bytes: a veces llega sin «image/…» en la cabecera.
+    const h = String.fromCharCode(...b.subarray(0, 12));
+    const ct = h.startsWith('\xFF\xD8') ? 'image/jpeg' : h.startsWith('\x89PNG') ? 'image/png' : h.startsWith('RIFF') && h.slice(8, 12) === 'WEBP' ? 'image/webp' : h.startsWith('GIF8') ? 'image/gif' : /^ftyp(avif|avis)/.test(h.slice(4, 12)) ? 'image/avif' : /^ftyp(heic|heix|mif1)/.test(h.slice(4, 12)) ? 'image/heic' : '';
+    if (!ct) return '';
     let bin = '';
     for (let i = 0; i < b.length; i += 0x8000) bin += String.fromCharCode(...b.subarray(i, i + 0x8000));
     return `data:${ct};base64,${btoa(bin)}`;
@@ -106,7 +109,10 @@ async function tiktok(u: URL) {
   const m = html.match(/<script[^>]+id="__UNIVERSAL_DATA_FOR_REHYDRATION__"[^>]*>([\s\S]*?)<\/script>/);
   if (m) {
     try {
-      item = JSON.parse(m[1]).__DEFAULT_SCOPE__['webapp.video-detail'].itemInfo.itemStruct;
+      // La página normal lo guarda en «webapp.video-detail»; la de los enlaces compartidos, en «webapp.reflow.video.detail».
+      const sc = JSON.parse(m[1]).__DEFAULT_SCOPE__ || {},
+        k = Object.keys(sc).find(x => sc[x] && sc[x].itemInfo && sc[x].itemInfo.itemStruct);
+      item = k ? sc[k].itemInfo.itemStruct : null;
     } catch (_) {
       item = null;
     }
