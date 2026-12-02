@@ -5,7 +5,9 @@
 // - YouTube: la descripción del vídeo.
 // - Webs de recetas: la receta ordenada que llevan dentro (schema.org «Recipe»), si la tienen; si no, su descripción.
 // - Instagram: lo poco que deja ver sin sesión (a veces nada).
-// Con { url, video: true } (solo TikTok) devuelve el propio vídeo, para elegir en el panel un fotograma como foto de la receta.
+// Con { url, video: true, q } (solo TikTok) devuelve el propio vídeo, para elegir en el panel un fotograma como foto de la receta:
+//   q 'hd' = la mejor calidad que haya (suele ser 1080p en H.265); si no, la normal (540p en H.264, se abre en cualquier móvil).
+// Con { translate: texto } lo traduce del inglés al español (servicio gratuito MyMemory, con límite diario).
 // Solo responde con la sesión del panel iniciada (verify_jwt y además una usuaria real). No guarda nada.
 import 'jsr:@supabase/functions-js/edge-runtime.d.ts';
 
@@ -16,6 +18,8 @@ const CORS = {
 };
 const json = (o: unknown, status = 200) => new Response(JSON.stringify(o), { status, headers: { ...CORS, 'Content-Type': 'application/json' } });
 const UA = 'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Mobile Safari/537.36';
+// Como ordenador, TikTok da además las versiones en alta calidad del vídeo (bitrateInfo).
+const UA_PC = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36';
 
 // Solo direcciones públicas normales: nada de IPs, «localhost», puertos raros ni otros protocolos.
 function safe(raw: string): URL {
@@ -118,8 +122,8 @@ async function dataImg(raw: string, referer = ''): Promise<string> {
   }
 }
 // Datos del vídeo de TikTok dentro de su página.
-async function tiktok(u: URL, wantVideo = false): Promise<any> {
-  const { url: fin, text: html, cookies } = await get(u);
+async function tiktok(u: URL, wantVideo = false, q = ''): Promise<any> {
+  const { url: fin, text: html, cookies } = await get(u, wantVideo ? { 'User-Agent': UA_PC } : {});
   let item: any = null;
   const m = html.match(/<script[^>]+id="__UNIVERSAL_DATA_FOR_REHYDRATION__"[^>]*>([\s\S]*?)<\/script>/);
   if (m) {
@@ -133,8 +137,11 @@ async function tiktok(u: URL, wantVideo = false): Promise<any> {
     }
   }
   if (wantVideo) {
-    const vv = (item && item.video) || {};
-    return { play: vv.playAddr || vv.downloadAddr || '', cookies };
+    const vv = (item && item.video) || {},
+      hd = (vv.bitrateInfo || [])
+        .filter((b: any) => b && b.PlayAddr && (b.PlayAddr.UrlList || [])[0])
+        .sort((a: any, b: any) => (+b.PlayAddr.Height || 0) - (+a.PlayAddr.Height || 0))[0];
+    return { play: (q === 'hd' && hd && hd.PlayAddr.UrlList[0]) || vv.playAddr || vv.downloadAddr || '', cookies };
   }
   let desc = (item && item.desc) || '';
   if (!desc) {
@@ -225,14 +232,47 @@ Deno.serve(async req => {
     return json({ error: 'No se pudo comprobar la sesión' }, 401);
   }
   try {
-    const { url, video } = await req.json();
+    const { url, video, q, translate } = await req.json();
+    // Traducir del inglés al español (MyMemory admite unos 450 caracteres por petición), conservando las líneas.
+    if (typeof translate === 'string') {
+      // Cada línea, en trozos de menos de 440 caracteres (por frases si es larga); luego se juntan varios trozos por
+      // petición separados por « ¶ » (marca el salto de línea) para hacer menos peticiones.
+      const segs: string[] = [];
+      for (const line of translate.slice(0, 8000).split('\n')) {
+        let cur = '';
+        for (const f of line.split(/(?<=[.!?;])\s+/)) {
+          if (cur && (cur + ' ' + f).length > 440) {
+            segs.push(cur);
+            cur = '';
+          }
+          cur = cur ? cur + ' ' + f : f.slice(0, 440);
+        }
+        segs.push(cur + ' ¶');
+      }
+      const out: string[] = [];
+      let buf = '';
+      const flush = async () => {
+        if (!buf.trim()) return;
+        const r = await fetch('https://api.mymemory.translated.net/get?langpair=en%7Ces&q=' + encodeURIComponent(buf), { signal: AbortSignal.timeout(10000) });
+        const j = await r.json();
+        if (j.quotaFinished || +j.responseStatus !== 200) throw new Error('Hoy ya se ha llegado al límite de traducciones gratuitas: prueba mañana');
+        out.push(String(j.responseData.translatedText || '').replace(/\u00a0/g, ' '));
+        buf = '';
+      };
+      for (const g of segs) {
+        if (buf && (buf + ' ' + g).length > 440) await flush();
+        buf = buf ? buf + ' ' + g : g;
+      }
+      await flush();
+      return json({ text: out.join(' ').replace(/\s*¶\s*/g, '\n').trim() });
+    }
     const u = safe(url);
     // El vídeo de TikTok (para elegir un fotograma): se pasa tal cual, sin guardarlo, hasta 40 MB.
     if (video) {
       if (!/(^|\.)tiktok\.com$/.test(u.hostname)) throw new Error('Solo se puede con vídeos de TikTok');
-      const t = await tiktok(u, true);
+      const t = await tiktok(u, true, q);
       if (!t.play) throw new Error('TikTok no ha dado el vídeo');
-      const r = await fetch(safe(t.play), { headers: { 'User-Agent': UA, Referer: 'https://www.tiktok.com/', Range: 'bytes=0-', ...(t.cookies ? { Cookie: t.cookies } : {}) }, signal: AbortSignal.timeout(60000) });
+      const r = await fetch(safe(t.play), { headers: { 'User-Agent': UA_PC, Referer: 'https://www.tiktok.com/', Range: 'bytes=0-', ...(t.cookies ? { Cookie: t.cookies } : {}) }, signal: AbortSignal.timeout(60000) });
       const len = +(r.headers.get('content-length') || 0);
       if (!r.ok || !/video/.test(r.headers.get('content-type') || '')) throw new Error('TikTok no ha dejado descargar el vídeo (' + r.status + ')');
       if (len > 40_000_000) throw new Error('El vídeo es demasiado grande');

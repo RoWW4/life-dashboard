@@ -52,7 +52,7 @@ function ckShrink(src, cb) {
   const u = typeof src === 'string' ? src : URL.createObjectURL(src),
     im = new Image();
   im.onload = () => {
-    const k = Math.min(1, 520 / Math.max(im.width, im.height)),
+    const k = Math.min(1, 960 / Math.max(im.width, im.height)),
       c = document.createElement('canvas');
     c.width = Math.round(im.width * k);
     c.height = Math.round(im.height * k);
@@ -117,7 +117,43 @@ function ckIngRow(line, k, j, on) {
 }
 /* Elegir un fotograma del vídeo de TikTok como foto: el servicio descarga el vídeo (solo al pedirlo; unos 5-15 MB), se pasa con
    la barra hasta que se vea el plato y se encuadra. El vídeo no se guarda en ningún sitio. */
-async function ckVideoBlob(url, prog) {
+/* ¿Está en inglés? Se cuentan palabras muy comunes de cada idioma. */
+const CK_EN = new Set(
+    'the and with of to for in a cup cups tbsp tsp tablespoon teaspoon oz lb minutes until add mix stir bake cook salt pepper ingredients instructions directions method into then serve your this it is'.split(
+      ' '
+    )
+  ),
+  CK_ES = new Set(
+    'el la los las de del y con en para un una al se cucharada cucharadita taza minutos hasta añade mezcla sal pimienta ingredientes preparación luego sirve tu esta es'.split(
+      ' '
+    )
+  );
+const ckIsEn = t => {
+  let en = 0,
+    es = 0;
+  nt(t)
+    .split(' ')
+    .slice(0, 400)
+    .forEach(w => {
+      if (CK_EN.has(w)) en++;
+      if (CK_ES.has(w)) es++;
+    });
+  return en >= 4 && en > es * 1.5;
+};
+/* Traducir del inglés al español con el servicio (gratuito, con un límite al día). */
+async function ckTranslate(t) {
+  if (!t || !t.trim()) return t;
+  const { data, error } = await sb.functions.invoke('receta-enlace', { body: { translate: t } });
+  if (error) {
+    let m = '';
+    try {
+      m = (await error.context.json()).error;
+    } catch (e) {}
+    throw new Error(m || 'No se pudo traducir');
+  }
+  return (data && data.text) || t;
+}
+async function ckVideoBlob(url, prog, q = '') {
   if (!sb || !user) throw new Error('Inicia sesión en el panel para poder hacerlo');
   const { data } = await sb.auth.getSession(),
     tk = data && data.session && data.session.access_token;
@@ -125,7 +161,7 @@ async function ckVideoBlob(url, prog) {
   const r = await fetch(CFG.supabaseUrl + '/functions/v1/receta-enlace', {
     method: 'POST',
     headers: { Authorization: 'Bearer ' + tk, apikey: CFG.supabaseAnonKey, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ url, video: true })
+    body: JSON.stringify({ url, video: true, q })
   });
   if (!r.ok || !/video/.test(r.headers.get('content-type') || '')) {
     let m = '';
@@ -163,43 +199,57 @@ function ckFramePick(r, cb) {
       ob.disconnect();
     }
   }).observe(document.body, { childList: true });
-  ckVideoBlob(r.url, (f, b) => {
-    q('#ckfrp').style.width = Math.round(f * 100) + '%';
-    q('#ckfrt').textContent = `Descargando el vídeo… ${f ? Math.round(f * 100) + ' %' : (b / 1e6).toFixed(1) + ' MB'}`;
-  })
-    .then(bl => {
-      url = URL.createObjectURL(bl);
-      v.src = url;
-      v.onloadedmetadata = () => {
-        q('#ckfrl').hidden = true;
-        v.hidden = false;
-        q('#ckfrc').hidden = false;
-        q('#ok').disabled = false;
-        const rg = q('#ckfrr');
-        rg.max = v.duration.toFixed(2);
-        // Se empieza hacia el final, que es cuando suele verse el plato terminado.
-        v.currentTime = rg.value = Math.max(0, v.duration * 0.85);
-        const show = () => (q('#ckfrs').textContent = `${Math.floor(v.currentTime / 60)}:${p2(Math.floor(v.currentTime % 60))}`);
-        v.onseeked = show;
-        rg.oninput = () => (v.currentTime = +rg.value);
-        o.querySelectorAll('[data-d]').forEach(
-          b =>
-            (b.onclick = () => {
-              v.currentTime = Math.max(0, Math.min(v.duration, v.currentTime + +b.dataset.d));
-              rg.value = v.currentTime;
-            })
-        );
-        show();
-      };
-      v.onerror = () => (q('#ckfrt').textContent = 'Este móvil no puede abrir el vídeo');
-    })
-    .catch(e => {
-      q('#ckfrt').textContent = e.message || 'No se pudo descargar el vídeo';
-      q('#ckfrl').classList.add('er');
-      logErr('receta-video', e, ckHost(r.url));
-    });
+  // Alta calidad (1080p, en H.265) si este móvil la puede abrir; si no, o si falla, la normal (540p).
+  const hd = !!document.createElement('video').canPlayType('video/mp4; codecs="hvc1"');
+  const cargar = qq =>
+    ckVideoBlob(
+      r.url,
+      (f, b) => {
+        q('#ckfrp').style.width = Math.round(f * 100) + '%';
+        q('#ckfrt').textContent =
+          `Descargando el vídeo${qq === 'hd' ? ' en alta calidad' : ''}… ${f ? Math.round(f * 100) + ' %' : (b / 1e6).toFixed(1) + ' MB'}`;
+      },
+      qq
+    )
+      .then(bl => {
+        if (url) URL.revokeObjectURL(url);
+        url = URL.createObjectURL(bl);
+        v.src = url;
+        v.onloadedmetadata = () => {
+          q('#ckfrl').hidden = true;
+          v.hidden = false;
+          q('#ckfrc').hidden = false;
+          q('#ok').disabled = false;
+          const rg = q('#ckfrr');
+          rg.max = v.duration.toFixed(2);
+          // Se empieza hacia el final, que es cuando suele verse el plato terminado.
+          v.currentTime = rg.value = Math.max(0, v.duration * 0.85);
+          const show = () => (q('#ckfrs').textContent = `${Math.floor(v.currentTime / 60)}:${p2(Math.floor(v.currentTime % 60))}`);
+          v.onseeked = show;
+          rg.oninput = () => (v.currentTime = +rg.value);
+          o.querySelectorAll('[data-d]').forEach(
+            b =>
+              (b.onclick = () => {
+                v.currentTime = Math.max(0, Math.min(v.duration, v.currentTime + +b.dataset.d));
+                rg.value = v.currentTime;
+              })
+          );
+          show();
+        };
+        v.onerror = () => {
+          if (qq === 'hd') return cargar('sd'); // este móvil no abre la versión en alta calidad: la normal
+          q('#ckfrt').textContent = 'Este móvil no puede abrir el vídeo';
+        };
+      })
+      .catch(e => {
+        if (qq === 'hd') return cargar('sd');
+        q('#ckfrt').textContent = e.message || 'No se pudo descargar el vídeo';
+        q('#ckfrl').classList.add('er');
+        logErr('receta-video', e, ckHost(r.url));
+      });
+  cargar(hd ? 'hd' : 'sd');
   q('#ok').onclick = () => {
-    const k = Math.min(1, 1100 / Math.max(v.videoWidth, v.videoHeight)),
+    const k = Math.min(1, 1600 / Math.max(v.videoWidth, v.videoHeight)),
       c = document.createElement('canvas');
     c.width = Math.round(v.videoWidth * k);
     c.height = Math.round(v.videoHeight * k);
@@ -279,11 +329,14 @@ function ckCrop(src, cb) {
     o.querySelector('[data-ok]').onclick = () => {
       const s = base * z,
         c = document.createElement('canvas');
-      c.width = 640;
-      c.height = 480;
-      c.getContext('2d').drawImage(im, -x / s, -y / s, BW / s, BH / s, 0, 0, 640, 480);
+      // 960×720: nítida en la cabecera de la ficha (el móvil la muestra a unos 390×290 puntos, con 2-3 píxeles por punto).
+      c.width = 960;
+      c.height = 720;
+      const g2 = c.getContext('2d');
+      g2.imageSmoothingQuality = 'high';
+      g2.drawImage(im, -x / s, -y / s, BW / s, BH / s, 0, 0, 960, 720);
       o.remove();
-      cb(c.toDataURL('image/jpeg', 0.75));
+      cb(c.toDataURL('image/jpeg', 0.82));
     };
   };
   im.onerror = () => toast('No se pudo abrir la foto');
@@ -594,7 +647,7 @@ function ckMineForm(x, pre) {
     <label>Pasos <span class="mu">uno por línea</span><textarea id="cm4" rows="6" placeholder="Cuece la pasta.&#10;Dora el pollo…">${esc((x.st || []).join('\n'))}</textarea></label>
     <details class="ckmore2" id="cmrawd"><summary>Texto del vídeo <span class="mu">(lo leído, o pega tú la descripción)</span></summary><div class="fs" style="margin:10px 0 0">
     <textarea id="cmraw" rows="6" placeholder="Si no se puede leer el enlace, copia aquí la descripción de la receta y toca «Separar»."></textarea>
-    <button type="button" class="btn ghost sm" id="cmsep" style="align-self:flex-start">${I('sparkles', 'sm')} Separar en ingredientes y pasos</button></div></details>
+    <div class="ckchs"><button type="button" class="btn ghost sm" id="cmsep">${I('sparkles', 'sm')} Separar en ingredientes y pasos</button><button type="button" class="btn ghost sm" id="cmtr">🌐 Traducir al español</button></div></div></details>
     <details class="ckmore2" id="cmpropd"><summary>Para que te la proponga: <span id="cmsum"></span></summary><div class="fs" style="margin:10px 0 0">
     <div class="mu">Se marcan solos según los ingredientes; puedes cambiarlos.</div><div class="ckings2 sm">${CK_ING.map(([i, l, e]) => `<button type="button" class="${sel.has(i) ? 'on' : ''}" data-i="${i}" aria-pressed="${sel.has(i)}"><span class="cke2">${e}</span><span class="ckl2">${l}</span></button>`).join('')}</div>
     <div><div class="cklbl">Es…</div><div class="ckchs">${[
@@ -692,13 +745,41 @@ function ckMineForm(x, pre) {
       if (d.url) q('#cm1').value = d.url;
       if (d.vid) Object.assign(med, { vid: String(d.vid), src: d.source });
       if (d.img && !med.img) ckShrink(d.img, setImg);
+      // En inglés: se traduce al español antes de separarlo (si falla, se sigue con el original).
+      let trad = '';
+      const tr = async t => {
+        try {
+          const x = await ckTranslate(t);
+          trad = 'Traducida del inglés. ';
+          return x;
+        } catch (e) {
+          trad = `No se pudo traducir (${e.message}). `;
+          return t;
+        }
+      };
       if (d.recipe && (d.recipe.ing || []).length) {
-        const r = d.recipe,
-          p2 = ckParseRecipe(r.st.join('\n'));
-        fill({ n: r.n, sv: r.sv, t: r.t, ing: r.ing, st: r.st.length ? r.st : p2.st }, 'Receta encontrada en la web');
+        const r = d.recipe;
+        if (ckIsEn([r.n, ...r.ing, ...r.st].join(' '))) {
+          st.textContent = 'Traduciendo del inglés…';
+          [r.n, r.ing, r.st] = await Promise.all([
+            tr(r.n),
+            tr(r.ing.join('\n')).then(x => x.split('\n')),
+            tr(r.st.join('\n')).then(x => x.split('\n'))
+          ]);
+        }
+        const p2 = ckParseRecipe(r.st.join('\n'));
+        fill(
+          { n: r.n, sv: r.sv, t: r.t, ing: r.ing.filter(Boolean), st: (r.st.length ? r.st : p2.st).filter(Boolean) },
+          trad + 'Receta encontrada en la web'
+        );
       } else {
-        const txt = d.text || (pre && pre.nota) || '',
-          r = ckParseRecipe(txt);
+        let txt = d.text || (pre && pre.nota) || '';
+        if (ckIsEn(txt + ' ' + (d.subs || '').slice(0, 600))) {
+          st.textContent = 'Traduciendo del inglés…';
+          txt = await tr(txt.replace(/ {2,}/g, '\n')); // los «dos espacios» de TikTok son saltos de línea: que no se pierdan
+          if (d.subs) d.subs = await tr(d.subs.slice(0, 4000));
+        }
+        const r = ckParseRecipe(txt);
         if (!r.n && d.subs) r.n = ckSpeechName(d.subs); // el nombre que se dice al principio del vídeo
         if (!r.n && d.title) r.n = ckParseRecipe(d.title).n || d.title;
         if (r.tip.length) med.tip = r.tip;
@@ -710,7 +791,7 @@ function ckMineForm(x, pre) {
         }
         q('#cmraw').value = [txt, d.subs ? '— Lo que se dice en el vídeo —\n' + d.subs : ''].filter(Boolean).join('\n\n');
         if (r.tip.length) extra += ` Además, ${r.tip.length} consejo${r.tip.length === 1 ? '' : 's'} que verás aparte en la receta.`;
-        fill(r, `He leído ${ckHost(url) || 'la web'}`, extra.trim());
+        fill(r, `${trad}He leído ${ckHost(url) || 'la web'}`, extra.trim());
       }
     } catch (e) {
       st.className = 'ckmsg er';
@@ -745,6 +826,23 @@ function ckMineForm(x, pre) {
     q('#cm6').value = '';
     q('#cm4').value = '';
     fill(r, 'He separado el texto', extra);
+  };
+  q('#cmtr').onclick = async () => {
+    const ta = q('#cmraw');
+    if (!ta.value.trim()) return toast('No hay texto que traducir');
+    const b = q('#cmtr');
+    b.disabled = true;
+    b.textContent = 'Traduciendo…';
+    try {
+      ta.value = await ckTranslate(ta.value.replace('— Lo que se dice en el vídeo —', 'LO QUE SE DICE EN EL VÍDEO:'));
+      ta.value = ta.value.replace(/^.*(LO QUE SE DICE EN EL V[IÍ]DEO|WHAT IS SAID IN THE VIDEO).*$/im, '— Lo que se dice en el vídeo —');
+      q('#cmsep').click();
+    } catch (e) {
+      toast(e.message || 'No se pudo traducir');
+    } finally {
+      b.disabled = false;
+      b.textContent = '🌐 Traducir al español';
+    }
   };
   q('#cm1').onchange = () => {
     if (!q('#cm2').value.trim() && ckHost(q('#cm1').value)) q('#cm2').value = 'Receta de ' + ckHost(q('#cm1').value);
