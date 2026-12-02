@@ -33,7 +33,6 @@ Object.assign(A, {
   },
   ckr: i => ckDetail(i),
   ckmn: () => ckMineForm(),
-  ckhidv: () => ckHidForm(),
   ckall: () => {
     ckB.all = true;
     render();

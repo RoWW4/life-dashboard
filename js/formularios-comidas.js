@@ -334,7 +334,7 @@ function ckDetail(id) {
     ${
       r.mine
         ? `<div class="acts ckfoot"><button class="btn ghost sm" id="cked">${I('pencil', 'sm')} Editar</button><span class="sp"></span><button class="btn ghost sm danger" id="ckdx">${I('trash-2', 'sm')} Eliminar</button></div>`
-        : `<div class="acts ckfoot"><span class="sp"></span>${ckHid(r.id) ? `<button class="btn ghost sm" id="ckhd">${I('eye', 'sm')} Volver a mostrarla</button>` : `<button class="btn ghost sm" id="ckhd">${I('eye-off', 'sm')} No me interesa: ocultarla</button>`}</div>`
+        : ''
     }</div>`;
     const q = s => dlg.querySelector(s),
       on = (s, f) => q(s) && (q(s).onclick = f);
@@ -397,23 +397,6 @@ function ckDetail(id) {
           li.classList.toggle('got', got.has(k));
         })
     );
-    on('#ckhd', () => {
-      const c = CK(),
-        h = ckHid(r.id);
-      c.ocultas = h ? c.ocultas.filter(x => x !== r.id) : [...c.ocultas, r.id];
-      if (!h) c.fav = c.fav.filter(x => x !== r.id);
-      o.remove();
-      ch();
-      toast(
-        h ? 'Se volverá a proponer' : 'Oculta: ya no te la propondré',
-        h
-          ? null
-          : () => {
-              CK().ocultas = CK().ocultas.filter(x => x !== r.id);
-              ch();
-            }
-      );
-    });
     on('#cked', () => ckMineForm(CK().mias.find(x => x.id === r.id)));
     on('#ckdx', () =>
       CF(`¿Eliminar «${r.n}» de tus recetas?`, () => {
@@ -798,30 +781,4 @@ function ckMineForm(x, pre) {
   // Llega un enlace (compartido): se saca la receta sin tener que tocar nada.
   if (n && pre && pre.url) setTimeout(sacar, 50);
   else if (n) setTimeout(() => q('#cm1').focus(), 50);
-}
-
-/* Recetas del recetario que se ocultaron: verlas y volver a mostrarlas. */
-function ckHidForm() {
-  const L = CK()
-    .ocultas.map(i => CK_REC.find(r => r.id === i))
-    .filter(Boolean);
-  if (!L.length) return toast('No hay recetas ocultas');
-  const o = modal(
-    `<h3>Recetas que ocultaste</h3><div class="mu" style="margin:-8px 0 10px">No se te proponen. Toca «Mostrar» para recuperar una.</div><div class="ckmore3">${L.map(r => `<div class="ckpi">${ckDish(r, 'sm')}<span class="g"><b>${esc(r.n)}</b></span><button class="btn ghost sm" data-u="${r.id}">Mostrar</button></div>`).join('')}</div><div class="acts" style="margin-top:14px"><button class="btn ghost sm" id="ckha">Mostrar todas</button><span class="sp"></span><button class="btn" data-close>Hecho</button></div>`
-  );
-  o.querySelectorAll('[data-u]').forEach(
-    b =>
-      (b.onclick = () => {
-        CK().ocultas = CK().ocultas.filter(x => x !== b.dataset.u);
-        b.closest('.ckpi').remove();
-        ch();
-        if (!CK().ocultas.length) o.remove();
-      })
-  );
-  o.querySelector('#ckha').onclick = () => {
-    CK().ocultas = [];
-    o.remove();
-    ch();
-    toast('Todas vuelven a proponerse');
-  };
 }

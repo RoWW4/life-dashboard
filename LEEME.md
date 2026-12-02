@@ -113,6 +113,8 @@ Cómo se trabaja con Claude en este proyecto (historial, pendientes, cuándo se 
 
 - **Deslizar en el móvil** (quitado en v292, buscar con `git log --grep="Quitado deslizar"`): deslizar una tarea a la derecha la marcaba hecha y a la izquierda la pasaba a mañana; deslizar el contenido cambiaba de sección. Estaba en `js/eventos.js` (con `tabs()` en `js/base.js` y los estilos `.swbg`/`.row.swiping`). Para recuperarlo: `git revert` de ese commit.
 
+- **Recetario de serie de Menú** (quitado en v316 a petición: Menú tiene solo las recetas que se añaden): 82 recetas de cocina casera con ingredientes, cantidades para 2 y pasos, que proponía «¿Qué cocino hoy?», con filtros y la opción de ocultar las que no interesan. Estaba en `CK_REC` de `js/vistas/comidas.js`. Para recuperarlo: `git show eb70a01:js/vistas/comidas.js` (el array `CK_REC`) y la parte «Recetario» de `ckHome()` del mismo commit.
+
 ## Archivos
 | Archivo | Para qué sirve |
 |---|---|
