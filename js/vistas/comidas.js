@@ -106,6 +106,28 @@ const CK_SYN = {
   jamon: ['jamon', 'bacon', 'beicon', 'panceta', 'guanciale', 'tocino', 'tocineta'],
   atun: ['atun'],
   leche: ['leche', 'nata', 'crema de leche'],
+  queso: [
+    'mozzarella',
+    'mozarella',
+    'mozzarela',
+    'burrata',
+    'parmesano',
+    'grana padano',
+    'pecorino',
+    'cheddar',
+    'gouda',
+    'emmental',
+    'ricotta',
+    'mascarpone',
+    'feta',
+    'brie',
+    'camembert',
+    'gorgonzola',
+    'provolone',
+    'rulo de cabra',
+    'havarti',
+    'edam'
+  ],
   pasta: [
     'espaguetis',
     'espagueti',
@@ -137,7 +159,7 @@ const CK_SYN = {
   lentejas: ['lenteja'],
   tortilla: ['tortillas', 'wrap', 'wraps'],
   coco: ['leche de coco', 'coco'],
-  yogur: ['yogur', 'yogurt'],
+  yogur: ['yogur', 'yogurt', 'kefir', 'skyr'],
   platano: ['banana'],
   calabacin: ['zucchini']
 }; // las cantidades del recetario son para 2
