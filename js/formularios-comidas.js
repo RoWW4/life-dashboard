@@ -69,15 +69,25 @@ function ckShrink(src, cb) {
 }
 /* Una línea de ingrediente de tus recetas: su dibujo (si se reconoce), el nombre y la cantidad aparte. */
 const CK_ICO2 = [
-  [/\bsal\b|pimienta|especia|piment[oó]n|or[eé]gano|comino|canela/, '🧂'],
+  // Condimentos, especias y hierbas: todos con el mismo dibujo.
+  [
+    /\bsal\b|pimienta|especia|piment[oó]n|or[eé]gano|comino|canela|romero|tomillo|laurel|albahaca|perejil|cilantro|hierba|menta|eneldo|cebollino|nuez moscada|curry|c[uú]rcuma|jengibre|guindilla|cayena|clavo|vainilla|ajo en polvo|cebolla en polvo|provenzal/,
+    '🧂'
+  ],
   [/aceite/, '🫒'],
-  [/caldo|fondo/, '🍲'],
+  [/cald(o|ito)|fondo|pastilla|avecrem|consom[eé]/, '🍲'],
   [/\bagua\b/, '💧'],
-  [/az[uú]car|miel/, '🍯'],
-  [/vino/, '🍷'],
-  [/perejil|albahaca|cilantro|hierba|menta/, '🌿'],
+  [/az[uú]car|miel|sirope/, '🍯'],
+  [/vino|cerveza|brandy|co[ñn]ac/, '🍷'],
   [/guanciale|panceta|tocino|bacon/, '🥓'],
-  [/yema|clara/, '🥚']
+  [/yema|clara/, '🥚'],
+  [/salsa|tomate frito|tomate triturado|ketchup|mostaza|mayonesa|soja/, '🥫'],
+  [/levadura|bicarbonato|maicena|almid[oó]n/, '🌾'],
+  [/chocolate|cacao/, '🍫'],
+  [/nuez|nueces|almendra|pi[ñn]on|avellana|cacahuete|pistacho/, '🥜'],
+  [/gamba|langostino|marisco|calamar|mejill[oó]n/, '🦐'],
+  [/pescado|bacalao|at[uú]n fresco|lubina|dorada/, '🐟'],
+  [/ternera|cerdo|cordero|carne/, '🥩']
 ];
 function ckIngRow(line, k, j, on) {
   const x = ckIngParse(line),
@@ -86,14 +96,14 @@ function ckIngRow(line, k, j, on) {
   let qty = '',
     name = x.n || line;
   if (x.q) {
-    // «250 g de pasta orzo» → cantidad «250 g» y nombre «pasta orzo» (ya multiplicada por las personas).
-    const m = ckIngScale(line, k).match(
-      /^([\d½¼¾⅓⅔.,–/\s]+?(?:\s?(?:g|kg|ml|l|cda|cdta|tazas?|vasos?|dientes?|latas?|sobres?|pizcas?|puñados?|lonchas?|rebanadas?)\b)?)\s+(?:de\s+)?(.+)$/i
-    );
-    if (m) {
-      qty = m[1].trim();
-      name = m[2];
-    }
+    // Cantidad («250 g», «1 cucharada», «½») y nombre aparte, ya multiplicada por las personas.
+    const q = x.q * k,
+      many = q > 1.01,
+      UL = { cda: ['cucharada', 'cucharadas'], cdta: ['cucharadita', 'cucharaditas'] },
+      num = ['g', 'ml'].includes(x.u) ? String(q >= 100 ? Math.round(q / 10) * 10 : Math.round(q)) : fmtNum(q, x.u),
+      un = !x.u ? '' : UL[x.u] ? UL[x.u][many ? 1 : 0] : many && !['g', 'kg', 'ml', 'l'].includes(x.u) ? ckPl(x.u) : x.u;
+    qty = `${num}${un ? ' ' + un : ''}`;
+    name = (!x.u && many ? x.n.replace(/^([a-záéíóúñ]+)/i, w => ckPl(w)) : x.n).replace(/^de\s+/i, '');
   } else {
     const g = line.match(/\s+(al gusto|c\/n|cantidad necesaria|opcional)\.?$/i);
     if (g) {
@@ -283,7 +293,9 @@ const ckPersBox = p =>
 function ckDetail(id) {
   const r = ckRec(id);
   if (!r) return;
-  let p = ckPers();
+  // Tus recetas se abren con sus propias raciones (las cantidades, tal como se escribieron); desde «¿Qué cocino hoy?»,
+  // con las personas elegidas allí.
+  let p = r.mine && r.sv && ckW.paso !== 3 ? r.sv : ckPers();
   const done = new Set(),
     got = new Set(); // ingredientes tachados (solo mientras está abierta)
   const o = modal('');
