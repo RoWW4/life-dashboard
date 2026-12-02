@@ -5,6 +5,7 @@
 // - YouTube: la descripción del vídeo.
 // - Webs de recetas: la receta ordenada que llevan dentro (schema.org «Recipe»), si la tienen; si no, su descripción.
 // - Instagram: lo poco que deja ver sin sesión (a veces nada).
+// Con { url, video: true } (solo TikTok) devuelve el propio vídeo, para elegir en el panel un fotograma como foto de la receta.
 // Solo responde con la sesión del panel iniciada (verify_jwt y además una usuaria real). No guarda nada.
 import 'jsr:@supabase/functions-js/edge-runtime.d.ts';
 
@@ -26,17 +27,31 @@ function safe(raw: string): URL {
   return u;
 }
 // Descargar siguiendo como mucho 5 redirecciones, comprobando cada una; tope de 10 s y 3 MB.
-async function get(u: URL, extra: Record<string, string> = {}): Promise<{ url: URL; text: string }> {
+// Las cookies que pone la web (TikTok las pide luego para dar el vídeo) se guardan en «cookies».
+async function get(u: URL, extra: Record<string, string> = {}): Promise<{ url: URL; text: string; cookies: string }> {
   let cur = u;
+  const jar: Record<string, string> = {};
+  const cookie = () =>
+    Object.entries(jar)
+      .map(([k, v]) => k + '=' + v)
+      .join('; ');
   for (let i = 0; i < 6; i++) {
-    const r = await fetch(cur, { redirect: 'manual', headers: { 'User-Agent': UA, 'Accept-Language': 'es-ES,es;q=0.9', ...extra }, signal: AbortSignal.timeout(10000) });
+    const r = await fetch(cur, {
+      redirect: 'manual',
+      headers: { 'User-Agent': UA, 'Accept-Language': 'es-ES,es;q=0.9', ...(cookie() ? { Cookie: cookie() } : {}), ...extra },
+      signal: AbortSignal.timeout(10000)
+    });
+    for (const c of r.headers.getSetCookie ? r.headers.getSetCookie() : []) {
+      const m = c.match(/^([^=;\s]+)=([^;]*)/);
+      if (m) jar[m[1]] = m[2];
+    }
     if (r.status >= 300 && r.status < 400 && r.headers.get('location')) {
       cur = safe(new URL(r.headers.get('location')!, cur).href);
       continue;
     }
     if (!r.ok) throw new Error('La web respondió ' + r.status);
     const text = (await r.text()).slice(0, 3_000_000);
-    return { url: cur, text };
+    return { url: cur, text, cookies: cookie() };
   }
   throw new Error('Demasiadas redirecciones');
 }
@@ -103,8 +118,8 @@ async function dataImg(raw: string, referer = ''): Promise<string> {
   }
 }
 // Datos del vídeo de TikTok dentro de su página.
-async function tiktok(u: URL) {
-  const { url: fin, text: html } = await get(u);
+async function tiktok(u: URL, wantVideo = false): Promise<any> {
+  const { url: fin, text: html, cookies } = await get(u);
   let item: any = null;
   const m = html.match(/<script[^>]+id="__UNIVERSAL_DATA_FOR_REHYDRATION__"[^>]*>([\s\S]*?)<\/script>/);
   if (m) {
@@ -116,6 +131,10 @@ async function tiktok(u: URL) {
     } catch (_) {
       item = null;
     }
+  }
+  if (wantVideo) {
+    const vv = (item && item.video) || {};
+    return { play: vv.playAddr || vv.downloadAddr || '', cookies };
   }
   let desc = (item && item.desc) || '';
   if (!desc) {
@@ -206,8 +225,19 @@ Deno.serve(async req => {
     return json({ error: 'No se pudo comprobar la sesión' }, 401);
   }
   try {
-    const { url } = await req.json();
+    const { url, video } = await req.json();
     const u = safe(url);
+    // El vídeo de TikTok (para elegir un fotograma): se pasa tal cual, sin guardarlo, hasta 40 MB.
+    if (video) {
+      if (!/(^|\.)tiktok\.com$/.test(u.hostname)) throw new Error('Solo se puede con vídeos de TikTok');
+      const t = await tiktok(u, true);
+      if (!t.play) throw new Error('TikTok no ha dado el vídeo');
+      const r = await fetch(safe(t.play), { headers: { 'User-Agent': UA, Referer: 'https://www.tiktok.com/', Range: 'bytes=0-', ...(t.cookies ? { Cookie: t.cookies } : {}) }, signal: AbortSignal.timeout(60000) });
+      const len = +(r.headers.get('content-length') || 0);
+      if (!r.ok || !/video/.test(r.headers.get('content-type') || '')) throw new Error('TikTok no ha dejado descargar el vídeo (' + r.status + ')');
+      if (len > 40_000_000) throw new Error('El vídeo es demasiado grande');
+      return new Response(r.body, { headers: { ...CORS, 'Content-Type': 'video/mp4', ...(len ? { 'Content-Length': String(len) } : {}), 'Access-Control-Expose-Headers': 'Content-Length' } });
+    }
     const out: Record<string, unknown> = { url: u.href, title: '', text: '', subs: '', author: '', vid: '', img: '', recipe: null, source: '' };
     if (/(^|\.)tiktok\.com$/.test(u.hostname)) {
       const t = await tiktok(u);

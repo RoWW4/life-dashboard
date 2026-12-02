@@ -1735,3 +1735,11 @@ input.sw:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
 .ckphbs .ckphb{position:static;border:0;font:inherit;font-size:12.5px;font-weight:600}
 .ckcropv{position:relative;width:100%;aspect-ratio:4/3;overflow:hidden;border-radius:14px;background:#000;touch-action:none;cursor:grab}
 .ckcropv img{position:absolute;top:0;left:0;max-width:none;transform-origin:0 0;user-select:none;-webkit-user-drag:none}
+/* Elegir la foto del vídeo */
+.ckfrv{position:relative;border-radius:14px;overflow:hidden;background:#000;margin-bottom:12px}
+.ckfrv video{display:block;width:100%;max-height:52vh;object-fit:contain;background:#000}
+.ckfrl{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;min-height:220px;padding:20px;color:#ddd;font-size:14px;text-align:center}
+.ckfrl.er{color:#ff9a9a}
+.ckfrb{width:70%;height:6px;border-radius:3px;background:rgba(255,255,255,.15);overflow:hidden}.ckfrb i{display:block;height:100%;width:0;background:#f97362;transition:width .2s}
+#ckfrr{width:100%;accent-color:#f97362}
+.ckfrbt{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:6px}

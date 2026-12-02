@@ -103,6 +103,100 @@ function ckIngRow(line, k, j, on) {
   }
   return `<li class="${on ? 'got' : ''}" data-g="${j}"><span class="ckie">${ic}</span><span class="ckin">${esc(cap(name))}</span>${qty ? `<span class="ckq">${esc(qty)}</span>` : ''}</li>`;
 }
+/* Elegir un fotograma del vídeo de TikTok como foto: el servicio descarga el vídeo (solo al pedirlo; unos 5-15 MB), se pasa con
+   la barra hasta que se vea el plato y se encuadra. El vídeo no se guarda en ningún sitio. */
+async function ckVideoBlob(url, prog) {
+  if (!sb || !user) throw new Error('Inicia sesión en el panel para poder hacerlo');
+  const { data } = await sb.auth.getSession(),
+    tk = data && data.session && data.session.access_token;
+  if (!tk) throw new Error('Inicia sesión en el panel para poder hacerlo');
+  const r = await fetch(CFG.supabaseUrl + '/functions/v1/receta-enlace', {
+    method: 'POST',
+    headers: { Authorization: 'Bearer ' + tk, apikey: CFG.supabaseAnonKey, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ url, video: true })
+  });
+  if (!r.ok || !/video/.test(r.headers.get('content-type') || '')) {
+    let m = '';
+    try {
+      m = (await r.json()).error;
+    } catch (e) {}
+    throw new Error(m || 'No se pudo descargar el vídeo');
+  }
+  const len = +(r.headers.get('content-length') || 0),
+    rd = r.body.getReader(),
+    parts = [];
+  let got = 0;
+  for (;;) {
+    const { done, value } = await rd.read();
+    if (done) break;
+    parts.push(value);
+    got += value.length;
+    prog(len ? got / len : 0, got);
+  }
+  return new Blob(parts, { type: 'video/mp4' });
+}
+function ckFramePick(r, cb) {
+  const o = modal(
+    `<h3>Elegir la foto del vídeo</h3><div class="ckfrv"><div class="ckfrl" id="ckfrl"><div class="ckfrb"><i id="ckfrp"></i></div><span id="ckfrt">Descargando el vídeo…</span></div><video id="ckfrvid" playsinline muted preload="auto" hidden></video></div>
+    <div id="ckfrc" hidden><input type="range" id="ckfrr" min="0" max="1" step="0.05" value="0" aria-label="Momento del vídeo"><div class="ckfrbt"><button class="btn ghost sm" data-d="-1">−1 s</button><span class="mu" id="ckfrs">0:00</span><button class="btn ghost sm" data-d="1">+1 s</button></div><div class="mu" style="text-align:center;margin:4px 0 12px">Mueve la barra hasta que se vea bien el plato.</div></div>
+    <div class="acts"><span class="sp"></span><button class="btn ghost" data-close>Cancelar</button><button class="btn" id="ok" disabled>Usar este momento</button></div>`
+  );
+  const q = s => o.querySelector(s),
+    v = q('#ckfrvid');
+  let url = '';
+  const fin = () => url && URL.revokeObjectURL(url);
+  new MutationObserver((_, ob) => {
+    if (!o.isConnected) {
+      fin();
+      ob.disconnect();
+    }
+  }).observe(document.body, { childList: true });
+  ckVideoBlob(r.url, (f, b) => {
+    q('#ckfrp').style.width = Math.round(f * 100) + '%';
+    q('#ckfrt').textContent = `Descargando el vídeo… ${f ? Math.round(f * 100) + ' %' : (b / 1e6).toFixed(1) + ' MB'}`;
+  })
+    .then(bl => {
+      url = URL.createObjectURL(bl);
+      v.src = url;
+      v.onloadedmetadata = () => {
+        q('#ckfrl').hidden = true;
+        v.hidden = false;
+        q('#ckfrc').hidden = false;
+        q('#ok').disabled = false;
+        const rg = q('#ckfrr');
+        rg.max = v.duration.toFixed(2);
+        // Se empieza hacia el final, que es cuando suele verse el plato terminado.
+        v.currentTime = rg.value = Math.max(0, v.duration * 0.85);
+        const show = () => (q('#ckfrs').textContent = `${Math.floor(v.currentTime / 60)}:${p2(Math.floor(v.currentTime % 60))}`);
+        v.onseeked = show;
+        rg.oninput = () => (v.currentTime = +rg.value);
+        o.querySelectorAll('[data-d]').forEach(
+          b =>
+            (b.onclick = () => {
+              v.currentTime = Math.max(0, Math.min(v.duration, v.currentTime + +b.dataset.d));
+              rg.value = v.currentTime;
+            })
+        );
+        show();
+      };
+      v.onerror = () => (q('#ckfrt').textContent = 'Este móvil no puede abrir el vídeo');
+    })
+    .catch(e => {
+      q('#ckfrt').textContent = e.message || 'No se pudo descargar el vídeo';
+      q('#ckfrl').classList.add('er');
+      logErr('receta-video', e, ckHost(r.url));
+    });
+  q('#ok').onclick = () => {
+    const k = Math.min(1, 1100 / Math.max(v.videoWidth, v.videoHeight)),
+      c = document.createElement('canvas');
+    c.width = Math.round(v.videoWidth * k);
+    c.height = Math.round(v.videoHeight * k);
+    c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
+    const src = c.toDataURL('image/jpeg', 0.85);
+    o.remove();
+    ckCrop(src, cb);
+  };
+}
 /* Encuadrar una foto (4:3): arrastrar para mover y la barra (o dos dedos) para acercar. Devuelve una foto nueva de 640×480. */
 function ckCrop(src, cb) {
   const im = new Image();
@@ -200,7 +294,7 @@ function ckDetail(id) {
     const miss = r.i.filter(x => !ckSel.has(x[0])).map(x => x[0]);
     const ph = ckImgOf(r),
       vsrc = ckVidSrc(r);
-    dlg.innerHTML = `<div class="ckhead${ph ? ' ph' : ''}" style="--c:${ckBg(r)}">${ckDish(r, 'xxl')}<button class="ib ckclose" data-close aria-label="Cerrar">${I('x')}</button><span class="ckphbs">${ph ? `<button class="ckphb" id="ckcrop">${I('move-horizontal', 'sm')} Encuadrar</button>` : ''}<label class="ckphb" title="${ph ? 'Cambiar la foto' : 'Poner una foto'}">${I('upload', 'sm')} ${ph ? 'Cambiar' : 'Poner foto'}<input type="file" id="ckphf" accept="image/*" hidden></label></span></div>
+    dlg.innerHTML = `<div class="ckhead${ph ? ' ph' : ''}" style="--c:${ckBg(r)}">${ckDish(r, 'xxl')}<button class="ib ckclose" data-close aria-label="Cerrar">${I('x')}</button><span class="ckphbs">${r.mine && r.src === 'tiktok' && r.url ? `<button class="ckphb" id="ckfrm">🎬 Del vídeo</button>` : ''}${ph ? `<button class="ckphb" id="ckcrop">${I('move-horizontal', 'sm')} Encuadrar</button>` : ''}<label class="ckphb" title="${ph ? 'Cambiar la foto' : 'Poner una foto'}">${I('upload', 'sm')} ${ph ? 'Cambiar' : 'Poner foto'}<input type="file" id="ckphf" accept="image/*" hidden></label></span></div>
     <div class="ckdb"><div class="ckdh2"><h3>${esc(r.n)}</h3><button class="ckfav${ckFav(r.id) ? ' on' : ''}" id="ckdf" aria-pressed="${ckFav(r.id)}" aria-label="${ckFav(r.id) ? 'Quitar de favoritas' : 'Guardar en favoritas'}">${I('heart')}</button></div>
     ${r.mine ? `${vsrc ? `<button class="btn ckvid" id="ckvv">▶ Ver el vídeo</button><div id="ckvbox"></div>` : ''}${r.url ? `<a class="link mu ckvl" href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">${I('external-link', 'sm')} Abrir en ${esc(ckHost(r.url) || 'la web')}</a>` : ''}${r.t || r.sv ? `<div class="ckstat ckst3">${r.t ? `<div><b>${r.t} min</b><span>en total</span></div>` : ''}${r.sv ? ckPersBox(p) : ''}</div>` : ''}` : `<div class="ckstat"><div><b>${r.t} min</b><span>en total</span></div><div><b>${r.d === 'm' ? 'Media' : 'Fácil'}</b><span>dificultad</span></div>${ckPersBox(p)}</div>`}
     <div class="cksec"><h4>Ingredientes</h4>${
@@ -281,6 +375,13 @@ function ckDetail(id) {
           paint();
           toast('Foto guardada');
         });
+    on('#ckfrm', () =>
+      ckFramePick(r, src => {
+        ckSetImg(r, src);
+        ckDetail(r.id); // la ventana del vídeo cerró la receta: se vuelve a abrir con la foto nueva
+        toast('Foto guardada');
+      })
+    );
     on('#ckcrop', () =>
       ckCrop(ph, src => {
         ckSetImg(r, src);
