@@ -231,6 +231,8 @@ const gAmt = x => (cntG(x) ? x.amt : isDev(x) ? -x.amt : 0);
    Si las partes no suman el total (p. ej. tras juntar cambios de dos dispositivos), cuenta entero como antes. */
 const isSplit = x =>
   x.t === 'g' && Array.isArray(x.parts) && x.parts.length > 1 && Math.abs(x.parts.reduce((a, p) => a + (+p.amt || 0), 0) - x.amt) < 0.01;
+/* Nombre del pago (factura/suscripción) al que se asignó una parte de un gasto dividido, o ''. */
+const partFx = p => (p && p.fid && (S.fixed.find(f => f.id === p.fid) || {}).name) || '';
 const txp = x => (isSplit(x) ? x.parts.map(p => ({ ...x, cat: p.cat, amt: +p.amt, enc: !!p.enc, of: x })) : [x]);
 const TXP = () => S.tx.flatMap(txp);
 /* Gasto del mes m; con d, solo hasta ese día del mes (para comparar con el mes anterior a la misma altura). */

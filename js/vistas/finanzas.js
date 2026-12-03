@@ -333,8 +333,8 @@ function txListHTML() {
         sp
           ? `<div class="txparts">${txp(x)
               .map(
-                p =>
-                  `<button class="txpart${txf.cat && !p.enc && p.cat === txf.cat ? ' on' : ''}" data-a="etx" data-i="${x.id}" title="Parte del movimiento · Toca para cambiar la división"><i style="background:${col(p.cat)}"></i><span>${esc(p.cat)}${p.enc ? ` <span class="chip ok">${I('hand-coins', 'sm')} Encargo</span>` : ''}</span><span class="amt mu">${eur(p.amt)}</span></button>`
+                (p, i) =>
+                  `<button class="txpart${txf.cat && !p.enc && p.cat === txf.cat ? ' on' : ''}" data-a="etx" data-i="${x.id}" title="Parte del movimiento · Toca para cambiar la división"><i style="background:${col(p.cat)}"></i><span>${esc(p.cat)}${p.enc ? ` <span class="chip ok">${I('hand-coins', 'sm')} Encargo</span>` : ''}${partFx(x.parts[i]) ? ` <span class="chip">${I('repeat', 'sm')} ${esc(partFx(x.parts[i]))}</span>` : ''}</span><span class="amt mu">${eur(p.amt)}</span></button>`
               )
               .join('')}</div>`
           : ''
