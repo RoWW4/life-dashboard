@@ -302,7 +302,7 @@ function hlNota(by, td, M) {
       },
     ac && {
       k: 'Actividad ayer',
-      d: ac.n ? `${hlN(ac.st)} pasos + ${ac.km ? hlKm(ac.km) : fitMin(ac.min)}` : `${hlN(ac.st)} pasos`,
+      d: ac.n ? `${hlN(ac.st)} pasos<br>+ ${ac.km ? hlKm(ac.km) : fitMin(ac.min)}` : `${hlN(ac.st)} pasos`,
       c: HLC.pasos,
       w: 0.2,
       v: Math.min(1, ac.tot / M.pasos),
@@ -329,7 +329,7 @@ function hlNotaHTML(o) {
   if (!o) return '';
   const R = 26,
     L = 2 * Math.PI * R;
-  return `<div class="hlnota" style="--c:${o.c}"><div class="hlnr" role="img" aria-label="Nota de hoy: ${o.n} de 100"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="${R}" class="bg"/><circle cx="32" cy="32" r="${R}" class="fg" stroke-dasharray="${((o.n / 100) * L).toFixed(1)} ${L.toFixed(1)}"/></svg><b>${o.n}</b></div><div class="hlnt"><span class="k">Nota de hoy</span><b>${o.txt}</b><span class="mu">${o.why}</span><div class="hlnp">${o.P.map(p => `<span style="--c:${p.c}" title="${p.k}: ${Math.round(p.v * 100)} de 100"><i><em style="width:${Math.max(4, p.v * 100).toFixed(0)}%"></em></i>${p.k} <b>${p.d}</b></span>`).join('')}</div></div></div>`;
+  return `<div class="hlnota" style="--c:${o.c}"><div class="hlnr" role="img" aria-label="Nota de hoy: ${o.n} de 100"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="${R}" class="bg"/><circle cx="32" cy="32" r="${R}" class="fg" stroke-dasharray="${((o.n / 100) * L).toFixed(1)} ${L.toFixed(1)}"/></svg><b>${o.n}</b></div><div class="hlnt"><span class="k">Nota de hoy</span><b>${o.txt}</b><span class="mu">${o.why}</span></div><div class="hlnp">${o.P.map(p => `<span style="--c:${p.c}" title="${p.k}: ${Math.round(p.v * 100)} de 100"><i><em style="width:${Math.max(4, p.v * 100).toFixed(0)}%"></em></i>${p.k} <b>${p.d}</b></span>`).join('')}</div></div>`;
 }
 let hlSel = null; // día tocado en «Últimos 7 días»
 function hlHTML() {
