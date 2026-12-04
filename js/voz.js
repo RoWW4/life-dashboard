@@ -376,7 +376,8 @@ function voice(src) {
     pr: r.pr,
     area: r.area,
     rep: r.area === 'Cumpleaños' ? 'Anual' : '',
-    done: false
+    done: false,
+    ca: Date.now()
   });
   ch();
   toast(`✅ Tarea en ${r.area}` + (r.due ? ' · ' + dlabel(r.due) + (r.tm ? ' ' + r.tm : '') : ' · Sin fecha'));

@@ -64,7 +64,7 @@ Cómo se trabaja con Claude en este proyecto (historial, pendientes, cuándo se 
 - Workflows (`.github/workflows/`):
   - **Sincronizar banco (Wallet)** (`wallet-sync.yml`): lee de la API de Wallet los movimientos que Wallet ya ha traído del banco y los deja en `bank_tx`/`bank_pending`. Avisa por Telegram de los nuevos.
   - **Avisos de tareas (Telegram)** (`task-reminders.yml`): manda estos avisos:
-    - de las tareas, 1 día antes (las que no tienen hora, como si fueran a las 9:00);
+    - de las tareas, 1 día antes (las que no tienen hora, como si fueran a las 9:00; no si se añadieron cuando ya faltaba menos de 1 día);
     - un resumen a las 7:00;
     - de Salud, 3 días antes;
     - de la batería del reloj, al llegar al 25 % (una vez por descarga, de 8:00 a 23:00);

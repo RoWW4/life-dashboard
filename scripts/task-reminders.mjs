@@ -1,6 +1,6 @@
 // Avisos de las tareas por Telegram (hora de España):
 //  · aviso a la fecha y hora elegidas en la tarea (t.rem) o, si no tiene, 1 día antes (24 h antes de la hora de la tarea,
-//    no se repite al aplazarla a menos de 24 h;
+//    no se repite al aplazarla a menos de 24 h ni se manda si la tarea se añadió cuando ya faltaba menos;
 //    si no tiene hora, como si fuera a las 9:00);
 //  · cumpleaños: además, dos semanas antes con las ideas de regalo (y los años que cumple, si se sabe el año de nacimiento);
 //  · resumen a las 7:00 con las tareas de hoy, las atrasadas y los cumpleaños (si no hay nada, no se manda);
@@ -86,6 +86,9 @@ for (const t of tasks.filter(t => /^\d{4}-\d{2}-\d{2}$/.test(t.due) && !REM.test
   // Tarea aplazada a una fecha que ya está a menos de 24 h (ya se avisó con la fecha anterior): no se repite el aviso
   // al momento de aplazarla; el resumen de las 7:00 ya la recuerda.
   if (DAY - (w - nowL) > 36e5 && [...sent].some(k => k.startsWith(`tk:${t.id}:`))) continue;
+  // Tarea añadida cuando ya faltaba menos de 24 h (t.ca = cuándo se creó): no se avisa al momento, porque se acaba
+  // de apuntar; la recuerda el resumen de las 7:00 (o el aviso elegido, si se puso uno).
+  if (t.ca > 0 && Date.now() - t.ca < DAY - (w - nowL) + 36e5) continue;
   const cuando = t.due === today ? 'Hoy' : t.due === iso(nowL + DAY) ? 'Mañana' : `El ${DOW[new Date(w).getUTCDay()]} ${fd(t.due)}`;
   await send(key, `${t.area === 'Cumpleaños' ? '🎂' : '⏰'} ${cuando}${hm ? ' a las ' + hm : ''}: ${bdTxt(t)}`, 'Aviso de tarea');
 }

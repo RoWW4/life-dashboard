@@ -213,6 +213,7 @@ const A = {
           rep: t.rep,
           tm: t.tm || '',
           done: false,
+          ca: Date.now(),
           ...(t.rep === 'Mensual' || t.rep === 'Anual' ? { rd: day } : {}),
           ...(t.rem && t.due ? { rem: addD(nd, dd(t.rem.slice(0, 10), t.due)) + t.rem.slice(10) } : {}),
           // Un cumpleaños se lleva al año siguiente su año de nacimiento y sus ideas de regalo (y lo ya regalado).

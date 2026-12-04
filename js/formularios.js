@@ -161,7 +161,7 @@ function taskForm(t, pre) {
     if (n) {
       if (S.tasks.some(x => !x.done && x.title.toLowerCase() === d.title.toLowerCase() && x.due === d.due))
         return toast('Ya existe esa tarea');
-      S.tasks.push({ id: id(), ...d, done: false });
+      S.tasks.push({ id: id(), ...d, done: false, ca: Date.now() }); // ca: cuándo se creó (el robot no avisa de lo recién añadido)
     } else Object.assign(cur(), d);
     o.remove();
     ch();
