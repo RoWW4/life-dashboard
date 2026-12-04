@@ -71,7 +71,7 @@ document.addEventListener('keydown', e => {
       b.click();
     }
   }
-  if (e.key === 'n' && !/INPUT|SELECT|TEXTAREA/.test(e.target.tagName) && !document.querySelector('.ov') && user !== undefined) {
+  if (e.key === 'n' && !lockOn && !/INPUT|SELECT|TEXTAREA/.test(e.target.tagName) && !document.querySelector('.ov') && user !== undefined) {
     e.preventDefault();
     addPicker();
   }
@@ -380,4 +380,3 @@ document.addEventListener('visibilitychange', async () => {
 window.addEventListener('online', async () => {
   if (user && (await pull())) render();
 });
-

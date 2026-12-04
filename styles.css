@@ -1773,3 +1773,17 @@ input.sw:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
 .fitkm{display:flex;flex-direction:column;gap:7px}.fitkm div{display:grid;grid-template-columns:28px 1fr 82px;align-items:center;gap:10px;font-size:13.5px;font-variant-numeric:tabular-nums}
 .fitkm span{color:var(--mu);text-align:right}.fitkm i{height:10px;border-radius:5px;background:var(--card2);overflow:hidden}.fitkm s{display:block;height:100%;border-radius:5px;background:color-mix(in srgb,var(--c) 55%,transparent)}
 .fitkm .top s{background:var(--c)}.fitkm b{text-align:right;font-weight:600}.fitkm em{font-style:normal;font-size:11.5px;color:var(--mu);margin-left:3px;font-weight:500}.fitkm .top b{color:var(--c)}
+/* Bloqueo con huella (js/bloqueo.js): tapa todo el panel hasta comprobar la huella. */
+#lock{position:fixed;inset:0;z-index:55;background:var(--bg);display:grid;place-items:center;padding:24px;padding-bottom:calc(24px + env(safe-area-inset-bottom,0px));overflow:auto}
+body.locked{overflow:hidden}body.locked .app,body.locked .fabs{visibility:hidden}
+.lockb{width:100%;max-width:340px;text-align:center}
+.lockb .logo{width:56px;height:56px;border-radius:16px;margin:0 auto 14px}
+.lockb .logo i{grid-template-columns:12px 15px;gap:3px}.lockb .logo i b{height:10px}.lockb .logo i b:nth-child(1),.lockb .logo i b:nth-child(4){height:16px}
+.lockb h2{font-size:22px;margin:0}.lockb .sub{display:inline-flex;align-items:center;gap:6px;margin-top:4px}
+.lockfp{display:grid;place-items:center;width:88px;height:88px;margin:44px auto 10px;border-radius:50%;border:1px solid var(--bd2);background:var(--el);color:var(--ac);cursor:pointer;box-shadow:var(--sh2)}
+.lockfp svg{width:44px;height:44px}.lockfp:active{transform:scale(.96)}
+.lockt{font-size:14px;color:var(--mu)}
+.lockmsg{min-height:20px;margin:12px 0 6px;font-size:13px;color:var(--mu)}
+.lockb .fs{text-align:left;margin:8px 0 10px}
+.lockb .lnk{margin-top:20px;background:none;border:0;color:var(--mu);font-size:13px;text-decoration:underline;cursor:pointer;padding:6px}
+.row.lkr{flex-wrap:wrap;gap:8px}.row.lkr .g{flex:1 1 100%}.row.lkr .seg{flex:1 1 100%;display:flex}.row.lkr .seg button{flex:1}

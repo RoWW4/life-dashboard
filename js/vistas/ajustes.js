@@ -41,7 +41,7 @@ function vAjus() {
   return `<div class="hdr"><div><h2>Ajustes</h2><div class="sub help">Personalizar el panel, dinero, y tu cuenta y copias</div></div></div>
   ${(() => {
     const C = {
-      cuenta: panel('ajus', 'cuenta', `${I('cloud')} Cuenta y sincronización`, acc),
+      cuenta: panel('ajus', 'cuenta', `${I('cloud')} Cuenta y sincronización`, acc + lockRows()),
       midia: panel(
         'ajus',
         'midia',

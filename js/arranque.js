@@ -32,6 +32,7 @@ function afterLoad() {
 }
 (async function boot() {
   theme();
+  lockInit(); // bloqueo con huella, si está activado en este dispositivo
   $('#fabAdd').innerHTML = I('plus');
   $('#fabMic').innerHTML = I('mic');
   if ('serviceWorker' in navigator && location.protocol.startsWith('http'))
