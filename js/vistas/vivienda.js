@@ -15,7 +15,7 @@
 let vivTab = 'act';
 const VIV_V = {
   v: ['Viable', 'var(--ok)'],
-  a: ['Viable, justa', 'var(--wa)'],
+  a: ['Viable', 'var(--ok)'],
   d: ['Difícil', '#f08c3a'],
   i: ['No sale', 'var(--er)']
 };
@@ -192,8 +192,10 @@ const vivGuia = () =>
   ).join('')}</ol></details>`;
 /* Próximas y descartadas: filas sencillas. */
 const vivRow = x =>
-  `<div class="row vvr">${tile(x.g === 'desc' ? 'x' : 'telescope', x.g === 'desc' ? 'var(--er)' : VIVC)}<span class="g"><span class="tt">${esc(x.n)}</span><em class="mu">${esc(
-    x.g === 'desc' ? vivCap(x.md) || 'Descartada' : [vivCap(x.disp), vivZ(x.z)].filter(Boolean).join(' · ')
+  `<div class="row vvr">${tile(x.g === 'prox' ? 'telescope' : 'x', x.g === 'prox' ? VIVC : 'var(--er)')}<span class="g"><span class="tt">${esc(x.n)}</span><em class="mu">${esc(
+    x.g === 'desc' || x.g === 'act'
+      ? vivCap(x.md || x.vm) || (x.v === 'd' || x.v === 'i' ? 'No sale con tus números' : 'Descartada')
+      : [vivCap(x.disp), vivZ(x.z)].filter(Boolean).join(' · ')
   )}</em>${x.g === 'prox' && x.sig && x.sig.t ? `<em class="vvq">${I('arrow-right', 'sm')} ${esc(vivCap(x.sig.t))}</em>` : ''}</span>${x.pr ? `<b class="vvrp">${eur0(x.pr)}</b>` : ''}${
     x.url
       ? `<a class="ib" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer" aria-label="Ver noticia de ${esc(x.n)}">${I('external-link')}</a>`
@@ -201,7 +203,9 @@ const vivRow = x =>
   }</div>`;
 function vViv() {
   const D = vivR(),
-    G = k => D.items.filter(x => (x.g || 'act') === k),
+    // Las que no salen (difícil o inviable) van a descartadas aunque la búsqueda las deje en estudio.
+    fase = x => ((x.g || 'act') === 'act' && (x.v === 'd' || x.v === 'i') ? 'desc' : x.g || 'act'),
+    G = k => D.items.filter(x => fase(x) === k),
     ORD = { v: 0, a: 1, d: 2, i: 3 },
     act = G('act').sort((a, b) => (ORD[a.v] ?? 4) - (ORD[b.v] ?? 4) || (a.pr || 9e9) - (b.pr || 9e9)),
     prox = G('prox'),
