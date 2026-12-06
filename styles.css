@@ -1358,6 +1358,7 @@ body.scanning{overflow:hidden}
 
 /* ---------- Compra · Lista de deseos ---------- */
 .wadd{display:grid;grid-template-columns:minmax(0,1fr) 96px auto;gap:8px;margin-bottom:14px}
+.wadd input,.wadd input:first-child{min-width:0!important}
 .wsum{display:flex;align-items:flex-end;flex-wrap:wrap;gap:8px 20px;margin-bottom:12px}
 .wsum>div:not(.seg){display:flex;flex-direction:column}.wsum b{font-size:22px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums}.wsum .mu{font-size:12px}
 .wsrt{margin-left:auto}.wsrt button{padding:4px 10px;font-size:12.5px}
