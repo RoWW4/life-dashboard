@@ -5,7 +5,7 @@
    pr (precio), dor (dormitorios, texto), m2 (texto), g (grupo: 'act' en estudio, 'prox' próxima, 'desc' descartada),
    v (veredicto: 'v' viable, 'a' ajustada, 'd' difícil, 'i' inviable), vm (el porqué, una frase), disp (disponibilidad),
    ent (necesitas ahorrado), ce (color de ese ahorro: 'ok' te llega con colchón, 'wa' justo, 'er' no te llega; lo pone
-   la búsqueda), sob (ahorros que te sobran) y cs (su color), lib (lo que te queda al mes) y cl (su color), cuo (cuota al mes),
+   la búsqueda), tot (coste total: precio, impuestos y gastos), hip (lo que te presta el banco), ga (garaje o trastero), cuo (cuota al mes),
    pc (true si el precio sale de una fuente; si no, es estimado) y pf (de dónde sale), ban (% que mira el banco),
    bol (% de tu bolsillo con lo de cada mes), paso (en qué punto va), sig {t, d} (lo próximo que te toca y para cuándo), h [{d, t}] (qué ha pasado),
    url (anuncio o noticia), mail {to, s, b} (correo ya redactado), prom (promotora), ver (última comprobación),
@@ -42,7 +42,7 @@ const vivHist = x =>
     : '';
 const vivBtns = x => {
   const m = vivMail(x.mail);
-  return `<div class="vvb">${m ? `<a class="btn sm" href="${esc(m)}">${I('message-square', 'sm')} Escribir</a>` : ''}${x.url ? `<a class="btn sm ghost" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${I('external-link', 'sm')} Anuncio</a>` : ''}</div>`;
+  return `<div class="vvb">${m ? `<a class="btn sm" href="${esc(m)}">${I('message-square', 'sm')} Escribir</a>` : ''}${x.url ? `<a class="btn sm ghost" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${I('external-link', 'sm')} Fuente</a>` : ''}</div>`;
 };
 /* Color de cada cifra: el banco, con su norma general (hasta 35 % bien, hasta 40 % justo); el bolsillo, hasta 40 % bien y
    hasta 50 % justo; el ahorro, el que diga la búsqueda (ce). */
@@ -52,8 +52,8 @@ function vivCard(x) {
   const V = VIV_V[x.v] || ['Sin valorar', 'var(--mu)'],
     K = [
       ['Necesitas ahorrado', x.ent ? '≈ ' + eur0(x.ent) : '', x.ce],
-      ['Te sobran ahorros', x.sob != null && x.sob !== '' ? '≈ ' + eur0(x.sob) : '', x.cs],
-      ['Te queda al mes', x.lib != null && x.lib !== '' ? '≈ ' + eur0(x.lib) : '', x.cl]
+      ['Coste total', x.tot ? '≈ ' + eur0(x.tot) : '', ''],
+      ['Te presta el banco', x.hip ? '≈ ' + eur0(x.hip) : '', '']
     ].filter(f => f[1]),
     F = [
       ['Lo que mira el banco', x.ban ? vivPct(x.ban) + '<em>de tu sueldo se iría en la cuota; los bancos aceptan hasta el 35 %</em>' : ''],
@@ -69,9 +69,9 @@ function vivCard(x) {
       vivHist(x);
   return `<div class="card vvc" style="--vc:${V[1]}"><div class="vvt"><span class="vvv">${V[0]}</span><span class="vvty">${esc(x.t || '')}</span>${vivNew(x) ? '<span class="vvnw">Nueva</span>' : ''}</div>
   <div class="vvn">${esc(x.n)}</div>
-  <div class="mu">${[x.dor ? esc(x.dor) + ' dorm.' : '', x.m2 ? esc(x.m2) + ' m²' : '', x.z ? esc(x.z) : ''].filter(Boolean).join(' · ')}</div>
+  <div class="mu">${[x.dor ? esc(x.dor) + ' dorm.' : '', x.m2 ? esc(x.m2) + ' m²' : '', x.ga ? esc(x.ga) : '', x.z ? esc(x.z) : ''].filter(Boolean).join(' · ')}</div>
   <div class="vvp"><div><b>${x.cuo ? '≈ ' + eur0(x.cuo) : '—'}</b><span>al mes (estimado)</span></div><div><b>${x.pr ? eur0(x.pr) : 'Sin precio'}</b><span>precio${x.pr ? (x.pc ? ' <i class="vvok">' + I('check', 'sm') + 'confirmado</i>' : ' <i class="vvno">sin confirmar</i>') : ''}</span></div></div>
-  ${K.length ? `<div class="vvk3">${K.map(([k, v, c]) => `<div style="--tc:${VIV_TC[c] || 'var(--mu)'}"${c ? '' : ' class="nc"'}><b>${v}</b><span>${k}</span></div>`).join('')}</div><div class="mu vvest">≈ Estimado por la búsqueda: hipoteca a 30 años al 3 % con el aval de la Junta.</div>` : ''}
+  ${K.length ? `<div class="vvk3">${K.map(([k, v, c]) => `<div style="--tc:${VIV_TC[c] || 'var(--mu)'}"${c ? '' : ' class="nc"'}><b>${v}</b><span>${k}</span></div>`).join('')}</div><div class="mu vvest">≈ Estimado: impuestos y gastos incluidos, hipoteca a 30 años al 3 % con el aval de la Junta.</div>` : ''}
   ${vivStep(x)}${vivSig(x)}${det ? `<details class="vvdet"><summary>${I('chevron-down', 'sm')} Ver detalles</summary>${det}</details>` : ''}${vivBtns(x)}</div>`;
 }
 /* En qué punto va (paso: 0 encontrada, 1 pedida información, 2 con respuesta, 3 solicitada o visitada, 4 decidida). */
