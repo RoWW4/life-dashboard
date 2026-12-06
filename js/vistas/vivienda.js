@@ -25,7 +25,7 @@ const vivR = () => {
   const v = S.viv && typeof S.viv === 'object' ? S.viv : {};
   return { at: v.at || '', nov: v.nov, items: Array.isArray(v.items) ? v.items : [] };
 };
-const vivPct = n => (n || n === 0 ? String(Math.round(n * 10) / 10).replace('.', ',') + ' %' : '');
+const vivPct = n => (n || n === 0 ? String(Math.round(n * 10) / 10).replace('.', ',') + '%' : '');
 const vivMail = m =>
   m && m.to ? `mailto:${encodeURIComponent(m.to)}?subject=${encodeURIComponent(m.s || '')}&body=${encodeURIComponent(m.b || '')}` : '';
 /* Nueva: apareció en los últimos 3 días. */
@@ -56,8 +56,8 @@ const vivBtns = x => {
     `<div class="vvb">${m ? `<a class="btn sm" href="${esc(m)}">${I('message-square', 'sm')} Escribir</a>` : ''}${x.url ? `<a class="btn sm ghost" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${I('external-link', 'sm')} Fuente</a>` : ''}</div>`
   );
 };
-/* Color de cada cifra: el banco, con su norma general (hasta 35 % bien, hasta 40 % justo); el bolsillo, hasta 40 % bien y
-   hasta 50 % justo; el ahorro, el que diga la búsqueda (ce). */
+/* Color de cada cifra: el banco, con su norma general (hasta 35% bien, hasta 40% justo); el bolsillo, hasta 40% bien y
+   hasta 50% justo; el ahorro, el que diga la búsqueda (ce). */
 const VIV_TC = { ok: 'var(--ok)', wa: 'var(--wa)', er: 'var(--er)' };
 const vivLv = (n, a, b) => (n == null || n === '' ? '' : +n <= a ? 'ok' : +n <= b ? 'wa' : 'er');
 /* Primera letra en mayúscula (los textos de la búsqueda a veces empiezan en minúscula). */
@@ -73,7 +73,7 @@ const vivZ = z =>
   );
 /* Desglose del coste (des: [{k, p, v}], lo pone la búsqueda). k: iva, ajd, itp, gas u otro texto. */
 const VIV_D = {
-  iva: ['IVA', 'Impuesto de la vivienda nueva: 10 %, o 4 % en algunas VPO', '#f0b429'],
+  iva: ['IVA', 'Impuesto de la vivienda nueva: 10%, o 4% en algunas VPO', '#f0b429'],
   ajd: ['Impuesto de la escritura', 'AJD: se paga a la Junta al firmar ante notario', '#f08c3a'],
   itp: ['Impuesto de transmisión', 'ITP: en pisos de segunda mano, en lugar del IVA', '#f0b429'],
   gas: ['Notaría, registro, gestoría y tasación', 'Aproximado: depende de cada caso', '#a37cf0']
@@ -85,7 +85,7 @@ function vivCoste(x) {
     resto = Math.max(0, x.tot - x.pr - des.reduce((a, d) => a + +d.v, 0)),
     L = des.map(d => {
       const D = VIV_D[d.k] || [vivCap(d.k), '', '#8b95a7'];
-      return { t: D[0] + (d.p ? ` (${String(d.p).replace('.', ',')} %)` : ''), e: D[1], c: D[2], v: +d.v };
+      return { t: D[0] + (d.p ? ` (${String(d.p).replace('.', ',')}%)` : ''), e: D[1], c: D[2], v: +d.v };
     });
   // Sin desglose de la búsqueda: los gastos de la firma son 1.500 € (lo que usa la búsqueda) y el resto, impuestos.
   if (!des.length) {
@@ -104,18 +104,18 @@ function vivCoste(x) {
     const bp = Math.round((x.hip / x.pr) * 100);
     pay = `<div class="dh vvdh">${I('hand-coins', 'sm')} Cómo lo pagarías</div>
     <div class="vvbar"><i style="width:${pct(x.hip)};--dc:#3d9df5"></i><i style="width:${pct(x.ent)};--dc:${VIV_TC[x.ce] || 'var(--ok)'}"></i></div>
-    <ul class="vvdl">${vivPart('Te presta el banco', '≈ ' + eur0(x.hip), '#3d9df5', `El ${bp} % del precio${bp > 80 ? ', con el aval de la Junta' : ''}`)}${vivPart(
+    <ul class="vvdl">${vivPart('Te presta el banco', '≈ ' + eur0(x.hip), '#3d9df5', `El ${bp}% del precio${bp > 80 ? ', con el aval de la Junta' : ''}`)}${vivPart(
       'Pones tú de tus ahorros',
       '≈ ' + eur0(x.ent),
       VIV_TC[x.ce] || 'var(--ok)',
-      `El ${100 - bp} % del precio, más impuestos y gastos`
+      `El ${100 - bp}% del precio, más impuestos y gastos`
     )}</ul>`;
   }
   return `<div class="vvbox"><div class="dh vvdh">${I('receipt', 'sm')} Cuánto cuesta de verdad</div>${bar}
   <ul class="vvdl">${vivPart('Precio de la vivienda', eur0(x.pr), VIVC, x.pc ? 'Confirmado' : 'Sin confirmar')}${L.map(l => vivPart(l.t, '≈ ' + eur0(l.v), l.c, l.e)).join('')}</ul>
   <div class="vvtot"><span>Coste total</span><b>≈ ${eur0(x.tot)}</b></div>${pay}</div>`;
 }
-/* Cuánto de tu sueldo: barra hasta el 60 %, con la raya del límite. */
+/* Cuánto de tu sueldo: barra hasta el 60%, con la raya del límite. */
 const vivGauge = (t, n, lim, e) => {
   const c = VIV_TC[vivLv(n, lim, lim + 5)] || 'var(--mu)';
   return `<div class="vvga" style="--gc:${c}"><div class="vvgt"><span>${t}</span><b>${vivPct(n)}</b></div><div class="vvgb"><i style="width:${Math.min(100, (n / 60) * 100)}%"></i><s style="left:${(lim / 60) * 100}%"></s></div><em>${e}</em></div>`;
@@ -136,7 +136,7 @@ function vivCard(x, sinSig) {
     ].filter(f => f[1]),
     sueldo =
       x.ban || x.bol
-        ? `<div class="vvbox"><div class="dh vvdh">${I('wallet', 'sm')} Cuánto de tu sueldo</div>${x.ban ? vivGauge('Lo que mira el banco', x.ban, 35, 'Solo la cuota. Los bancos aceptan hasta el 35 % (la raya).') : ''}${
+        ? `<div class="vvbox"><div class="dh vvdh">${I('wallet', 'sm')} Cuánto de tu sueldo</div>${x.ban ? vivGauge('Lo que mira el banco', x.ban, 35, 'Solo la cuota. Los bancos aceptan hasta el 35% (la raya).') : ''}${
             x.bol ? vivGauge('Tu bolsillo', x.bol, 45, 'La cuota más lo que pagas cada mes.') : ''
           }</div>`
         : '',
@@ -147,7 +147,7 @@ function vivCard(x, sinSig) {
   <div class="vvhero"><div><span>Precio de la vivienda</span><b>${x.pr ? eur0(x.pr) : 'Sin precio'}</b>${x.pr ? (x.pc ? `<i class="vvok">${I('check', 'sm')}Confirmado</i>` : '<i class="vvno">Sin confirmar</i>') : ''}</div><div class="vvreal"><span>Total real</span><b>${x.tot ? '≈ ' + eur0(x.tot) : '—'}</b>${x.tot ? '' : '<i class="vves">Sin calcular todavía</i>'}${x.tot && x.pr ? `<i class="vves">+ ${eur0(x.tot - x.pr)} de impuestos y gastos</i>` : ''}</div></div>
   ${x.cuo ? `<div class="vvcuo">${I('calendar-days', 'sm')}<span>Cuota al mes</span><b>≈ ${eur0(x.cuo)}</b><em>estimada</em></div>` : ''}
   ${x.vm ? `<div class="vvm">${esc(vivCap(x.vm))}</div>` : ''}
-  ${vivCoste(x)}${sueldo}${x.cuo ? '<div class="mu vvest">≈ Cifras estimadas: hipoteca a 30 años al 3 %. Lo confirmado sale con su marca.</div>' : ''}
+  ${vivCoste(x)}${sueldo}${x.cuo ? '<div class="mu vvest">≈ Cifras estimadas: hipoteca a 30 años al 3%. Lo confirmado sale con su marca.</div>' : ''}
   ${vivStep(x)}${sinSig ? '' : vivSig(x)}${det ? `<details class="vvdet"><summary>${I('chevron-down', 'sm')} Más detalles e historial</summary>${det}</details>` : ''}${vivBtns(x)}</div>`;
 }
 /* En qué punto va (paso: 0 encontrada, 1 pedida información, 2 con respuesta, 3 solicitada o visitada, 4 decidida). */
@@ -162,7 +162,7 @@ const VIV_GUIA = [
   [
     'receipt',
     'Los impuestos',
-    'En vivienda nueva: IVA (10 %, o 4 % en algunas VPO) y el impuesto de la escritura. En segunda mano, en lugar del IVA, el ITP.'
+    'En vivienda nueva: IVA (10%, o 4% en algunas VPO) y el impuesto de la escritura. En segunda mano, en lugar del IVA, el ITP.'
   ],
   [
     'file-text',
@@ -172,9 +172,9 @@ const VIV_GUIA = [
   [
     'piggy-bank',
     'Lo que pones tú',
-    'El banco no presta el 100 %: suele prestar el 80 %, y con el aval de la Junta hasta el 95 %. El resto y todos los impuestos y gastos salen de tus ahorros. Conviene que te quede un colchón.'
+    'El banco no presta el 100%: suele prestar el 80%, y con el aval de la Junta hasta el 95%. El resto y todos los impuestos y gastos salen de tus ahorros. Conviene que te quede un colchón.'
   ],
-  ['wallet', 'La cuota', 'Los bancos piden que la cuota no pase del 35 % de tu sueldo.'],
+  ['wallet', 'La cuota', 'Los bancos piden que la cuota no pase del 35% de tu sueldo.'],
   [
     'calendar-days',
     'Los pagos durante la obra',
