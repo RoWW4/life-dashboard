@@ -33,7 +33,7 @@ const vivNew = x => x.alta && dayDiff(x.alta) >= -3;
 /* Lo próximo de una oportunidad: texto y, si tiene fecha, cuánto falta. */
 const vivSig = x =>
   x.sig && x.sig.t
-    ? `<div class="vvsig">${I('calendar-clock', 'sm')}<span>${esc(x.sig.t)}</span>${x.sig.d ? `<span class="chip ${dayDiff(x.sig.d) <= 0 ? 'wa' : ''}">${dayDiff(x.sig.d) === 0 ? 'Hoy' : fdc(x.sig.d)}</span>` : ''}</div>`
+    ? `<div class="vvsig">${I('calendar-clock', 'sm')}<span>${esc(vivCap(x.sig.t))}</span>${x.sig.d ? `<span class="chip ${dayDiff(x.sig.d) <= 0 ? 'wa' : ''}">${dayDiff(x.sig.d) === 0 ? 'Hoy' : fdc(x.sig.d)}</span>` : ''}</div>`
     : '';
 const vivHist = x =>
   (x.h || []).length
@@ -60,43 +60,141 @@ const vivBtns = x => {
    hasta 50 % justo; el ahorro, el que diga la búsqueda (ce). */
 const VIV_TC = { ok: 'var(--ok)', wa: 'var(--wa)', er: 'var(--er)' };
 const vivLv = (n, a, b) => (n == null || n === '' ? '' : +n <= a ? 'ok' : +n <= b ? 'wa' : 'er');
-function vivCard(x) {
+/* Primera letra en mayúscula (los textos de la búsqueda a veces empiezan en minúscula). */
+const vivCap = s => (s ? String(s).charAt(0).toUpperCase() + String(s).slice(1) : '');
+/* La zona sin «El Puerto» delante: todo es de El Puerto. «El Puerto (ubicación por confirmar)» → «Ubicación por confirmar». */
+const vivZ = z =>
+  vivCap(
+    String(z || '')
+      .replace(/^\s*El Puerto( de Santa Mar[ií]a)?\s*/i, '')
+      .replace(/^\((.*)\)$/, '$1')
+      .replace(/^[,·:-]\s*/, '')
+      .trim()
+  );
+/* Desglose del coste (des: [{k, p, v}], lo pone la búsqueda). k: iva, ajd, itp, gas u otro texto. */
+const VIV_D = {
+  iva: ['IVA', 'Impuesto de la vivienda nueva: 10 %, o 4 % en algunas VPO', '#f0b429'],
+  ajd: ['Impuesto de la escritura', 'AJD: se paga a la Junta al firmar ante notario', '#f08c3a'],
+  itp: ['Impuesto de transmisión', 'ITP: en pisos de segunda mano, en lugar del IVA', '#f0b429'],
+  gas: ['Notaría, registro, gestoría y tasación', 'Aproximado: depende de cada caso', '#a37cf0']
+};
+const vivPart = (t, v, c, e) => `<li style="--dc:${c}"><span><b>${t}</b>${e ? `<em>${e}</em>` : ''}</span><b>${v}</b></li>`;
+function vivCoste(x) {
+  if (!x.pr || !x.tot) return '';
+  const des = (Array.isArray(x.des) ? x.des : []).filter(d => d && +d.v > 0),
+    resto = Math.max(0, x.tot - x.pr - des.reduce((a, d) => a + +d.v, 0)),
+    L = des.map(d => {
+      const D = VIV_D[d.k] || [vivCap(d.k), '', '#8b95a7'];
+      return { t: D[0] + (d.p ? ` (${String(d.p).replace('.', ',')} %)` : ''), e: D[1], c: D[2], v: +d.v };
+    });
+  // Sin desglose de la búsqueda: los gastos de la firma son 1.500 € (lo que usa la búsqueda) y el resto, impuestos.
+  if (!des.length) {
+    const tx = x.tot - x.pr;
+    if (tx > 1500)
+      L.push(
+        { t: 'Impuestos', e: 'IVA (o ITP en segunda mano) y el de la escritura', c: '#f0b429', v: tx - 1500 },
+        { t: VIV_D.gas[0], e: VIV_D.gas[1], c: VIV_D.gas[2], v: 1500 }
+      );
+    else L.push({ t: 'Impuestos y gastos', e: 'IVA o ITP, escritura, notaría…', c: '#f08c3a', v: tx });
+  } else if (resto > 50) L.push({ t: 'Otros gastos', e: '', c: '#8b95a7', v: resto });
+  const pct = v => ((v / x.tot) * 100).toFixed(1) + '%',
+    bar = `<div class="vvbar"><i style="width:${pct(x.pr)};--dc:${VIVC}"></i>${L.map(l => `<i style="width:${pct(l.v)};--dc:${l.c}"></i>`).join('')}</div>`;
+  let pay = '';
+  if (x.hip && x.ent) {
+    const bp = Math.round((x.hip / x.pr) * 100);
+    pay = `<div class="dh vvdh">${I('hand-coins', 'sm')} Cómo lo pagarías</div>
+    <div class="vvbar"><i style="width:${pct(x.hip)};--dc:#3d9df5"></i><i style="width:${pct(x.ent)};--dc:${VIV_TC[x.ce] || 'var(--ok)'}"></i></div>
+    <ul class="vvdl">${vivPart('Te presta el banco', '≈ ' + eur0(x.hip), '#3d9df5', `El ${bp} % del precio${bp > 80 ? ', con el aval de la Junta' : ''}`)}${vivPart(
+      'Pones tú de tus ahorros',
+      '≈ ' + eur0(x.ent),
+      VIV_TC[x.ce] || 'var(--ok)',
+      `El ${100 - bp} % del precio, más impuestos y gastos`
+    )}</ul>`;
+  }
+  return `<div class="vvbox"><div class="dh vvdh">${I('receipt', 'sm')} Cuánto cuesta de verdad</div>${bar}
+  <ul class="vvdl">${vivPart('Precio de la vivienda', eur0(x.pr), VIVC, x.pc ? 'Confirmado' : 'Sin confirmar')}${L.map(l => vivPart(l.t, '≈ ' + eur0(l.v), l.c, l.e)).join('')}</ul>
+  <div class="vvtot"><span>Coste total</span><b>≈ ${eur0(x.tot)}</b></div>${pay}</div>`;
+}
+/* Cuánto de tu sueldo: barra hasta el 60 %, con la raya del límite. */
+const vivGauge = (t, n, lim, e) => {
+  const c = VIV_TC[vivLv(n, lim, lim + 5)] || 'var(--mu)';
+  return `<div class="vvga" style="--gc:${c}"><div class="vvgt"><span>${t}</span><b>${vivPct(n)}</b></div><div class="vvgb"><i style="width:${Math.min(100, (n / 60) * 100)}%"></i><s style="left:${(lim / 60) * 100}%"></s></div><em>${e}</em></div>`;
+};
+function vivCard(x, sinSig) {
   const V = VIV_V[x.v] || ['Sin valorar', 'var(--mu)'],
-    K = [
-      ['Necesitas ahorrado', x.ent ? '≈ ' + eur0(x.ent) : '', x.ce],
-      ['Coste total', x.tot ? '≈ ' + eur0(x.tot) : '', ''],
-      ['Te presta el banco', x.hip ? '≈ ' + eur0(x.hip) : '', '']
-    ].filter(f => f[1]),
+    pills = [
+      x.dor ? ['bed', esc(x.dor) + (/^1$/.test(x.dor) ? ' dormitorio' : ' dormitorios')] : '',
+      x.m2 ? ['move-horizontal', esc(String(x.m2).replace(/\s*m²/, '')) + ' m²'] : '',
+      x.ga ? ['car', esc(vivCap(x.ga))] : '',
+      vivZ(x.z) ? ['map-pin', esc(vivZ(x.z))] : ''
+    ].filter(Boolean),
     F = [
-      ['Lo que mira el banco', x.ban ? vivPct(x.ban) + '<em>de tu sueldo se iría en la cuota; los bancos aceptan hasta el 35 %</em>' : ''],
-      ['Tu bolsillo', x.bol ? vivPct(x.bol) + '<em>de tu sueldo, contando la cuota y lo que pagas cada mes</em>' : ''],
-      ['Precio', x.pr ? (x.pc ? 'Confirmado' : 'Sin confirmar') + (x.pf ? '<em>' + esc(x.pf) + '</em>' : '') : ''],
-      ['Disponibilidad', x.disp ? esc(x.disp) : ''],
+      ['Disponibilidad', x.disp ? esc(vivCap(x.disp)) : ''],
+      ['De dónde sale el precio', x.pf ? esc(vivCap(x.pf)) : ''],
       ['Promotora', x.prom ? esc(x.prom) : ''],
       ['Comprobado', x.ver ? rel(x.ver) : '']
     ].filter(f => f[1]),
-    det =
-      (x.vm ? `<div class="vvm">${esc(x.vm)}</div>` : '') +
-      (F.length ? `<dl class="vvf">${F.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>` : '') +
-      vivHist(x);
+    sueldo =
+      x.ban || x.bol
+        ? `<div class="vvbox"><div class="dh vvdh">${I('wallet', 'sm')} Cuánto de tu sueldo</div>${x.ban ? vivGauge('Lo que mira el banco', x.ban, 35, 'Solo la cuota. Los bancos aceptan hasta el 35 % (la raya).') : ''}${
+            x.bol ? vivGauge('Tu bolsillo', x.bol, 45, 'La cuota más lo que pagas cada mes.') : ''
+          }</div>`
+        : '',
+    det = (F.length ? `<dl class="vvf">${F.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>` : '') + vivHist(x);
   return `<div class="card vvc" style="--vc:${V[1]}"><div class="vvt"><span class="vvv">${V[0]}</span><span class="vvty">${esc(x.t || '')}</span>${vivNew(x) ? '<span class="vvnw">Nueva</span>' : ''}</div>
   <div class="vvn">${esc(x.n)}</div>
-  <div class="mu">${[x.dor ? esc(x.dor) + ' dorm.' : '', x.m2 ? esc(x.m2) + ' m²' : '', x.ga ? esc(x.ga) : '', x.z ? esc(x.z) : ''].filter(Boolean).join(' · ')}</div>
-  <div class="vvp"><div><b>${x.cuo ? '≈ ' + eur0(x.cuo) : '—'}</b><span>al mes (estimado)</span></div><div><b>${x.pr ? eur0(x.pr) : 'Sin precio'}</b><span>precio${x.pr ? (x.pc ? ' <i class="vvok">' + I('check', 'sm') + 'confirmado</i>' : ' <i class="vvno">sin confirmar</i>') : ''}</span></div></div>
-  ${K.length ? `<div class="vvk3">${K.map(([k, v, c]) => `<div style="--tc:${VIV_TC[c] || 'var(--mu)'}"${c ? '' : ' class="vvnc"'}><b>${v}</b><span>${k}</span></div>`).join('')}</div><div class="mu vvest">≈ Estimado: impuestos y gastos incluidos, hipoteca a 30 años al 3 % con el aval de la Junta.</div>` : ''}
-  ${vivStep(x)}${vivSig(x)}${det ? `<details class="vvdet"><summary>${I('chevron-down', 'sm')} Ver detalles</summary>${det}</details>` : ''}${vivBtns(x)}</div>`;
+  ${pills.length ? `<div class="vvpl">${pills.map(([i, t]) => `<span>${I(i, 'sm')}${t}</span>`).join('')}</div>` : ''}
+  <div class="vvhero"><div><span>Precio de la vivienda</span><b>${x.pr ? eur0(x.pr) : 'Sin precio'}</b>${x.pr ? (x.pc ? `<i class="vvok">${I('check', 'sm')}Confirmado</i>` : '<i class="vvno">Sin confirmar</i>') : ''}</div><div class="vvreal"><span>Total real</span><b>${x.tot ? '≈ ' + eur0(x.tot) : '—'}</b>${x.tot ? '' : '<i class="vves">Sin calcular todavía</i>'}${x.tot && x.pr ? `<i class="vves">+ ${eur0(x.tot - x.pr)} de impuestos y gastos</i>` : ''}</div></div>
+  ${x.cuo ? `<div class="vvcuo">${I('calendar-days', 'sm')}<span>Cuota al mes</span><b>≈ ${eur0(x.cuo)}</b><em>estimada</em></div>` : ''}
+  ${x.vm ? `<div class="vvm">${esc(vivCap(x.vm))}</div>` : ''}
+  ${vivCoste(x)}${sueldo}${x.cuo ? '<div class="mu vvest">≈ Cifras estimadas: hipoteca a 30 años al 3 %. Lo confirmado sale con su marca.</div>' : ''}
+  ${vivStep(x)}${sinSig ? '' : vivSig(x)}${det ? `<details class="vvdet"><summary>${I('chevron-down', 'sm')} Más detalles e historial</summary>${det}</details>` : ''}${vivBtns(x)}</div>`;
 }
 /* En qué punto va (paso: 0 encontrada, 1 pedida información, 2 con respuesta, 3 solicitada o visitada, 4 decidida). */
 const VIV_P = ['Encontrada', 'Pedida info', 'Respuesta', 'Solicitud', 'Decisión'];
 const vivStep = x => {
   const p = Math.max(0, Math.min(4, +x.paso || 0));
-  return `<div class="vvst" aria-label="En qué punto va: ${VIV_P[p]}"><div class="vvsb">${VIV_P.map((_, i) => `<i class="${i <= p ? 'on' : ''}"></i>`).join('')}</div><span>Paso ${p + 1} de 5 · <b>${VIV_P[p]}</b></span></div>`;
+  return `<ol class="vvst" aria-label="En qué punto va: ${VIV_P[p]}">${VIV_P.map((t, i) => `<li class="${i < p ? 'done' : i === p ? 'on' : ''}"><i>${i < p ? I('check', 'sm') : i + 1}</i><span>${t}</span></li>`).join('')}</ol>`;
 };
+/* Guía para la primera compra: qué mirar. */
+const VIV_GUIA = [
+  ['tag', 'El precio', 'Mira si es con o sin IVA y si el garaje y el trastero van incluidos o se pagan aparte.'],
+  [
+    'receipt',
+    'Los impuestos',
+    'En vivienda nueva: IVA (10 %, o 4 % en algunas VPO) y el impuesto de la escritura. En segunda mano, en lugar del IVA, el ITP.'
+  ],
+  [
+    'file-text',
+    'Los gastos de la firma',
+    'Notaría, registro, gestoría y tasación. Aquí se calculan con 1.500 €; te lo confirma el banco o la gestoría.'
+  ],
+  [
+    'piggy-bank',
+    'Lo que pones tú',
+    'El banco no presta el 100 %: suele prestar el 80 %, y con el aval de la Junta hasta el 95 %. El resto y todos los impuestos y gastos salen de tus ahorros. Conviene que te quede un colchón.'
+  ],
+  ['wallet', 'La cuota', 'Los bancos piden que la cuota no pase del 35 % de tu sueldo.'],
+  [
+    'calendar-days',
+    'Los pagos durante la obra',
+    'En obra nueva la promotora suele pedir una reserva y pagos a cuenta antes de la entrega. Pregunta el calendario de pagos.'
+  ],
+  [
+    'shield-check',
+    'Si es VPO',
+    'Tiene requisitos (ingresos, estar inscrita en el registro, no tener otra vivienda) y no se puede vender libremente durante años.'
+  ]
+];
+const vivGuia = () =>
+  `<details class="card vvgu"><summary>${tile('book-open', VIVC)}<span class="g"><span class="tt">Primera compra: qué mirar</span><em class="mu">Lo importante, explicado fácil</em></span>${I('chevron-down', 'sm')}</summary><ol>${VIV_GUIA.map(
+    ([i, t, e]) => `<li>${I(i, 'sm')}<span><b>${t}</b>${e}</span></li>`
+  ).join('')}</ol></details>`;
 /* Próximas y descartadas: filas sencillas. */
 const vivRow = x =>
   `<div class="row vvr">${tile(x.g === 'desc' ? 'x' : 'telescope', x.g === 'desc' ? 'var(--er)' : VIVC)}<span class="g"><span class="tt">${esc(x.n)}</span><em class="mu">${esc(
-    x.g === 'desc' ? x.md || 'Descartada' : [x.disp, x.z].filter(Boolean).join(' · ')
-  )}</em>${x.g === 'prox' && x.sig && x.sig.t ? `<em class="vvq">${I('arrow-right', 'sm')} ${esc(x.sig.t)}</em>` : ''}</span>${x.pr ? `<b class="vvrp">${eur0(x.pr)}</b>` : ''}${
+    x.g === 'desc' ? vivCap(x.md) || 'Descartada' : [vivCap(x.disp), vivZ(x.z)].filter(Boolean).join(' · ')
+  )}</em>${x.g === 'prox' && x.sig && x.sig.t ? `<em class="vvq">${I('arrow-right', 'sm')} ${esc(vivCap(x.sig.t))}</em>` : ''}</span>${x.pr ? `<b class="vvrp">${eur0(x.pr)}</b>` : ''}${
     x.url
       ? `<a class="ib" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer" aria-label="Ver noticia de ${esc(x.n)}">${I('external-link')}</a>`
       : ''
@@ -129,7 +227,7 @@ function vViv() {
       )
       .join('')}</div>${
       sig
-        ? `<div class="vvnext">${I('calendar-clock', 'sm')}<span><b>Te toca:</b> ${esc(sig.sig.t)}</span>${sig.sig.d ? `<span class="chip ${dayDiff(sig.sig.d) <= 0 ? 'wa' : ''}">${fdc(sig.sig.d)}</span>` : ''}</div>`
+        ? `<div class="vvnext">${I('calendar-clock', 'sm')}<span><b>Te toca:</b> ${esc(vivCap(sig.sig.t))}</span>${sig.sig.d ? `<span class="chip ${dayDiff(sig.sig.d) <= 0 ? 'wa' : ''}">${fdc(sig.sig.d)}</span>` : ''}</div>`
         : ''
     }`;
   let body;
@@ -137,8 +235,8 @@ function vViv() {
     body = `<div class="card">${empty('Aún no hay nada. Cuando la búsqueda diaria encuentre algo, aparecerá aquí.')}</div>`;
   else if (vivTab === 'act')
     body = act.length
-      ? `<div class="grid vvg">${act.map(vivCard).join('')}</div>`
-      : `<div class="card">${empty('Nada en estudio ahora mismo.')}</div>`;
+      ? `<div class="grid vvg">${act.map(x => vivCard(x, x === sig)).join('')}</div>${vivGuia()}`
+      : `<div class="card">${empty('Nada en estudio ahora mismo.')}</div>${vivGuia()}`;
   else {
     const L = vivTab === 'prox' ? prox : desc;
     body = `<div class="card">${
