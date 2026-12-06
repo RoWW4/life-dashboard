@@ -5,7 +5,9 @@
    pr (precio), dor (dormitorios, texto), m2 (texto), g (grupo: 'act' en estudio, 'prox' próxima, 'desc' descartada),
    v (veredicto: 'v' viable, 'a' ajustada, 'd' difícil, 'i' inviable), vm (el porqué, una frase), disp (disponibilidad),
    ent (necesitas ahorrado), ce (color de ese ahorro: 'ok' te llega con colchón, 'wa' justo, 'er' no te llega; lo pone
-   la búsqueda), cuo (cuota al mes), ban (% que mira el banco), bol (% de tu bolsillo con lo de cada mes), paso (en qué punto va), sig {t, d} (lo próximo que te toca y para cuándo), h [{d, t}] (qué ha pasado),
+   la búsqueda), sob (ahorros que te sobran) y cs (su color), lib (lo que te queda al mes) y cl (su color), cuo (cuota al mes),
+   pc (true si el precio sale de una fuente; si no, es estimado) y pf (de dónde sale), ban (% que mira el banco),
+   bol (% de tu bolsillo con lo de cada mes), paso (en qué punto va), sig {t, d} (lo próximo que te toca y para cuándo), h [{d, t}] (qué ha pasado),
    url (anuncio o noticia), mail {to, s, b} (correo ya redactado), prom (promotora), ver (última comprobación),
    alta (cuándo apareció), md (por qué se descartó). */
 let vivTab = 'act';
@@ -49,11 +51,14 @@ const vivLv = (n, a, b) => (n == null || n === '' ? '' : +n <= a ? 'ok' : +n <= 
 function vivCard(x) {
   const V = VIV_V[x.v] || ['Sin valorar', 'var(--mu)'],
     K = [
-      ['Ahorro', x.ent ? eur0(x.ent) : '', x.ce],
-      ['Banco', vivPct(x.ban), vivLv(x.ban, 35, 40)],
-      ['Tu bolsillo', vivPct(x.bol), vivLv(x.bol, 40, 50)]
+      ['Necesitas ahorrado', x.ent ? '≈ ' + eur0(x.ent) : '', x.ce],
+      ['Te sobran ahorros', x.sob != null && x.sob !== '' ? '≈ ' + eur0(x.sob) : '', x.cs],
+      ['Te queda al mes', x.lib != null && x.lib !== '' ? '≈ ' + eur0(x.lib) : '', x.cl]
     ].filter(f => f[1]),
     F = [
+      ['Lo que mira el banco', x.ban ? vivPct(x.ban) + '<em>de tu sueldo se iría en la cuota; los bancos aceptan hasta el 35 %</em>' : ''],
+      ['Tu bolsillo', x.bol ? vivPct(x.bol) + '<em>de tu sueldo, contando la cuota y lo que pagas cada mes</em>' : ''],
+      ['Precio', x.pr ? (x.pc ? 'Confirmado' : 'Sin confirmar') + (x.pf ? '<em>' + esc(x.pf) + '</em>' : '') : ''],
       ['Disponibilidad', x.disp ? esc(x.disp) : ''],
       ['Promotora', x.prom ? esc(x.prom) : ''],
       ['Comprobado', x.ver ? rel(x.ver) : '']
@@ -65,8 +70,8 @@ function vivCard(x) {
   return `<div class="card vvc" style="--vc:${V[1]}"><div class="vvt"><span class="vvv">${V[0]}</span><span class="vvty">${esc(x.t || '')}</span>${vivNew(x) ? '<span class="vvnw">Nueva</span>' : ''}</div>
   <div class="vvn">${esc(x.n)}</div>
   <div class="mu">${[x.dor ? esc(x.dor) + ' dorm.' : '', x.m2 ? esc(x.m2) + ' m²' : '', x.z ? esc(x.z) : ''].filter(Boolean).join(' · ')}</div>
-  <div class="vvp"><div><b>${x.cuo ? eur0(x.cuo) : '—'}</b><span>al mes</span></div><div><b>${x.pr ? eur0(x.pr) : 'Sin precio'}</b><span>precio</span></div></div>
-  ${K.length ? `<div class="vvk3">${K.map(([k, v, c]) => `<div style="--tc:${VIV_TC[c] || 'var(--mu)'}"${c ? '' : ' class="nc"'}><b>${v}</b><span>${k}</span></div>`).join('')}</div>` : ''}
+  <div class="vvp"><div><b>${x.cuo ? '≈ ' + eur0(x.cuo) : '—'}</b><span>al mes (estimado)</span></div><div><b>${x.pr ? eur0(x.pr) : 'Sin precio'}</b><span>precio${x.pr ? (x.pc ? ' <i class="vvok">' + I('check', 'sm') + 'confirmado</i>' : ' <i class="vvno">sin confirmar</i>') : ''}</span></div></div>
+  ${K.length ? `<div class="vvk3">${K.map(([k, v, c]) => `<div style="--tc:${VIV_TC[c] || 'var(--mu)'}"${c ? '' : ' class="nc"'}><b>${v}</b><span>${k}</span></div>`).join('')}</div><div class="mu vvest">≈ Estimado por la búsqueda: hipoteca a 30 años al 3 % con el aval de la Junta.</div>` : ''}
   ${vivStep(x)}${vivSig(x)}${det ? `<details class="vvdet"><summary>${I('chevron-down', 'sm')} Ver detalles</summary>${det}</details>` : ''}${vivBtns(x)}</div>`;
 }
 /* En qué punto va (paso: 0 encontrada, 1 pedida información, 2 con respuesta, 3 solicitada o visitada, 4 decidida). */
