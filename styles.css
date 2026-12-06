@@ -1819,10 +1819,10 @@ body.locked{overflow:hidden}body.locked .app,body.locked .fabs{visibility:hidden
 .vvn{font-size:20px;font-weight:750;letter-spacing:-.01em;margin:10px 0 8px}
 .vvpl{display:flex;flex-wrap:wrap;gap:6px}.vvpl span{display:inline-flex;align-items:center;gap:5px;font-size:13px;font-weight:550;color:var(--tx2);background:var(--hov);padding:5px 10px;border-radius:20px}.vvpl .i{color:var(--vc)}
 .vvhero{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0 8px}
-.vvhero>div{display:flex;flex-direction:column;align-items:flex-start;gap:3px;padding:12px;border-radius:16px;background:var(--bg2);border:1px solid var(--bd)}
+.vvhero>div{display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:12px;border-radius:16px;background:var(--bg2);border:1px solid var(--bd)}
 .vvhero>div>span{font-size:12.5px;color:var(--mu);font-weight:550}.vvhero b{font-size:22px;font-weight:780;letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1.15;white-space:nowrap}
 .vvhero .vvreal{background:linear-gradient(150deg,color-mix(in srgb,var(--ac) 28%,var(--card)),color-mix(in srgb,var(--ac) 8%,var(--card)));border-color:color-mix(in srgb,var(--ac) 45%,transparent)}.vvhero .vvreal>span{color:var(--ac2)}
-.vvhero i{font-style:normal;font-size:11.5px;font-weight:600;padding:2px 7px;border-radius:6px;display:inline-block;line-height:1.4}.vvhero i .i{vertical-align:-1px;margin-right:2px}.vvhero i .i{width:11px;height:11px}
+.vvhero i{margin-top:2px;font-style:normal;font-size:11.5px;font-weight:600;padding:2px 7px;border-radius:6px;display:inline-block;line-height:1.4}.vvhero i .i{vertical-align:-1px;margin-right:2px}.vvhero i .i{width:11px;height:11px}
 .vvok{color:var(--ok);background:var(--oks)}.vvno{color:var(--wa);background:var(--was)}.vves{color:var(--tx2);background:var(--hov)}
 .vvcuo{display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:14px;background:var(--bg2);font-size:14px}.vvcuo .i{color:var(--vc)}.vvcuo>span{flex:1;color:var(--tx2)}.vvcuo b{font-size:18px;font-weight:750;font-variant-numeric:tabular-nums}.vvcuo em{font-style:normal;font-size:11.5px;color:var(--mu)}
 .vvm{margin-top:10px;font-size:14px}
@@ -1845,4 +1845,4 @@ body.locked{overflow:hidden}body.locked .app,body.locked .fabs{visibility:hidden
 .vvst li.done i{background:var(--vc);border-color:var(--vc);color:#14161a}.vvst li.on i{border-color:var(--vc);color:var(--tx);box-shadow:0 0 0 4px color-mix(in srgb,var(--vc) 25%,transparent)}.vvst li.on{color:var(--tx);font-weight:650}
 .vvgu{margin-top:12px}.vvgu summary{list-style:none;display:flex;align-items:center;gap:10px;cursor:pointer}.vvgu summary::-webkit-details-marker{display:none}.vvgu summary .g{flex:1}.vvgu summary .tt{font-weight:650;display:block}.vvgu summary em{display:block;font-style:normal;font-size:12px}
 .vvgu[open] summary>.i{transform:rotate(180deg)}
-.vvgu ol{list-style:none;margin:12px 0 0;padding:0}.vvgu li{display:flex;gap:10px;padding:9px 0;border-top:1px solid var(--sep);font-size:14px;line-height:1.45}.vvgu li>.i{flex:none;color:#5bb8a6;margin-top:2px}.vvgu li b{display:block}
+.vvgu ol{list-style:none;margin:12px 0 0;padding:0}.vvgu li{display:flex;gap:10px;padding:9px 0;border-top:1px solid var(--sep);font-size:14px;line-height:1.45}.vvgu li>.i{flex:none;color:#5bb8a6;margin-top:2px}.vvgu li b{display:block;color:#5bb8a6;font-size:15px;font-weight:700;margin-bottom:3px}.vvgu li>span{color:var(--tx2)}

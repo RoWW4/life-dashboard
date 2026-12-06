@@ -15,7 +15,7 @@
 let vivTab = 'act';
 const VIV_V = {
   v: ['Viable', 'var(--ok)'],
-  a: ['Ajustada', 'var(--wa)'],
+  a: ['Viable, justa', 'var(--wa)'],
   d: ['Difícil', '#f08c3a'],
   i: ['No sale', 'var(--er)']
 };
@@ -125,7 +125,7 @@ function vivCard(x, sinSig) {
     pills = [
       x.dor ? ['bed', esc(x.dor) + (/^1$/.test(x.dor) ? ' dormitorio' : ' dormitorios')] : '',
       x.m2 ? ['move-horizontal', esc(String(x.m2).replace(/\s*m²/, '')) + ' m²'] : '',
-      x.ga ? ['car', esc(vivCap(x.ga))] : '',
+      x.ga ? ['car', esc(vivCap(String(x.ga).replace(/^\s*con\s+/i, '')))] : '',
       vivZ(x.z) ? ['map-pin', esc(vivZ(x.z))] : ''
     ].filter(Boolean),
     F = [
