@@ -9,7 +9,9 @@
    pc (true si el precio sale de una fuente; si no, es estimado) y pf (de dónde sale), ban (% que mira el banco),
    bol (% de tu bolsillo con lo de cada mes), paso (en qué punto va), sig {t, d} (lo próximo que te toca y para cuándo), h [{d, t}] (qué ha pasado),
    url (anuncio o noticia), mail {to, s, b} (correo ya redactado), prom (promotora), ver (última comprobación),
-   alta (cuándo apareció), md (por qué se descartó). */
+   alta (cuándo apareció), md (por qué se descartó).
+   Aparte, en S.vivReg (fuera de viv, para que la búsqueda no lo pise): la inscripción en el registro de demandantes
+   {alta, tipo, cad (caduca), ren (se puede renovar desde)}. Los datos se ponen en Supabase, no aquí. */
 let vivTab = 'act';
 const VIV_V = {
   v: ['Viable', 'var(--ok)'],
@@ -40,9 +42,19 @@ const vivHist = x =>
         .map(e => `<li><span class="mu">${fd(e.d)}</span>${esc(e.t)}</li>`)
         .join('')}</ol>`
     : '';
+/* Marcar a mano en qué punto va: «Ya he escrito» (paso 1) y «Me han contestado» (paso 2). */
+const vivPasoB = x => {
+  const p = +x.paso || 0;
+  return p < 2
+    ? `<div class="vvb"><button class="btn sm ghost" data-a="vpaso" data-i="${esc(x.id)}:${p < 1 ? 1 : 2}">${I(p < 1 ? 'check' : 'inbox', 'sm')} ${p < 1 ? 'Ya he escrito' : 'Me han contestado'}</button></div>`
+    : '';
+};
 const vivBtns = x => {
   const m = vivMail(x.mail);
-  return `<div class="vvb">${m ? `<a class="btn sm" href="${esc(m)}">${I('message-square', 'sm')} Escribir</a>` : ''}${x.url ? `<a class="btn sm ghost" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${I('external-link', 'sm')} Fuente</a>` : ''}</div>`;
+  return (
+    vivPasoB(x) +
+    `<div class="vvb">${m ? `<a class="btn sm" href="${esc(m)}">${I('message-square', 'sm')} Escribir</a>` : ''}${x.url ? `<a class="btn sm ghost" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${I('external-link', 'sm')} Fuente</a>` : ''}</div>`
+  );
 };
 /* Color de cada cifra: el banco, con su norma general (hasta 35 % bien, hasta 40 % justo); el bolsillo, hasta 40 % bien y
    hasta 50 % justo; el ahorro, el que diga la búsqueda (ce). */
@@ -84,7 +96,7 @@ const vivStep = x => {
 const vivRow = x =>
   `<div class="row vvr">${tile(x.g === 'desc' ? 'x' : 'telescope', x.g === 'desc' ? 'var(--er)' : VIVC)}<span class="g"><span class="tt">${esc(x.n)}</span><em class="mu">${esc(
     x.g === 'desc' ? x.md || 'Descartada' : [x.disp, x.z].filter(Boolean).join(' · ')
-  )}</em>${x.g === 'prox' && x.sig && x.sig.t ? `<em class="vvq">${I('arrow-right', 'sm')} ${esc(x.sig.t)}</em>` : ''}</span>${
+  )}</em>${x.g === 'prox' && x.sig && x.sig.t ? `<em class="vvq">${I('arrow-right', 'sm')} ${esc(x.sig.t)}</em>` : ''}</span>${x.pr ? `<b class="vvrp">${eur0(x.pr)}</b>` : ''}${
     x.url
       ? `<a class="ib" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer" aria-label="Ver noticia de ${esc(x.n)}">${I('external-link')}</a>`
       : ''
@@ -139,6 +151,18 @@ function vViv() {
   const at = D.at
     ? `<div class="mu vvat">${I('refresh-cw', 'sm')} Última búsqueda ${rel(D.at.slice(0, 10))}${D.at.length > 10 ? ' a las ' + D.at.slice(11, 16) : ''}${D.nov != null ? ' · ' + (D.nov ? D.nov + (D.nov === 1 ? ' novedad' : ' novedades') : 'sin novedades') : ''}</div>`
     : '';
+  const R = S.vivReg && typeof S.vivReg === 'object' ? S.vivReg : null,
+    reg =
+      R && R.alta
+        ? `<div class="card vvreg">${tile('id-card', VIVC)}<span class="g"><span class="tt">Tu inscripción en el registro</span><em class="mu">${[
+            R.tipo ? esc(R.tipo) : '',
+            'desde el ' + fd(R.alta)
+          ]
+            .filter(Boolean)
+            .join(' · ')}</em>${
+            R.cad ? `<em class="mu">Caduca el ${fd(R.cad)}${R.ren ? ` · se puede renovar desde el ${fd(R.ren)}` : ''}</em>` : ''
+          }</span>${R.cad ? `<span class="chip ${dayDiff(R.cad) < 0 ? 'er' : dayDiff(R.cad) <= 90 ? 'wa' : 'ok'}">${dayDiff(R.cad) < 0 ? 'Caducada' : 'Vigente'}</span>` : ''}</div>`
+        : '';
   return `<div class="hdr"><div><h2>Vivienda</h2><div class="sub help">Lo que encuentra la búsqueda diaria de vivienda.</div></div></div>
-  ${top}${body}${at}`;
+  ${top}${body}${reg}${at}`;
 }

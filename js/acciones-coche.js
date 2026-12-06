@@ -47,6 +47,23 @@ Object.assign(A, {
     render();
     window.scrollTo(0, 0);
   },
+  // Vivienda: marcar a mano «Ya he escrito» (1) o «Me han contestado» (2). i = 'id:paso'.
+  vpaso: i => {
+    const [id, p] = String(i).split(':'),
+      x = ((S.viv && S.viv.items) || []).find(y => y.id === id);
+    if (!x) return;
+    const antes = JSON.stringify(x);
+    x.paso = Math.max(+x.paso || 0, +p);
+    x.h = [...(x.h || []), { d: iso(new Date()), t: +p === 1 ? 'Escribiste pidiendo información' : 'Te han contestado' }];
+    save();
+    render();
+    toast(+p === 1 ? 'Apuntado: ya has escrito' : 'Apuntado: te han contestado', () => {
+      Object.keys(x).forEach(k => delete x[k]);
+      Object.assign(x, JSON.parse(antes));
+      save();
+      render();
+    });
+  },
   ctab: i => {
     carTab = i;
     render();
