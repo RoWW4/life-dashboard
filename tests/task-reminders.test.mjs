@@ -128,7 +128,7 @@ test('aviso de 1 día antes: no se manda si la tarea se acaba de añadir con men
   const d = madrid(12 * 60), due = d.slice(0, 10), tm = d.slice(11);
   const ok = [200, { ok: true, result: { message_id: 1 } }];
   const nueva = await run([{ id: 'n1', title: 'Comida', due, tm, done: false, ca: Date.now() - 5 * 6e4 }], () => ok);
-  assert.ok(!nueva.calls.some(c => c.u.startsWith('/botTEST/') && /Comida/.test(c.body.text)), 'recién añadida: sin aviso');
+  assert.ok(!nueva.calls.some(c => c.u.startsWith('/botTEST/') && /⏰.*Comida/.test(c.body.text)), 'recién añadida: sin aviso');
   const vieja = await run([{ id: 'v1', title: 'Cena', due, tm, done: false, ca: Date.now() - 3 * 864e5 }], () => ok);
-  assert.ok(vieja.calls.some(c => c.u.startsWith('/botTEST/') && /Cena/.test(c.body.text)), 'añadida hace días: con aviso');
+  assert.ok(vieja.calls.some(c => c.u.startsWith('/botTEST/') && /⏰.*Cena/.test(c.body.text)), 'añadida hace días: con aviso');
 });

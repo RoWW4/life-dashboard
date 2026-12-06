@@ -29,7 +29,7 @@ const quien = () => (psuOn() ? ' (pedida desde el panel, con la usuaria delante)
 
 const diag = [];
 const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid' }).format(new Date()); // AAAA-MM-DD en España
-let bookedToday = 0, held = null;
+let bookedToday = 0, held = null, futuros = 0, nota = '';
 const accUrl = acc => `/accounts/${encodeURIComponent(acc)}`;
 
 /* Retención (PDNG) a bank_pending. La de la consulta de prueba no se repite si ya vino en la normal. */
@@ -102,7 +102,16 @@ try {
 
   for (const acc of accounts) {
     let list;
-    try { list = await fetchTx(acc, { date_from: from }); }
+    // Se piden también los próximos días: los movimientos de fin de semana el banco los fecha el lunes siguiente.
+    // Si el banco no acepta una fecha futura, se repite la consulta como antes (hasta hoy).
+    try {
+      try { list = await fetchTx(acc, { date_from: from, date_to: day(-4) }); }
+      catch (e) {
+        if (transient(e)) throw e;
+        nota = (`El banco no acepta fechas futuras: ${e.status ?? ''} ${(e.body || e.message).slice(0, 120)}`);
+        list = await fetchTx(acc, { date_from: from });
+      }
+    }
     catch (e) {
       if (!transient(e)) throw e;
       diag.push(`❌ Movimientos desde ${from}: ${e.status} ${(e.body || '').slice(0, 160)}${e.rid ? ' · id ' + e.rid : ''}`);
@@ -123,6 +132,7 @@ try {
         if (t.status === 'PDNG') addPend(acc, t, date, amount, desc);
         continue;
       }
+      if (date > today) futuros++;
       if (acc === accounts[0] && date === today) bookedToday += amount;
       let ref = t.entry_reference || t.transaction_id;
       if (!ref) { const b = `${date}|${amount}|${desc}`; seen[b] = (seen[b] || 0) + 1; ref = b + '|' + seen[b]; }
@@ -160,7 +170,7 @@ try {
   if (pend.size) await sb('bank_pending?on_conflict=id', { method: 'POST', body: [...pend.values()], prefer: 'resolution=merge-duplicates,return=minimal' });
   await sb(`bank_pending?user_id=eq.${uid()}&conn=eq.${CONN}${pend.size ? `&id=not.in.(${[...pend.keys()].join(',')})` : ''}`, { method: 'DELETE', prefer: 'return=minimal' });
   await setStatus({ last_sync: new Date().toISOString(), last_error: null, fail_count: 0, valid_until: (sess.access && sess.access.valid_until) || st.valid_until, ...(bal || {}) }, CONN);
-  await log('INFO', 'bank-sync', 'Sincronización correcta' + quien(), { func: 'main', detail: `${total} revisados, ${rows.size} nuevos, ${pend.size} pendientes${diag.length ? ', con consulta reducida' : ''}${prueba.length ? ' | Prueba de retenciones: ' + prueba.join(' | ') : ''}${held ? ` | Saldos del banco: ${held.types.join(', ') || 'ninguno'}${held.pair ? ` (${held.pair}): ${held.held < 0 ? 'hay dinero retenido' : 'sin retenciones'}` : ''}` : ''}` });
+  await log('INFO', 'bank-sync', 'Sincronización correcta' + quien(), { func: 'main', detail: `${total} revisados, ${rows.size} nuevos, ${pend.size} pendientes, ${futuros} con fecha futura${nota ? ' | ' + nota : ''}${diag.length ? ', con consulta reducida' : ''}${prueba.length ? ' | Prueba de retenciones: ' + prueba.join(' | ') : ''}${held ? ` | Saldos del banco: ${held.types.join(', ') || 'ninguno'}${held.pair ? ` (${held.pair}): ${held.held < 0 ? 'hay dinero retenido' : 'sin retenciones'}` : ''}` : ''}` });
   await job('bank-sync', 'ok');
   summary(`## ✅ Sincronizado${quien()}\n\n${total} movimientos revisados (${rows.size} nuevos) y ${pend.size} pendientes en ${accounts.length} cuenta(s). Los repetidos se ignoran.` +
     (bal ? `\n\nSaldo de la cuenta guardado (tipo ${bal.balance_type}).` : '\n\nEl banco no dio el saldo de la cuenta: se mantiene el último.') +
