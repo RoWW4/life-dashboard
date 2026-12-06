@@ -147,8 +147,8 @@ function vivCard(x, sinSig) {
   <div class="vvhero"><div><span>Precio de la vivienda</span><b>${x.pr ? eur0(x.pr) : 'Sin precio'}</b>${x.pr ? (x.pc ? `<i class="vvok">${I('check', 'sm')}Confirmado</i>` : '<i class="vvno">Sin confirmar</i>') : ''}</div><div class="vvreal"><span>Total real</span><b>${x.tot ? '≈ ' + eur0(x.tot) : '—'}</b>${x.tot ? '' : '<i class="vves">Sin calcular todavía</i>'}${x.tot && x.pr ? `<i class="vves">+ ${eur0(x.tot - x.pr)} de impuestos y gastos</i>` : ''}</div></div>
   ${x.cuo ? `<div class="vvcuo">${I('calendar-days', 'sm')}<span>Cuota al mes</span><b>≈ ${eur0(x.cuo)}</b><em>estimada</em></div>` : ''}
   ${x.vm ? `<div class="vvm">${esc(vivCap(x.vm))}</div>` : ''}
-  ${vivCoste(x)}${sueldo}${x.cuo ? '<div class="mu vvest">≈ Cifras estimadas: hipoteca a 30 años al 3%. Lo confirmado sale con su marca.</div>' : ''}
-  ${vivStep(x)}${sinSig ? '' : vivSig(x)}${det ? `<details class="vvdet"><summary>${I('chevron-down', 'sm')} Más detalles e historial</summary>${det}</details>` : ''}${vivBtns(x)}</div>`;
+  ${vivStep(x)}${sinSig ? '' : vivSig(x)}
+  <details class="vvmas"><summary><span>Ver desglose, sueldo e historial</span>${I('chevron-down', 'sm')}</summary>${vivCoste(x)}${sueldo}${x.cuo ? '<div class="mu vvest">≈ Cifras estimadas: hipoteca a 30 años al 3%. Lo confirmado sale con su marca.</div>' : ''}${det ? `<div class="vvbox">${det}</div>` : ''}</details>${vivBtns(x)}</div>`;
 }
 /* En qué punto va (paso: 0 encontrada, 1 pedida información, 2 con respuesta, 3 solicitada o visitada, 4 decidida). */
 const VIV_P = ['Encontrada', 'Pedida info', 'Respuesta', 'Solicitud', 'Decisión'];
