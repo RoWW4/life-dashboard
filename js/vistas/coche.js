@@ -570,6 +570,10 @@ function vCoche() {
       gy = gm.slice(0, 4),
       TM = T.filter(x => mon(x.date) === gm).sort((a, b) => b.date.localeCompare(a.date)),
       nx = carNext(c, K),
+      // «Lo próximo» enseña solo lo de este año y el siguiente; lo más lejano se cuenta abajo.
+      pxAll = nx.filter(o => o.k !== 'kia'),
+      px = pxAll.filter(o => !o.d || +o.d.slice(0, 4) <= +TD().slice(0, 4) + 1),
+      pxLater = pxAll.length - px.length,
       lv = carLive(),
       TR = carTrips(),
       mes = cap(new Intl.DateTimeFormat('es-ES', { month: 'long' }).format(md)) + (gy === y ? '' : ' ' + gy);
@@ -587,7 +591,8 @@ function vCoche() {
         'coche',
         'prox',
         `${I('calendar-clock')} Lo próximo`,
-        (nx.some(o => o.k !== 'kia') ? fold('car-prox', nx.filter(o => o.k !== 'kia').map(carNextRow), 5) : empty('Nada a la vista.')) +
+        (px.length ? fold('car-prox', px.map(carNextRow), 5) : empty('Nada a la vista.')) +
+          (pxLater ? `<div class="mu" style="margin-top:6px;font-size:13px">Y ${pxLater} más para dentro de más de un año.</div>` : '') +
           `<button class="morebtn" data-a="cmt" data-i="">${I('plus')} Añadir fecha</button>`,
         'hl'
       ),
