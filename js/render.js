@@ -14,6 +14,7 @@ const V_ = {
   coche: vCoche,
   mascotas: vMascotas,
   comidas: vComidas,
+  viv: vViv,
   ajus: vAjus
 };
 function theme() {

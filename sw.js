@@ -3,7 +3,7 @@
 //   lleva otro ?v= y se descarga aparte).
 // - La página: red primero (para coger siempre la versión nueva) y copia guardada si la red no contesta en 4 s.
 // - El resto de archivos propios (config, imágenes, manifiesto): copia guardada al momento y se actualiza por detrás.
-const C = 'ldb-shell-v328';
+const C = 'ldb-shell-v329';
 const SHELL = [
   './',
   'index.html',
@@ -27,6 +27,7 @@ const SHELL = [
   'js/vistas/coche.js',
   'js/vistas/mascotas.js',
   'js/vistas/comidas.js',
+  'js/vistas/vivienda.js',
   'js/vistas/ajustes.js',
   'js/render.js',
   'js/formularios.js',

@@ -41,6 +41,12 @@ Object.assign(A, {
       { enableHighAccuracy: true, timeout: 10000, maximumAge: 30000 }
     );
   },
+  // Vivienda: pestañas (vistas/vivienda.js).
+  vtab: i => {
+    vivTab = i;
+    render();
+    window.scrollTo(0, 0);
+  },
   ctab: i => {
     carTab = i;
     render();

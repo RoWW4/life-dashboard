@@ -223,6 +223,7 @@ const SEC = [
   ['salud', 'heart-pulse', 'Salud', 'Salud'],
   ['coche', 'car', 'Coche', 'Coche'],
   ['mascotas', 'paw-print', 'Mascotas', 'Mascotas'],
+  ['viv', 'key-round', 'Vivienda', 'Vivienda'],
   ['ajus', 'settings', 'Ajustes', 'Ajustes']
 ];
 const FAILMAX = 3; // fallos seguidos del banco antes de avisar (y de que GitHub mande correo)
