@@ -121,7 +121,9 @@ const vivGauge = (t, n, lim, e) => {
   return `<div class="vvga" style="--gc:${c}"><div class="vvgt"><span>${t}</span><b>${vivPct(n)}</b></div><div class="vvgb"><i style="width:${Math.min(100, (n / 60) * 100)}%"></i><s style="left:${(lim / 60) * 100}%"></s></div><em>${e}</em></div>`;
 };
 function vivCard(x, sinSig) {
-  const V = VIV_V[x.v] || ['Sin valorar', 'var(--mu)'],
+  // «Viable» va en naranja hasta que el trato avanza (paso 3: solicitud hecha o visita); entonces, en verde.
+  const V0 = VIV_V[x.v] || ['Sin valorar', 'var(--mu)'],
+    V = (x.v === 'v' || x.v === 'a') && (+x.paso || 0) < 3 ? [V0[0], 'var(--wa)'] : V0,
     pills = [
       x.dor ? ['bed', esc(x.dor) + (/^1$/.test(x.dor) ? ' dormitorio' : ' dormitorios')] : '',
       x.m2 ? ['move-horizontal', esc(String(x.m2).replace(/\s*m²/, '')) + ' m²'] : '',
