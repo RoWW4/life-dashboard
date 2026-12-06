@@ -136,8 +136,8 @@ function vivCard(x, sinSig) {
     ].filter(f => f[1]),
     sueldo =
       x.ban || x.bol
-        ? `<div class="vvbox"><div class="dh vvdh">${I('wallet', 'sm')} Cuánto de tu sueldo</div>${x.ban ? vivGauge('Lo que mira el banco', x.ban, 35, 'Solo la cuota. Los bancos aceptan hasta el 35% (la raya).') : ''}${
-            x.bol ? vivGauge('Tu bolsillo', x.bol, 45, 'La cuota más lo que pagas cada mes.') : ''
+        ? `<div class="vvbox"><div class="dh vvdh">${I('wallet', 'sm')} Cuánto de tu sueldo</div>${x.ban ? vivGauge('Lo que mira el banco', x.ban, 35, 'Los bancos aceptan hasta el 35% (la raya).') : ''}${
+            x.bol ? vivGauge('Tu bolsillo', x.bol, 45, 'Cuota más tus pagos de cada mes.') : ''
           }</div>`
         : '',
     det = (F.length ? `<dl class="vvf">${F.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>` : '') + vivHist(x);
@@ -148,7 +148,7 @@ function vivCard(x, sinSig) {
   ${x.cuo ? `<div class="vvcuo">${I('calendar-days', 'sm')}<span>Cuota al mes</span><b>≈ ${eur0(x.cuo)}</b><em>estimada</em></div>` : ''}
   ${x.vm ? `<div class="vvm">${esc(vivCap(x.vm))}</div>` : ''}
   ${vivStep(x)}${sinSig ? '' : vivSig(x)}
-  <details class="vvmas"><summary><span>Ver desglose, sueldo e historial</span>${I('chevron-down', 'sm')}</summary>${vivCoste(x)}${sueldo}${x.cuo ? '<div class="mu vvest">≈ Cifras estimadas: hipoteca a 30 años al 3%. Lo confirmado sale con su marca.</div>' : ''}${det ? `<div class="vvbox">${det}</div>` : ''}</details>${vivBtns(x)}</div>`;
+  <details class="vvmas"><summary><span>Ver desglose, sueldo e historial</span>${I('chevron-down', 'sm')}</summary>${vivCoste(x)}${sueldo}${x.cuo ? '<div class="mu vvest">≈ Estimado con hipoteca a 30 años al 3%.</div>' : ''}${det ? `<div class="vvbox">${det}</div>` : ''}</details>${vivBtns(x)}</div>`;
 }
 /* En qué punto va (paso: 0 encontrada, 1 pedida información, 2 con respuesta, 3 solicitada o visitada, 4 decidida). */
 const VIV_P = ['Encontrada', 'Pedida info', 'Respuesta', 'Solicitud', 'Decisión'];
