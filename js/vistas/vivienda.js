@@ -71,7 +71,7 @@ function vivCard(x) {
   <div class="vvn">${esc(x.n)}</div>
   <div class="mu">${[x.dor ? esc(x.dor) + ' dorm.' : '', x.m2 ? esc(x.m2) + ' m²' : '', x.ga ? esc(x.ga) : '', x.z ? esc(x.z) : ''].filter(Boolean).join(' · ')}</div>
   <div class="vvp"><div><b>${x.cuo ? '≈ ' + eur0(x.cuo) : '—'}</b><span>al mes (estimado)</span></div><div><b>${x.pr ? eur0(x.pr) : 'Sin precio'}</b><span>precio${x.pr ? (x.pc ? ' <i class="vvok">' + I('check', 'sm') + 'confirmado</i>' : ' <i class="vvno">sin confirmar</i>') : ''}</span></div></div>
-  ${K.length ? `<div class="vvk3">${K.map(([k, v, c]) => `<div style="--tc:${VIV_TC[c] || 'var(--mu)'}"${c ? '' : ' class="nc"'}><b>${v}</b><span>${k}</span></div>`).join('')}</div><div class="mu vvest">≈ Estimado: impuestos y gastos incluidos, hipoteca a 30 años al 3 % con el aval de la Junta.</div>` : ''}
+  ${K.length ? `<div class="vvk3">${K.map(([k, v, c]) => `<div style="--tc:${VIV_TC[c] || 'var(--mu)'}"${c ? '' : ' class="vvnc"'}><b>${v}</b><span>${k}</span></div>`).join('')}</div><div class="mu vvest">≈ Estimado: impuestos y gastos incluidos, hipoteca a 30 años al 3 % con el aval de la Junta.</div>` : ''}
   ${vivStep(x)}${vivSig(x)}${det ? `<details class="vvdet"><summary>${I('chevron-down', 'sm')} Ver detalles</summary>${det}</details>` : ''}${vivBtns(x)}</div>`;
 }
 /* En qué punto va (paso: 0 encontrada, 1 pedida información, 2 con respuesta, 3 solicitada o visitada, 4 decidida). */
@@ -82,7 +82,7 @@ const vivStep = x => {
 };
 /* Próximas y descartadas: filas sencillas. */
 const vivRow = x =>
-  `<div class="row vvr">${tile(x.g === 'desc' ? 'x' : 'telescope', x.g === 'desc' ? 'var(--mu)' : VIVC)}<span class="g"><span class="tt">${esc(x.n)}</span><em class="mu">${esc(
+  `<div class="row vvr">${tile(x.g === 'desc' ? 'x' : 'telescope', x.g === 'desc' ? 'var(--er)' : VIVC)}<span class="g"><span class="tt">${esc(x.n)}</span><em class="mu">${esc(
     x.g === 'desc' ? x.md || 'Descartada' : [x.disp, x.z].filter(Boolean).join(' · ')
   )}</em>${x.g === 'prox' && x.sig && x.sig.t ? `<em class="vvq">${I('arrow-right', 'sm')} ${esc(x.sig.t)}</em>` : ''}</span>${
     x.url
@@ -107,7 +107,7 @@ function vViv() {
   const PH = {
       act: ['En estudio', 'search', '#3d9df5'],
       prox: ['Próximas', 'telescope', '#a37cf0'],
-      desc: ['Descartadas', 'x', '#8d9099']
+      desc: ['Descartadas', 'x', '#e5534b']
     },
     sig = tod[0],
     top = `<div class="vvph" role="tablist" aria-label="Vivienda">${tabs
