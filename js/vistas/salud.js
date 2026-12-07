@@ -106,8 +106,6 @@ async function hlLoad() {
 const hlPaint = () => {
   const e = document.getElementById('hlbox');
   if (e) e.innerHTML = hlHTML();
-  const o = document.getElementById('fobjbox');
-  if (o) o.innerHTML = fobjHTML();
   const b = document.querySelector('.hlsb');
   if (b) b.outerHTML = hlSyncBtn();
 };
@@ -681,6 +679,7 @@ function fitHTML() {
   const viejo = lun <= addD(td, -400);
   return `<div class="hlw fitw"><div class="hlwh fith"><b>Entrenos</b><div class="fitnav"><button class="btn ghost sm ico" data-a="fitw" data-i="-1" ${viejo ? 'disabled' : ''} aria-label="Semana anterior">${I('chevron-left', 'sm')}</button><span>${rango}</span><button class="btn ghost sm ico" data-a="fitw" data-i="1" ${fitW >= 0 ? 'disabled' : ''} aria-label="Semana siguiente">${I('chevron-right', 'sm')}</button></div><button class="btn ghost sm" data-a="fitm">${I('calendar-days', 'sm')} Mes</button></div>
     <div class="fitwk" role="group" aria-label="Entrenos de la semana">${semana}</div>
+    ${fobjLinea(lun)}
     ${fitW ? `<div class="mu fitsub">${L.length ? L.length + (L.length === 1 ? ' entreno esa semana' : ' entrenos esa semana') : 'Sin entrenos esa semana'}</div>` : `<div class="mu fitsub">Últimos entrenos</div>`}
     <ul class="fitl">${fitLista(L)}</ul>${!fitW && HLE.length > fitN ? `<button class="btn ghost sm fitmas" data-a="fitmas">${I('chevron-down', 'sm')} Ver más</button>` : ''}</div>`;
 }
@@ -882,39 +881,35 @@ const fobjDias = lun => {
   const dom = addD(lun, 6);
   return new Set((HLE || []).filter(e => e.day >= lun && e.day <= dom).map(e => e.day));
 };
-function fobjHTML() {
-  if (!sb || !user) return empty('Inicia sesión para ver tu objetivo: se marca solo con los entrenos del reloj.');
-  if (HLE === null) return '<div class="mu">Cargando…</div>';
+// Racha: semanas seguidas cumpliendo, hasta la semana «lun» (la actual cuenta solo si ya se cumplió).
+function fobjRacha(lun) {
   const m = fobjMeta(),
-    td = TD(),
-    lun = fitLun(td),
-    D = fobjDias(lun),
-    v = D.size,
-    hecho = v >= m,
     ok = l => fobjDias(l).size >= m,
-    quedan = dd(addD(lun, 6), td),
-    falta = m - v;
-  const dias = ['L', 'M', 'X', 'J', 'V', 'S', 'D']
-    .map((l, i) => {
-      const d = addD(lun, i),
-        L = fitDe(d),
-        t = L.length ? fitTipo(L[L.length - 1]) : null;
-      const tit = fitDia(d) + (L.length ? ': ' + [...new Set(L.map(e => fitTipo(e).n.toLowerCase()))].join(', ') : '');
-      return `<i class="${t ? 'ok' : ''}${d === td ? ' hoy' : ''}${d > td ? ' fut' : ''}"${t ? ` style="--c:${t.c}"` : ''} title="${tit}">${t ? I(t.ic, 'sm') : l}</i>`;
-    })
-    .join('');
-  const sem = [...Array(8)].map((_, i) => addD(lun, -7 * (7 - i))),
-    hist = sem
-      .map(l => `<i class="${ok(l) ? 'ok' : l === lun ? 'cur' : ''}" title="Semana del ${fd(l)}: ${fobjDias(l).size} de ${m}"></i>`)
-      .join('');
+    td = TD();
   let r = ok(lun) ? 1 : 0;
   for (let l = addD(lun, -7); l > addD(td, -400) && ok(l); l = addD(l, -7)) r++;
-  return `<div class="fobj"><div class="fobjh"><span class="hico">${I('calendar-check')}</span><div class="fobjn"><b>${v} de ${m} días</b><span>con entreno esta semana</span></div><button class="ib" data-a="fobj" aria-label="Cambiar el objetivo" title="Cambiar el objetivo">${I('pencil', 'sm')}</button></div>
-    <div class="fobjbar${hecho ? ' ok' : ''}"><i style="width:${Math.min(100, (v / m) * 100).toFixed(1)}%"></i></div>
-    <div class="fobjs">${dias}</div>
-    <div class="fobjd">${hecho ? `<span class="chip ok">${I('check', 'sm')} Objetivo cumplido</span>` : `<span class="fobjf">${falta === 1 ? 'Falta 1 día' : 'Faltan ' + falta + ' días'} · ${quedan ? (quedan === 1 ? 'queda 1 día' : 'quedan ' + quedan + ' días') : 'hoy es el último día'}${falta > quedan + 1 ? ' (esta semana ya no llega)' : ''}</span>`}</div>
-    <div class="fobjhis"><span class="fobjw">${hist}</span><span class="mu">${r ? `${I('flame', 'sm')} Racha: ${r} ${r === 1 ? 'semana' : 'semanas'}` : 'Últimas 8 semanas'}</span></div></div>
-  <div class="mu fobjp">${I('info', 'sm')} Se marca solo con los entrenos del reloj (caminar, bici, gimnasio…)</div>`;
+  return r;
+}
+/* Línea del objetivo, debajo de la semana de Entrenos: lo hecho esa semana frente a la meta (un tramo por día) y la racha. */
+function fobjLinea(lun) {
+  const m = fobjMeta(),
+    td = TD(),
+    v = fobjDias(lun).size,
+    hecho = v >= m,
+    cur = lun === fitLun(td),
+    quedan = dd(addD(lun, 6), td),
+    falta = m - v,
+    r = fobjRacha(lun);
+  const est = hecho
+    ? `${I('check', 'sm')} ¡Cumplido!`
+    : cur
+      ? `${falta === 1 ? 'Falta 1 día' : 'Faltan ' + falta + ' días'}${quedan ? '' : ' · último día'}`
+      : 'No se cumplió';
+  const racha =
+    r > 1 || (r === 1 && hecho) ? `<span class="fobjr">${I('flame', 'sm')} ${r} ${r === 1 ? 'semana' : 'semanas seguidas'}</span>` : '';
+  const edit = `<button class="ib fobje" data-a="fobj" aria-label="Cambiar el objetivo" title="Cambiar el objetivo (${m} días)">${I('pencil', 'sm')}</button>`;
+  const seg = [...Array(Math.max(m, v))].map((_, i) => `<i class="${i < v ? 'ok' : ''}"></i>`).join('');
+  return `<div class="fobjl${hecho ? ' ok' : ''}"><div class="fobjt"><b>${v} de ${m} días</b><span class="${hecho ? 'okt' : ''}">${est}</span>${edit}</div><div class="fobjseg">${seg}</div>${racha ? `<div class="fobjrr">${racha}</div>` : ''}</div>`;
 }
 function vSalud() {
   setTimeout(hlOpen);
@@ -922,7 +917,6 @@ function vSalud() {
     n = st.next ? dayDiff(st.next) : null;
   const add = `<div class="f inl" style="margin-top:12px"><input id="sa1" type="date" value="${TD()}" max="${TD()}" aria-label="Fecha de inicio"><button class="btn" data-a="sai">${I('plus')} Apuntar inicio</button></div>`;
   const C = {
-    obj: panel('salud', 'obj', `${I('target')} Objetivo de la semana`, `<div id="fobjbox">${fobjHTML()}</div>`),
     act: panel(
       'salud',
       'act',
@@ -957,7 +951,7 @@ function vSalud() {
       'wide'
     )
   };
-  VIS.salud = ord('salud', salSec === 'salud' ? ['seg', 'conf'] : ['obj', 'act']);
+  VIS.salud = ord('salud', salSec === 'salud' ? ['seg', 'conf'] : ['act']);
   const tabs = `<div class="seg dtabs" role="tablist" aria-label="Salud">${[
     ['act', 'Actividad y sueño'],
     ['salud', 'Salud']
