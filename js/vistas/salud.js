@@ -869,9 +869,10 @@ let salSec = (() => {
 })();
 /* ---------- Objetivo de la semana (de lunes a domingo) ----------
    Se marca solo con los entrenos del reloj (health_exercise): cuenta los días con algún entreno, de cualquier tipo
-   (caminar incluido). La meta se guarda en S.salud.obj.dias (días a la semana). Cada día lleva el color de su actividad.
+   (caminar, solo si dura al menos FOBJ_PASEO minutos). La meta se guarda en S.salud.obj.dias (días a la semana). Cada día lleva el color de su actividad.
    Debajo, las últimas 8 semanas y la racha de semanas seguidas cumplidas. */
-const FOBJ0 = 4;
+const FOBJ0 = 4,
+  FOBJ_PASEO = 30; // un paseo cuenta como ejercicio si dura al menos estos minutos
 const fobjMeta = () => {
   const n = ((S.salud || {}).obj || {}).dias;
   return n >= 1 && n <= 7 ? n : FOBJ0;
@@ -879,7 +880,9 @@ const fobjMeta = () => {
 // Días con entreno de la semana que empieza el lunes «lun».
 const fobjDias = lun => {
   const dom = addD(lun, 6);
-  return new Set((HLE || []).filter(e => e.day >= lun && e.day <= dom).map(e => e.day));
+  return new Set(
+    (HLE || []).filter(e => e.day >= lun && e.day <= dom && (fitTipo(e).n !== 'Caminar' || (e.dur_min || 0) >= FOBJ_PASEO)).map(e => e.day)
+  );
 };
 // Racha: semanas seguidas cumpliendo, hasta la semana «lun» (la actual cuenta solo si ya se cumplió).
 function fobjRacha(lun) {
