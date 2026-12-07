@@ -2,7 +2,7 @@
 /* Botones (data-a) de Salud (vistas/salud.js). Se añaden a A, que está en acciones.js. */
 Object.assign(A, {
   sls: i => {
-    salSec = i === 'salud' ? 'salud' : 'act';
+    salSec = i === 'salud' || i === 'sue' ? i : 'act';
     try {
       localStorage.setItem('ldb-salsec', salSec);
     } catch (e) {}

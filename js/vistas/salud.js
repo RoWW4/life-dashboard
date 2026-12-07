@@ -106,6 +106,8 @@ async function hlLoad() {
 const hlPaint = () => {
   const e = document.getElementById('hlbox');
   if (e) e.innerHTML = hlHTML();
+  const n = document.getElementById('hlnotab');
+  if (n) n.innerHTML = hlNotaTop();
   const b = document.querySelector('.hlsb');
   if (b) b.outerHTML = hlSyncBtn();
 };
@@ -325,11 +327,18 @@ function hlNota(by, td, M) {
           : ['Hoy toca descansar', '#f87171'];
   return { n, txt, c, P, why: peor.v < 0.95 ? peor.why : 'Todo en orden: sueño, pulso y actividad' };
 }
+/* Nota de hoy arriba de las pestañas Actividad y Sueño (junta las dos: sueño, pulso y actividad). */
+function hlNotaTop() {
+  if (!sb || !user || !HL || !HL.length) return '';
+  return hlNotaHTML(hlNota(Object.fromEntries(HL.map(r => [r.day, r])), TD(), hlMeta()));
+}
+// Cada barrita de la nota lleva a su sitio: el sueño a su pestaña, el pulso a su histórico y la actividad a la suya.
+const HLN_IR = { Sueño: ['sls', 'sue'], Pulso: ['hlxo', 'rhr'], 'Actividad ayer': ['sls', 'act'] };
 function hlNotaHTML(o) {
   if (!o) return '';
   const R = 26,
     L = 2 * Math.PI * R;
-  return `<div class="hlnota" style="--c:${o.c}"><div class="hlnr" role="img" aria-label="Nota de hoy: ${o.n} de 100"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="${R}" class="bg"/><circle cx="32" cy="32" r="${R}" class="fg" stroke-dasharray="${((o.n / 100) * L).toFixed(1)} ${L.toFixed(1)}"/></svg><b>${o.n}</b></div><div class="hlnt"><span class="k">Nota de hoy</span><b>${o.txt}</b><span class="mu">${o.why}</span></div><div class="hlnp">${o.P.map(p => `<span style="--c:${p.c}" title="${p.k}: ${Math.round(p.v * 100)} de 100"><i><em style="width:${Math.max(4, p.v * 100).toFixed(0)}%"></em></i>${p.k} <b>${p.d}</b></span>`).join('')}</div></div>`;
+  return `<div class="hlnota" style="--c:${o.c}"><div class="hlnr" role="img" aria-label="Nota de hoy: ${o.n} de 100"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="${R}" class="bg"/><circle cx="32" cy="32" r="${R}" class="fg" stroke-dasharray="${((o.n / 100) * L).toFixed(1)} ${L.toFixed(1)}"/></svg><b>${o.n}</b></div><div class="hlnt"><span class="k">Nota de hoy</span><b>${o.txt}</b><span class="mu">${o.why}</span></div><div class="hlnp">${o.P.map(p => `<span style="--c:${p.c}" title="${p.k}: ${Math.round(p.v * 100)} de 100" data-a="${HLN_IR[p.k][0]}" data-i="${HLN_IR[p.k][1]}" role="button" tabindex="0"><i><em style="width:${Math.max(4, p.v * 100).toFixed(0)}%"></em></i>${p.k} <b>${p.d}</b></span>`).join('')}</div></div>`;
 }
 /* ---------- Día a día ----------
    Arriba, 7 días seguidos (los últimos o, con las flechas, semanas anteriores): cada día un anillo doble (pasos fuera,
@@ -360,17 +369,25 @@ async function hlMas(desde) {
   HL = [...(r.data || []).filter(x => !ya.has(x.day)), ...HL].sort((a, b) => a.day.localeCompare(b.day));
   hlDesde = desde;
 }
-/* Anillo doble de un día: pasos (fuera) y sueño (dentro) frente a sus metas; ✓ si llegó a los pasos. */
-function hlAnillo(r, M) {
-  const a = (R, f, c) => {
-    const L = 2 * Math.PI * R;
-    return `<circle cx="22" cy="22" r="${R}" fill="none" stroke="${c}" stroke-opacity=".18" stroke-width="5"/>${f > 0 ? `<circle cx="22" cy="22" r="${R}" fill="none" stroke="${c}" stroke-width="5" stroke-linecap="round" stroke-dasharray="${(Math.min(1, f) * L).toFixed(1)} ${L.toFixed(1)}" transform="rotate(-90 22 22)"/>` : ''}`;
-  };
-  return `<svg viewBox="0 0 44 44" aria-hidden="true">${a(18.5, (r.steps || 0) / M.pasos, HLC.pasos)}${a(12, (r.sleep_min || 0) / M.sueno, HLC.sueno)}${r.steps >= M.pasos ? `<path d="M18.5 22.2l2.4 2.4 4.6-4.8" fill="none" stroke="${HLC.pasos}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>` : ''}</svg>`;
+/* Anillo de un día: pasos (Actividad) o sueño (Sueño) frente a su meta; ✓ si llegó. */
+function hlAnillo(v, meta, c) {
+  const R = 18,
+    L = 2 * Math.PI * R,
+    f = (v || 0) / meta;
+  return `<svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="${R}" fill="none" stroke="${c}" stroke-opacity=".18" stroke-width="5"/>${f > 0 ? `<circle cx="22" cy="22" r="${R}" fill="none" stroke="${c}" stroke-width="5" stroke-linecap="round" stroke-dasharray="${(Math.min(1, f) * L).toFixed(1)} ${L.toFixed(1)}" transform="rotate(-90 22 22)"/>` : ''}${v >= meta ? `<path d="M17 22.3l3.2 3.2 6.3-6.6" fill="none" stroke="${c}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>` : ''}</svg>`;
 }
 const hlK = n => (n == null ? '–' : n >= 1000 ? (n / 1000).toFixed(1).replace('.', ',') + 'k' : String(n));
-/* Resumen de 7 días (de «ini» a «fin») frente a los 7 anteriores. Los pasos de hoy no cuentan (el día no ha acabado). */
-function hlSemana(by, fin, M) {
+/* Hora del día en minutos contando desde las 18:00 (para hacer medias de horas que cruzan la medianoche). */
+const hlMin18 = t => {
+  const d = new Date(t);
+  return (d.getHours() * 60 + d.getMinutes() - 18 * 60 + 1440) % 1440;
+};
+const hlHora18 = m => {
+  const x = Math.round(m + 18 * 60) % 1440;
+  return String(Math.floor(x / 60)).padStart(2, '0') + ':' + String(x % 60).padStart(2, '0');
+};
+/* Resumen de 7 días (hasta «fin») frente a los 7 anteriores, de Actividad o de Sueño. Los pasos y kcal de hoy no cuentan (el día no ha acabado). */
+function hlSemana(by, fin, M, tab) {
   const td = TD(),
     tramo = f => [...Array(7)].map((_, i) => addD(f, i - 6)),
     med = (D, k) => {
@@ -381,23 +398,46 @@ function hlSemana(by, fin, M) {
     },
     A = tramo(fin),
     B = tramo(addD(fin, -7));
-  const pa = med(A, 'steps'),
-    pb = med(B, 'steps'),
-    sa = med(A, 'sleep_min'),
-    sbm = med(B, 'sleep_min');
-  const conPasos = A.filter(d => d !== td && (by[d] || {}).steps != null),
-    ok = conPasos.filter(d => by[d].steps >= M.pasos).length;
-  const E = (HLE || []).filter(e => e.day >= A[0] && e.day <= fin && (fitTipo(e).n !== 'Caminar' || (e.dur_min || 0) >= FOBJ_PASEO)),
-    km = E.reduce((a, e) => a + (e.dist_m || 0), 0);
   const dif = (a, b, f) => {
     if (a == null || b == null) return '';
     const x = Math.round(a - b);
     return x ? ` <span class="${x > 0 ? 'hlup' : 'hldn'}">${x > 0 ? '▲' : '▼'} ${f(Math.abs(x))}</span>` : ' <span class="mu">=</span>';
   };
   const fila = (k, v) => `<div><span>${k}</span><span>${v}</span></div>`;
-  return `<div class="hlsem"><div class="hlsemh"><b>${hlWk ? 'Estos 7 días' : 'Últimos 7 días'}</b><small>frente a los 7 anteriores</small></div>${fila('Pasos al día', (pa == null ? '—' : hlN(pa)) + dif(pa, pb, hlN))}${fila('Sueño por noche', (sa == null ? '—' : hlHm(Math.round(sa))) + dif(sa, sbm, m => (m >= 60 ? hlHm(m) : m + ' min')))}${fila('Días con objetivo de pasos', conPasos.length ? `${ok} de ${conPasos.length}` : '—')}${fila('Entrenos', E.length ? `${E.length}${km ? ' · ' + hlKm(km) : ''}` : 'Ninguno')}</div>`;
+  let filas;
+  if (tab === 'sue') {
+    const sa = med(A, 'sleep_min'),
+      sbm = med(B, 'sleep_min'),
+      N = A.filter(d => (by[d] || {}).sleep_min != null),
+      ok = N.filter(d => by[d].sleep_min >= M.sueno).length,
+      hm = k => {
+        const v = A.map(d => (by[d] || {})[k]).filter(Boolean).map(hlMin18);
+        return v.length ? hlHora18(v.reduce((a, x) => a + x, 0) / v.length) : '—';
+      };
+    filas =
+      fila('Sueño por noche', (sa == null ? '—' : hlHm(Math.round(sa))) + dif(sa, sbm, m => (m >= 60 ? hlHm(m) : m + ' min'))) +
+      fila('Noches con tu meta', N.length ? `${ok} de ${N.length}` : '—') +
+      fila('Te duermes de media', hm('bed_at')) +
+      fila('Te despiertas de media', hm('wake_at'));
+  } else {
+    const pa = med(A, 'steps'),
+      pb = med(B, 'steps'),
+      ka = med(A, 'kcal'),
+      kb = med(B, 'kcal'),
+      conPasos = A.filter(d => d !== td && (by[d] || {}).steps != null),
+      ok = conPasos.filter(d => by[d].steps >= M.pasos).length,
+      E = (HLE || []).filter(e => e.day >= A[0] && e.day <= fin && (fitTipo(e).n !== 'Caminar' || (e.dur_min || 0) >= FOBJ_PASEO)),
+      km = E.reduce((a, e) => a + (e.dist_m || 0), 0);
+    filas =
+      fila('Pasos al día', (pa == null ? '—' : hlN(pa)) + dif(pa, pb, hlN)) +
+      fila('Días con objetivo de pasos', conPasos.length ? `${ok} de ${conPasos.length}` : '—') +
+      fila('Calorías al día', (ka == null ? '—' : hlN(ka) + ' kcal') + dif(ka, kb, hlN)) +
+      fila('Entrenos', E.length ? `${E.length}${km ? ' · ' + hlKm(km) : ''}` : 'Ninguno');
+  }
+  return `<div class="hlsem"><div class="hlsemh"><b>${hlWk ? 'Estos 7 días' : 'Últimos 7 días'}</b><small>frente a los 7 anteriores</small></div>${filas}</div>`;
 }
-function hlHTML() {
+/* Contenido de la pestaña Actividad (tab «act») o Sueño (tab «sue»). */
+function hlHTML(tab = salSec === 'sue' ? 'sue' : 'act') {
   if (!sb || !user) return empty('Inicia sesión para ver los datos de Google Health.');
   if (HL === null) return `<div class="mu">Cargando…</div>`;
   if (!HL.length)
@@ -416,37 +456,62 @@ function hlHTML() {
     dias = [...Array(7)].map((_, i) => addD(fin, i - 6)),
     sel = hlSel && dias.includes(hlSel) ? hlSel : fin,
     esHoy = sel === td,
-    r = by[sel] || {};
+    r = by[sel] || {},
+    sue = tab === 'sue';
   // Sueño: hoy, el de anoche (si aún no ha llegado, el de la noche anterior); otro día, la noche que terminó ese día.
   const sleepDay = esHoy && r.sleep_min == null ? addD(td, -1) : sel,
-    sl = (by[sleepDay] || {}).sleep_min;
+    rs = by[sleepDay] || {},
+    sl = rs.sleep_min;
   const rhrRow = esHoy ? [...HL].reverse().find(x => x.rhr != null) : r.rhr != null ? r : null;
   const wd = new Intl.DateTimeFormat('es-ES', { weekday: 'narrow' });
   const semana = dias
     .map(d => {
-      const x = by[d] || {};
-      return `<button class="hlday${d === sel ? ' on' : ''}" data-a="hlb" data-i="${d}" aria-label="${hlLargo(d)}: ${hlN(x.steps)} pasos, sueño ${hlH(x.sleep_min)}" aria-pressed="${d === sel}"><em>${d === td ? 'Hoy' : wd.format(new Date(d + 'T12:00')).toUpperCase()}</em><strong>${+d.slice(8)}</strong>${hlAnillo(x, M)}<span class="hldp">${hlK(x.steps)}</span><span class="hlds">${x.sleep_min != null ? hlHm(x.sleep_min).replace(' ', '') : '–'}</span></button>`;
+      const x = by[d] || {},
+        lab = sue ? `sueño ${hlH(x.sleep_min)}` : `${hlN(x.steps)} pasos`,
+        num = sue
+          ? `<span class="hlds">${x.sleep_min != null ? hlHm(x.sleep_min).replace(' ', '') : '–'}</span>`
+          : `<span class="hldp">${hlK(x.steps)}</span>`;
+      return `<button class="hlday${d === sel ? ' on' : ''}" data-a="hlb" data-i="${d}" aria-label="${hlLargo(d)}: ${lab}" aria-pressed="${d === sel}"><em>${d === td ? 'Hoy' : wd.format(new Date(d + 'T12:00')).toUpperCase()}</em><strong>${+d.slice(8)}</strong>${sue ? hlAnillo(x.sleep_min, M.sueno, HLC.sueno) : hlAnillo(x.steps, M.pasos, HLC.pasos)}${num}</button>`;
     })
     .join('');
   const tope = addD(td, -HL_TOPE),
     rango = hlWk ? `${hlCorto(dias[0])} – ${hlCorto(fin)}` : 'Últimos 7 días';
   const cab = `<div class="hldnav"><button class="btn ghost sm ico" data-a="hlwk" data-i="-1" ${dias[0] <= tope ? 'disabled' : ''} aria-label="7 días antes">${I('chevron-left', 'sm')}</button><div><b>${esHoy ? 'Hoy, ' + hlLargo(td).toLowerCase() : hlLargo(sel)}</b><small>${rango}</small></div><button class="btn ghost sm ico" data-a="hlwk" data-i="1" ${hlWk >= 0 ? 'disabled' : ''} aria-label="7 días después">${I('chevron-right', 'sm')}</button></div>`;
-  const leyenda = `<div class="hldleg"><span style="--c:${HLC.pasos}"><i></i>Pasos (fuera)</span><span style="--c:${HLC.sueno}"><i></i>Sueño (dentro)</span><button class="btn ghost sm hlxb" data-a="hlx">${I('calendar-days', 'sm')} Histórico</button></div>`;
-  const noche = esHoy ? 'Anoche' : 'Noche al ' + hlCorto(sel);
+  const leyenda = `<div class="hldleg">${sue ? `<span style="--c:${HLC.sueno}"><i></i>Horas dormidas · meta ${hlHm(M.sueno)}</span>` : `<span style="--c:${HLC.pasos}"><i></i>Pasos · objetivo ${hlN(M.pasos)}</span>`}<button class="btn ghost sm hlxb" data-a="hlxo" data-i="${sue ? 'sleep_min' : 'steps'}">${I('calendar-days', 'sm')} Histórico</button></div>`;
+  const noche = esHoy ? (sleepDay !== td ? 'Noche anterior' : 'Anoche') : 'Noche al ' + hlCorto(sel);
+  const dias7 = `<div class="hldias">${cab}<div class="hlweek" role="group" aria-label="${sue ? 'Sueño' : 'Pasos'} de cada día">${semana}</div>${leyenda}</div>`;
+  const err = HLS && HLS.last_error ? `<div class="mu wa" style="margin-top:8px">${I('triangle-alert', 'sm')} ${esc(HLS.last_error)}</div>` : '';
+  if (sue) {
+    const hor =
+      rs.bed_at && rs.wake_at
+        ? `<span class="hlhor">${hlHM(rs.bed_at)}<i class="hlto">→</i>${hlHM(rs.wake_at)}</span>`
+        : '—';
+    const cama = rs.bed_at && rs.wake_at ? Math.round((new Date(rs.wake_at) - new Date(rs.bed_at)) / 60000) : null;
+    return (
+      dias7 +
+      `<div class="hlg">${hlKpi(HLC.sueno, 'moon', 'Sueño', hlD(sl), `<button class="hlmb" data-a="hlm" data-i="sueno" title="Cambiar el objetivo de sueño">${noche} · Meta ${hlHm(M.sueno)} ${I('pencil', 'sm')}</button>`, sl != null ? (sl / M.sueno) * 100 : null, 'sleep_min')}` +
+      `${hlKpi('#38bdf8', 'bed', 'Horario', hor, cama ? `${hlHm(cama)} en la cama` : 'Al dormirte y al despertar', null, null)}</div>` +
+      hlSemana(by, fin, M, 'sue') +
+      hlNoche(rs, esHoy ? 'Última noche' : 'Noche al ' + hlCorto(sleepDay)) +
+      err
+    );
+  }
+  const E = (HLE || []).filter(e => e.day === sel),
+    emin = E.reduce((a, e) => a + (e.dur_min || 0), 0),
+    ekm = E.reduce((a, e) => a + (e.dist_m || 0), 0);
   return (
-    `${esHoy ? hlNotaHTML(hlNota(by, td, M)) : ''}<div class="hldias">${cab}<div class="hlweek" role="group" aria-label="Pasos y sueño de cada día">${semana}</div>${leyenda}</div>` +
+    dias7 +
     `<div class="hlg">${hlKpi(HLC.pasos, 'footprints', 'Pasos', hlN(r.steps) + (r.dist_m ? `<small class="km">${hlKm(r.dist_m)}</small>` : ''), `<button class="hlmb" data-a="hlm" data-i="pasos" title="Cambiar el objetivo de pasos">${r.steps != null ? Math.round((r.steps / M.pasos) * 100) + ' % de ' : 'Objetivo '}${hlN(M.pasos)} ${I('pencil', 'sm')}</button>`, r.steps != null ? (r.steps / M.pasos) * 100 : null, 'steps')}` +
     `${hlKpi(HLC.kcal, 'flame', 'Calorías', `${hlN(r.kcal)}<small>kcal</small>`, esHoy ? 'Quemadas hoy' : 'Quemadas ese día', null, 'kcal')}` +
-    `${hlKpi(HLC.sueno, 'moon', 'Sueño', hlD(sl), `<button class="hlmb" data-a="hlm" data-i="sueno" title="Cambiar el objetivo de sueño">${esHoy && sleepDay !== td ? 'Noche anterior' : noche} · Meta ${hlHm(M.sueno)} ${I('pencil', 'sm')}</button>`, sl != null ? (sl / M.sueno) * 100 : null, 'sleep_min')}` +
-    `${hlKpi(HLC.pulso, 'heart-pulse', 'Pulso', rhrRow ? `${rhrRow.rhr}<small>ppm</small>` : '—', 'En reposo' + (rhrRow && rhrRow.day !== sel ? ' · ' + fd(rhrRow.day) : ''), null, 'rhr')}</div>` +
-    hlSemana(by, fin, M) +
-    hlNoche(by[sleepDay], esHoy ? 'Última noche' : 'Noche al ' + hlCorto(sleepDay)) +
+    `${hlKpi(HLC.pulso, 'heart-pulse', 'Pulso', rhrRow ? `${rhrRow.rhr}<small>ppm</small>` : '—', 'En reposo' + (rhrRow && rhrRow.day !== sel ? ' · ' + fd(rhrRow.day) : ''), null, 'rhr')}` +
+    `${hlKpi('#38bdf8', 'dumbbell', 'Entrenos', E.length ? `${E.length}<small>${E.length === 1 ? 'entreno' : 'entrenos'}</small>` : '0', E.length ? [fitMin(emin), ekm ? hlKm(ekm) : ''].filter(Boolean).join(' · ') : esHoy ? 'Ninguno hoy' : 'Ninguno ese día', null, null)}</div>` +
+    hlSemana(by, fin, M, 'act') +
     fitHTML() +
-    (HLS && HLS.last_error ? `<div class="mu wa" style="margin-top:8px">${I('triangle-alert', 'sm')} ${esc(HLS.last_error)}</div>` : '')
+    err
   );
 }
 /* ---------- Entrenos del reloj (health_exercise) ----------
-   Dentro de «Actividad y sueño», debajo de «Últimos 7 días»: la semana de lunes a domingo (un círculo por día, con el
+   En la pestaña Actividad, debajo del resumen de los 7 días: la semana de lunes a domingo (un círculo por día, con el
    icono de la actividad si hubo entreno) y los últimos 5 entrenos con su hora, duración, km, kcal y pulso medio. */
 const FIT_T = [
   [/walk|camin|pasear|hik|sender|trek/i, 'Caminar', 'footprints', '#34d399'],
@@ -1092,10 +1157,11 @@ function hlxPulso(X, P, c, nom) {
       : '')
   );
 }
-/* Pestañas de Salud: «Actividad y sueño» o «Salud» (se recuerda en este dispositivo). */
+/* Pestañas de Salud: «Actividad», «Sueño» o «Salud» (se recuerda en este dispositivo). */
 let salSec = (() => {
   try {
-    return localStorage.getItem('ldb-salsec') === 'salud' ? 'salud' : 'act';
+    const v = localStorage.getItem('ldb-salsec');
+    return v === 'salud' || v === 'sue' ? v : 'act';
   } catch (e) {
     return 'act';
   }
@@ -1153,13 +1219,8 @@ function vSalud() {
     n = st.next ? dayDiff(st.next) : null;
   const add = `<div class="f inl" style="margin-top:12px"><input id="sa1" type="date" value="${TD()}" max="${TD()}" aria-label="Fecha de inicio"><button class="btn" data-a="sai">${I('plus')} Apuntar inicio</button></div>`;
   const C = {
-    act: panel(
-      'salud',
-      'act',
-      `${I('footprints')} Actividad y sueño${user ? hlSyncBtn() : ''}`,
-      `<div id="hlbox">${hlHTML()}</div>`,
-      'wide'
-    ),
+    act: panel('salud', 'act', `${I('footprints')} Actividad${user ? hlSyncBtn() : ''}`, `<div id="hlbox">${hlHTML('act')}</div>`, 'wide'),
+    sue: panel('salud', 'sue', `${I('moon')} Sueño${user ? hlSyncBtn() : ''}`, `<div id="hlbox">${hlHTML('sue')}</div>`, 'wide'),
     seg: panel(
       'salud',
       'seg',
@@ -1187,9 +1248,10 @@ function vSalud() {
       'wide'
     )
   };
-  VIS.salud = ord('salud', salSec === 'salud' ? ['seg', 'conf'] : ['act']);
+  VIS.salud = ord('salud', salSec === 'salud' ? ['seg', 'conf'] : salSec === 'sue' ? ['sue'] : ['act']);
   const tabs = `<div class="seg dtabs" role="tablist" aria-label="Salud">${[
-    ['act', 'Actividad y sueño'],
+    ['act', 'Actividad'],
+    ['sue', 'Sueño'],
     ['salud', 'Salud']
   ]
     .map(
@@ -1197,7 +1259,7 @@ function vSalud() {
         `<button role="tab" class="${salSec === k ? 'on' : ''}" aria-selected="${salSec === k}" data-a="sls" data-i="${k}">${l}</button>`
     )
     .join('')}</div>`;
-  return `<div class="hdr dinh"><div><h2>Salud</h2></div></div>${tabs}${salSec === 'salud' ? '<div class="sub shsub">Privado: los datos solo se guardan en tu cuenta.</div>' : ''}
+  return `<div class="hdr dinh"><div><h2>Salud</h2></div></div>${tabs}${salSec === 'salud' ? '<div class="sub shsub">Privado: los datos solo se guardan en tu cuenta.</div>' : `<div id="hlnotab">${hlNotaTop()}</div>`}
   <div class="grid2">${VIS.salud.map(k => C[k]).join('')}</div>`;
 }
 
