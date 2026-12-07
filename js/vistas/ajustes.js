@@ -6,7 +6,11 @@ function docsHTML() {
   const q = nt(docQ).trim(),
     L = S.docs.filter(d => !q || nt(d.name + ' ' + (d.notes || '') + ' ' + d.cat).includes(q)),
     g = {};
-  L.forEach(d => (g[d.cat] = g[d.cat] || []).push(d));
+  // Carpeta que el panel no conoce (p. ej. creada por el bot): va a «Otros» para que el documento no desaparezca.
+  L.forEach(d => {
+    const c = DC.includes(d.cat) ? d.cat : 'Otros';
+    (g[c] = g[c] || []).push(d);
+  });
   const so = a => a.sort((x, y) => (x.exp || '9').localeCompare(y.exp || '9') || x.name.localeCompare(y.name, 'es'));
   if (!L.length) return `<div class="card">${empty(S.docs.length ? 'Ningún documento con ese nombre.' : 'Sin documentos todavía.')}</div>`;
   return (VIS.docs = ord(

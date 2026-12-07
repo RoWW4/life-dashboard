@@ -34,8 +34,8 @@ function rulesCard() {
   return panel(
     'fin',
     'reglas',
-    `${I('tags')} Reglas de clasificación <span class="cnt">· ${S.rules.length}</span>`,
-    `<div class="mu" style="margin-bottom:8px">Si el concepto del banco contiene la palabra, se asigna esa categoría. Se crean solas al cambiar la categoría de un movimiento del banco. Toca una para editarla. Una regla de devolución vale para dinero que te llega (p. ej. «bizum de»).</div>${fold(
+    `${I('tags')} Reglas de clasificación <span class="cnt">· ${S.rules.length}</span><button class="qhelp${exp.rhelp ? ' on' : ''}" data-a="rhelp" aria-expanded="${!!exp.rhelp}" aria-label="Cómo funcionan las reglas" title="Cómo funcionan">?</button>`,
+    `<div class="mu" style="margin-bottom:8px"${exp.rhelp ? '' : ' hidden'}>Si el concepto del banco contiene la palabra, se asigna esa categoría. Se crean solas al cambiar la categoría de un movimiento del banco. Toca una para editarla. Una regla de devolución vale para dinero que te llega (p. ej. «bizum de»).</div>${fold(
       'reglas',
       S.rules.map(
         (r, i) =>

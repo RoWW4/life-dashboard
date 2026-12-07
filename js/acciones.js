@@ -7,9 +7,7 @@ const V = i => {
 };
 /* Cambiar de día una tarea (pasar a mañana o soltarla en un día del calendario). El aviso de Telegram se mueve con ella
    (si quedara en el pasado, se quita y avisa 1 día antes) y las repetitivas mensuales toman el nuevo día del mes. */
-function taskMove(i, nd) {
-  const t = S.tasks.find(x => x.id === i);
-  if (!t || t.due === nd) return;
+function taskMv(t, nd) {
   const was = { due: t.due, rem: t.rem, rd: t.rd };
   if (t.rem && t.due) {
     const r = addD(t.rem.slice(0, 10), dd(nd, t.due)) + t.rem.slice(10);
@@ -18,13 +16,22 @@ function taskMove(i, nd) {
   }
   delete t.rd;
   t.due = nd;
-  ch();
-  toast(nd === addD(TD(), 1) ? 'Pasada a mañana' : 'Movida al ' + fd(nd), () => {
+  return [t.id, was];
+}
+// Deshacer: devuelve a cada tarea su fecha y su aviso de antes.
+const taskUndo = L => () => {
+  L.forEach(([i, was]) => {
     const x = S.tasks.find(y => y.id === i);
-    if (!x) return;
-    Object.entries(was).forEach(([k, v]) => (v === undefined ? delete x[k] : (x[k] = v)));
-    ch();
+    if (x) Object.entries(was).forEach(([k, v]) => (v === undefined ? delete x[k] : (x[k] = v)));
   });
+  ch();
+};
+function taskMove(i, nd) {
+  const t = S.tasks.find(x => x.id === i);
+  if (!t || t.due === nd) return;
+  const L = [taskMv(t, nd)];
+  ch();
+  toast(nd === addD(TD(), 1) ? 'Pasada a mañana' : 'Movida al ' + fd(nd), taskUndo(L));
 }
 const A = {
   go: i => {
@@ -230,6 +237,19 @@ const A = {
   },
   // Pasar a mañana una tarea de hoy o atrasada; el aviso de Telegram se mueve con ella.
   tpp: i => taskMove(i, addD(TD(), 1)),
+  // «?» de Reglas de clasificación: enseña u oculta la explicación (no se guarda).
+  rhelp: () => {
+    exp.rhelp = !exp.rhelp;
+    render();
+  },
+  // Pasar a hoy todas las tareas atrasadas de una vez (con deshacer).
+  tahoy: () => {
+    const T = S.tasks.filter(t => !t.done && t.due && t.due < TD());
+    if (!T.length) return;
+    const L = T.map(t => taskMv(t, TD()));
+    ch();
+    toast(T.length === 1 ? '1 tarea pasada a hoy' : T.length + ' tareas pasadas a hoy', taskUndo(L));
+  },
   dt: i =>
     CF('¿Eliminar esta tarea definitivamente?', () => {
       const k = S.tasks.findIndex(x => x.id === i),

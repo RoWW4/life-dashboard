@@ -389,9 +389,7 @@ function carEstado(lv) {
           `<button class="btn sm ghost" data-a="xp" data-i="carmap" aria-expanded="${!!exp.carmap}">${I(exp.carmap ? 'chevron-up' : 'map-pin', 'sm')} ${exp.carmap ? 'Ocultar' : 'Ver en el mapa'}</button>`
         ) + (exp.carmap ? carMap(+lv.loc.lat, +lv.loc.lon) : '')
       : '') +
-    `<div class="mu carup"><span>${
-      `Datos del coche ${ago(lv.at)}${carSync.on ? ' · actualizando…' : carJob() && carJob().last_ok ? ` · comprobado ${ago(carJob().last_ok)}` : ''}`
-    }</span></div>`
+    `<div class="mu carup"><span>${`Datos del coche ${ago(lv.at)}${carSync.on ? ' · actualizando…' : carJob() && carJob().last_ok ? ` · comprobado ${ago(carJob().last_ok)}` : ''}`}</span></div>`
   );
 }
 /* Tarjeta «Conducción»: cifras (semana, mes, día que más, entre semana), calendario del mes con los km de cada día

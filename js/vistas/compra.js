@@ -121,6 +121,10 @@ function shTile(s, mini) {
 }
 function vCompra() {
   if (shopTab && !S.stores.includes(shopTab)) shopTab = '';
+  // Productos guardados sin cantidad (p. ej. de una versión antigua o añadidos desde fuera): cuentan como 1.
+  S.shop.forEach(s => {
+    if (!(s.qty >= 1)) s.qty = 1;
+  });
   const P0 = S.shop.filter(s => !s.done),
     P = shopTab ? P0.filter(s => !s.st || s.st === shopTab) : P0,
     D = S.shop.filter(s => s.done),
@@ -173,7 +177,7 @@ function vCompra() {
           ? `<div class="shgh">Lo que más compras<button class="link shvac" data-a="sqe">${shopQEdit ? 'Hecho' : 'Quitar'}</button></div><div class="shgrid">${Q.map(([k, o]) => (([, ic, c]) => `<div class="shtile mini${shopQEdit ? ' del' : ''}" style="--c:${c}"><button class="shtb" data-a="sq" data-i="${esc(k)}" aria-label="${shopQEdit ? 'Quitar' : 'Añadir'} ${esc(o.n)}"><span class="shti">${I(shopQEdit ? 'x' : ic)}</span><span class="shtn">${esc(o.n)}</span></button></div>`)(shopIco(o.n))).join('')}</div>`
           : '')
       : empty('Aquí saldrá lo que compres, para volver a añadirlo con un toque.');
-  return `<div class="hdr dinh"><div><h2>Compra</h2></div></div>${secTabs}<div class="sub shsub">Estimado pendiente ${eur(est)} · Comprado ${eur(real)}</div>
+  return `<div class="hdr dinh"><div><h2>Compra</h2></div></div>${secTabs}${est || real ? `<div class="sub shsub">Estimado pendiente ${eur(est)} · Comprado ${eur(real)}</div>` : ''}
   <div class="card"><div class="f shf"><span class="shin"><input id="s1" placeholder="Producto…" aria-label="Producto"><button class="inb" data-a="vs" aria-label="Dictar" title="Dictar">${I('mic')}</button></span><input id="s2" type="number" min="1" value="1" aria-label="Cantidad"><input id="s3" type="number" step="0.01" min="0" placeholder="Precio/ud (opcional)" aria-label="Precio por unidad"><button class="btn" data-a="as">Añadir</button></div>${SCAN_OK ? `<button class="btn shscan" data-a="scan">${I('scan-barcode')} Escanear productos</button>` : ''}</div>
   ${(() => {
     const C = {

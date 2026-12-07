@@ -128,7 +128,8 @@ function vTareas() {
     const lst = B.map(([n, f]) => {
       const x = so(lf.filter(f));
       return x.length
-        ? `<div class="tsep${n === 'Atrasadas' ? ' er' : ''}">${n} <span>· ${x.length}</span></div>` + x.map(t => taskRow(t, 1)).join('')
+        ? `<div class="tsep${n === 'Atrasadas' ? ' er' : ''}">${n} <span>· ${x.length}</span>${n === 'Atrasadas' ? `<button class="link tsepb" data-a="tahoy">${I('calendar-check', 'sm')} Pasar todas a hoy</button>` : ''}</div>` +
+            x.map(t => taskRow(t, 1)).join('')
         : '';
     }).join('');
     VIS.tareas = [];
