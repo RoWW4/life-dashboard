@@ -152,6 +152,20 @@ Object.assign(A, {
     const e = document.getElementById('hlx');
     if (e) e.innerHTML = hlxHTML();
   },
+  // Objetivo de la semana: días con entreno (de 1 a 7).
+  fobj: () =>
+    CF(
+      'Días con entreno a la semana (de 1 a 7)',
+      v => {
+        const n = pnum(v);
+        if (!(n >= 1 && n <= 7) || n % 1) return toast('Pon un número de días entre 1 y 7');
+        S.salud = { ini: [], len: SAL_LEN, ...(S.salud || {}) };
+        S.salud.obj = { ...(S.salud.obj || {}), dias: n };
+        ch();
+        toast('Objetivo guardado');
+      },
+      String(fobjMeta())
+    ),
   hlm: k => {
     const M = hlMeta(),
       P = k === 'pasos';

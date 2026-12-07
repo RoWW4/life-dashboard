@@ -106,6 +106,8 @@ async function hlLoad() {
 const hlPaint = () => {
   const e = document.getElementById('hlbox');
   if (e) e.innerHTML = hlHTML();
+  const o = document.getElementById('fobjbox');
+  if (o) o.innerHTML = fobjHTML();
   const b = document.querySelector('.hlsb');
   if (b) b.outerHTML = hlSyncBtn();
 };
@@ -866,12 +868,61 @@ let salSec = (() => {
     return 'act';
   }
 })();
+/* ---------- Objetivo de la semana (de lunes a domingo) ----------
+   Se marca solo con los entrenos del reloj (health_exercise): cuenta los días con algún entreno, de cualquier tipo
+   (caminar incluido). La meta se guarda en S.salud.obj.dias (días a la semana). Cada día lleva el color de su actividad.
+   Debajo, las últimas 8 semanas y la racha de semanas seguidas cumplidas. */
+const FOBJ0 = 4;
+const fobjMeta = () => {
+  const n = ((S.salud || {}).obj || {}).dias;
+  return n >= 1 && n <= 7 ? n : FOBJ0;
+};
+// Días con entreno de la semana que empieza el lunes «lun».
+const fobjDias = lun => {
+  const dom = addD(lun, 6);
+  return new Set((HLE || []).filter(e => e.day >= lun && e.day <= dom).map(e => e.day));
+};
+function fobjHTML() {
+  if (!sb || !user) return empty('Inicia sesión para ver tu objetivo: se marca solo con los entrenos del reloj.');
+  if (HLE === null) return '<div class="mu">Cargando…</div>';
+  const m = fobjMeta(),
+    td = TD(),
+    lun = fitLun(td),
+    D = fobjDias(lun),
+    v = D.size,
+    hecho = v >= m,
+    ok = l => fobjDias(l).size >= m,
+    quedan = dd(addD(lun, 6), td),
+    falta = m - v;
+  const dias = ['L', 'M', 'X', 'J', 'V', 'S', 'D']
+    .map((l, i) => {
+      const d = addD(lun, i),
+        L = fitDe(d),
+        t = L.length ? fitTipo(L[L.length - 1]) : null;
+      const tit = fitDia(d) + (L.length ? ': ' + [...new Set(L.map(e => fitTipo(e).n.toLowerCase()))].join(', ') : '');
+      return `<i class="${t ? 'ok' : ''}${d === td ? ' hoy' : ''}${d > td ? ' fut' : ''}"${t ? ` style="--c:${t.c}"` : ''} title="${tit}">${t ? I(t.ic, 'sm') : l}</i>`;
+    })
+    .join('');
+  const sem = [...Array(8)].map((_, i) => addD(lun, -7 * (7 - i))),
+    hist = sem
+      .map(l => `<i class="${ok(l) ? 'ok' : l === lun ? 'cur' : ''}" title="Semana del ${fd(l)}: ${fobjDias(l).size} de ${m}"></i>`)
+      .join('');
+  let r = ok(lun) ? 1 : 0;
+  for (let l = addD(lun, -7); l > addD(td, -400) && ok(l); l = addD(l, -7)) r++;
+  return `<div class="fobj"><div class="fobjh"><span class="hico">${I('calendar-check')}</span><div class="fobjn"><b>${v} de ${m} días</b><span>con entreno esta semana</span></div><button class="ib" data-a="fobj" aria-label="Cambiar el objetivo" title="Cambiar el objetivo">${I('pencil', 'sm')}</button></div>
+    <div class="fobjbar${hecho ? ' ok' : ''}"><i style="width:${Math.min(100, (v / m) * 100).toFixed(1)}%"></i></div>
+    <div class="fobjs">${dias}</div>
+    <div class="fobjd">${hecho ? `<span class="chip ok">${I('check', 'sm')} Objetivo cumplido</span>` : `<span class="fobjf">${falta === 1 ? 'Falta 1 día' : 'Faltan ' + falta + ' días'} · ${quedan ? (quedan === 1 ? 'queda 1 día' : 'quedan ' + quedan + ' días') : 'hoy es el último día'}${falta > quedan + 1 ? ' (esta semana ya no llega)' : ''}</span>`}</div>
+    <div class="fobjhis"><span class="fobjw">${hist}</span><span class="mu">${r ? `${I('flame', 'sm')} Racha: ${r} ${r === 1 ? 'semana' : 'semanas'}` : 'Últimas 8 semanas'}</span></div></div>
+  <div class="mu fobjp">${I('info', 'sm')} Se marca solo con los entrenos del reloj (caminar, bici, gimnasio…)</div>`;
+}
 function vSalud() {
   setTimeout(hlOpen);
   const st = salStats(),
     n = st.next ? dayDiff(st.next) : null;
   const add = `<div class="f inl" style="margin-top:12px"><input id="sa1" type="date" value="${TD()}" max="${TD()}" aria-label="Fecha de inicio"><button class="btn" data-a="sai">${I('plus')} Apuntar inicio</button></div>`;
   const C = {
+    obj: panel('salud', 'obj', `${I('target')} Objetivo de la semana`, `<div id="fobjbox">${fobjHTML()}</div>`),
     act: panel(
       'salud',
       'act',
@@ -906,7 +957,7 @@ function vSalud() {
       'wide'
     )
   };
-  VIS.salud = ord('salud', salSec === 'salud' ? ['seg', 'conf'] : ['act']);
+  VIS.salud = ord('salud', salSec === 'salud' ? ['seg', 'conf'] : ['obj', 'act']);
   const tabs = `<div class="seg dtabs" role="tablist" aria-label="Salud">${[
     ['act', 'Actividad y sueño'],
     ['salud', 'Salud']
