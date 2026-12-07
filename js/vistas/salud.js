@@ -765,6 +765,42 @@ function hlxBur(B, j, h, m, meta) {
     ok = meta && b.v != null && m !== 'rhr' ? (b.v >= meta ? ' <span class="ok">✓</span>' : '') : '';
   return `<span class="hlxtip" style="${pos}"><b>${b.v == null ? 'Sin datos' : (b.x ? 'Media ' : '') + hlxF(m, b.v)}${ok}</b><small>${b.x ? `Máx ${b.x.mx ?? '—'} · Mín ${b.x.mn ?? '—'}${b.x.rep != null ? ' · Reposo ' + b.x.rep : ''} · ` : ''}${b.s || b.t}</small></span>`;
 }
+/* Histórico del pulso: cada día (o mes) una barra del pulso más bajo al más alto y un punto blanco con el de reposo,
+   unidos por una línea. Al tocar una barra, debajo salen sus cuatro datos (reposo, media, mínimo y máximo). */
+function hlxPulso(B, Rs, d, c, nom) {
+  const tile = (k, v, sub) => `<div class="hlxk"><span>${k}</span><b>${v}</b>${sub ? `<small>${sub}</small>` : ''}</div>`,
+    ppm = v => (v == null ? '—' : Math.round(v) + ' ppm');
+  const X = B.map(b => b.x || {}),
+    nums = X.flatMap(x => [x.mn, x.mx, x.rep]).filter(v => v != null);
+  if (!nums.length) return empty('Aún no hay datos de esos días.');
+  const lo = Math.min(...nums) - 4,
+    hi = Math.max(...nums) + 4,
+    y = v => ((v - lo) / (hi - lo)) * 100;
+  const rp = Rs.map(r => r.rep).filter(v => v != null),
+    rpm = rp.length ? rp.reduce((a, v) => a + v, 0) / rp.length : null,
+    lw = Rs.reduce((b, r) => ((r.hr_min ?? 999) < (b.hr_min ?? 999) ? r : b), Rs[0]),
+    hi2 = Rs.reduce((b, r) => ((r.hr_max ?? -1) > (b.hr_max ?? -1) ? r : b), Rs[0]);
+  const barras = B.map((b, j) => {
+    const x = X[j],
+      rng = x.mn != null && x.mx != null ? `<i class="rng" style="bottom:${y(x.mn).toFixed(1)}%;height:${Math.max(2, y(x.mx) - y(x.mn)).toFixed(1)}%"></i>` : '',
+      dot = x.rep != null ? `<s style="bottom:${y(x.rep).toFixed(1)}%"></s>` : '',
+      lab = `${b.t}: ${x.mn != null ? 'de ' + x.mn + ' a ' + x.mx + ' ppm' : 'sin datos'}${x.rep != null ? ', en reposo ' + x.rep : ''}`;
+    return `<div class="${hlx.s === j ? 'on' : ''}" data-a="hlxs" data-i="${j}" title="${lab}" role="button" tabindex="0" aria-label="${lab}"><div class="tr">${rng}${dot}</div><em>${b.l}</em></div>`;
+  }).join('');
+  // Línea del pulso en reposo (une los puntos blancos).
+  const pts = X.map((x, j) => (x.rep != null ? `${(((j + 0.5) / B.length) * 100).toFixed(2)},${(100 - y(x.rep)).toFixed(2)}` : null)).filter(Boolean);
+  const linea = pts.length > 1 ? `<svg class="hlxrl" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polyline points="${pts.join(' ')}"/></svg>` : '';
+  const sel = hlx.s != null ? B[hlx.s] : null,
+    sx = sel ? sel.x || {} : null;
+  const dia = sel
+    ? `<div class="hlxday"><b>${sel.t.replace(' · Media diaria', '')}</b><div class="hlxs dos" style="--c:${c}">${tile('En reposo', ppm(sx.rep))}${tile(d > 90 ? 'Media del mes' : 'Media del día', ppm(sel.v))}${tile('Mínimo', ppm(sx.mn))}${tile('Máximo', ppm(sx.mx))}</div></div>`
+    : `<div class="hlxi mu">${I('info', 'sm')} Toca ${d > 90 ? 'un mes' : 'un día'} para ver sus datos</div>`;
+  return (
+    `<div class="hlxs" style="--c:${c}">${tile('En reposo', ppm(rpm), 'media de ' + rp.length + (rp.length === 1 ? ' día' : ' días'))}${tile('Más bajo', ppm(lw.hr_min), fd(lw.day))}${tile('Más alto', ppm(hi2.hr_max), fd(hi2.day))}</div>` +
+    `<div class="hlxc hlxp${d > 90 ? ' yr' : d > 30 ? ' dense' : ''}${d > 14 && d <= 90 ? ' dn' : ''}${hlx.s != null ? ' psel' : ''}" style="--c:${c}" role="group" aria-label="${nom}: ${d === 365 ? 'cada mes del último año' : 'cada día de los últimos ' + d + ' días'}">${barras}<span class="hlxrw">${linea}</span></div>` +
+    `<div class="mu hlxl hlxpl"><i></i>Del más bajo al más alto<s></s>En reposo</div>${dia}`
+  );
+}
 function hlxHTML() {
   const { m, d } = hlx,
     [nom, ic, c] = HLX_M[m],
@@ -833,9 +869,25 @@ function hlxHTML() {
       x.setMonth(x.getMonth() - 11 + i);
       return iso(x).slice(0, 7);
     });
+    // Pulso: del mes, el mínimo y el máximo de todos sus días y la media del de reposo.
+    const GR = {};
+    if (m === 'rhr') Rs.forEach(r => (GR[r.day.slice(0, 7)] = GR[r.day.slice(0, 7)] || []).push(r));
+    const mxMes = k => {
+      const L = GR[k];
+      if (!L) return null;
+      const mn = L.map(r => r.hr_min).filter(v => v != null),
+        mx = L.map(r => r.hr_max).filter(v => v != null),
+        rp = L.map(r => r.rep).filter(v => v != null);
+      return {
+        mn: mn.length ? Math.min(...mn) : null,
+        mx: mx.length ? Math.max(...mx) : null,
+        rep: rp.length ? Math.round(rp.reduce((a, v) => a + v, 0) / rp.length) : null
+      };
+    };
     B = meses.map(k => {
       const a = G[k];
       return {
+        x: m === 'rhr' ? mxMes(k) : null,
         v: a ? a.reduce((s, v) => s + v, 0) / a.length : null,
         t: mLabel(k) + ' · Media diaria',
         s: mLabel(k) + ' · media',
@@ -843,6 +895,7 @@ function hlxHTML() {
       };
     });
   }
+  if (m === 'rhr') return head + hlxPulso(B, Rs, d, c, nom) + close;
   const all = B.map(b => b.v).filter(v => v != null),
     lo = m === 'rhr' ? Math.min(...all) - 5 : 0,
     mx = Math.max(meta || 0, ...all);

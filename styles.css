@@ -331,6 +331,14 @@ input[type=checkbox].ck:focus-visible{outline:2px solid var(--ac);outline-offset
 .hlavg::after{border-top-color:color-mix(in srgb,var(--tx) 45%,transparent)!important}
 .hlgoal{position:absolute;left:0;right:0;top:var(--tt);height:var(--th);pointer-events:none}
 .hlgoal::after{content:'';position:absolute;left:0;right:0;bottom:var(--g);height:0;border-top:1.5px dashed color-mix(in srgb,#fbbf24 75%,transparent)}
+.hlxp .tr i.rng{position:absolute;left:50%;transform:translateX(-50%);width:min(100%,16px);border-radius:99px;background:color-mix(in srgb,var(--c) 45%,transparent)}
+.hlxp>div.on .tr i.rng{background:var(--c);box-shadow:0 0 12px color-mix(in srgb,var(--c) 60%,transparent)}.hlxp.psel>div:not(.on) .tr i.rng{opacity:.6}
+.hlxp .tr s{position:absolute;left:50%;width:8px;height:8px;margin:0 0 -4px -4px;border-radius:50%;background:#fff;z-index:2;box-shadow:0 0 0 1.5px var(--card)}
+.hlxp{width:100%}.hlxp.dn .tr s{width:5px;height:5px;margin:0 0 -2.5px -2.5px;box-shadow:none}
+.hlxrw{position:absolute;left:0;right:0;top:0;height:var(--th);pointer-events:none;z-index:1}.hlxrw svg{width:100%;height:100%;display:block}
+.hlxrl polyline{fill:none;stroke:color-mix(in srgb,var(--tx) 60%,transparent);stroke-width:1.5;vector-effect:non-scaling-stroke;stroke-linejoin:round}
+.hlxpl i{width:8px!important;height:14px;border:0!important;border-radius:99px;background:color-mix(in srgb,#f472b6 55%,transparent)}.hlxpl s{width:8px;height:8px;border-radius:50%;background:var(--tx);margin-left:10px}
+.hlxday{margin-top:12px;display:flex;flex-direction:column;gap:8px}.hlxday>b{font-size:14px}
 .hlxl{display:flex;align-items:center;gap:6px;margin-top:10px;font-size:12px}.hlxl i{width:14px;border-top:1.5px dashed #fbbf24}.hlxl.med i{border-top-color:color-mix(in srgb,var(--tx) 45%,transparent)}
 @media (max-width:420px){.hlxs{grid-template-columns:repeat(2,minmax(0,1fr))}.hlxs:not(.dos) .hlxk:last-child{grid-column:1/-1}.hlxc .tr{height:110px}.hlxc{--th:110px}}
 @media (max-width:760px){.hlg{grid-template-columns:repeat(2,minmax(0,1fr))}.hlleg{grid-template-columns:repeat(2,minmax(0,1fr))}}
