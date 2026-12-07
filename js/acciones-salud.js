@@ -125,7 +125,7 @@ Object.assign(A, {
     if (e) e.innerHTML = hlHTML();
   },
   hlb: k => {
-    hlSel = hlSel === k ? null : k;
+    hlSel = k;
     const e = document.getElementById('hlbox');
     if (e) e.innerHTML = hlHTML();
   },
@@ -133,6 +133,7 @@ Object.assign(A, {
   hlxo: k => {
     hlx.m = k;
     hlx.s = null;
+    hlx.o = 0;
     hlxOpen();
   },
   hlxm: k => {
@@ -142,10 +143,26 @@ Object.assign(A, {
     if (e) e.innerHTML = hlxHTML();
   },
   hlxd: k => {
-    hlx.d = +k;
+    hlx.p = k;
+    hlx.o = 0;
     hlx.s = null;
     const e = document.getElementById('hlx');
     if (e) e.innerHTML = hlxHTML();
+  },
+  // Flechas del histórico: periodo anterior o siguiente.
+  hlxn: k => {
+    hlx.o = Math.min(0, hlx.o + +k);
+    hlx.s = null;
+    const e = document.getElementById('hlx');
+    if (e) e.innerHTML = hlxHTML();
+  },
+  // Flechas de los 7 días: 7 días antes o después (trae de la nube los que falten).
+  hlwk: async k => {
+    hlWk = Math.min(0, hlWk + +k);
+    hlSel = null;
+    const e = document.getElementById('hlbox');
+    await hlMas(addD(TD(), 7 * hlWk - 13)).catch(err => logErr('salud', err));
+    if (e) e.innerHTML = hlHTML();
   },
   hlxs: k => {
     hlx.s = hlx.s === +k ? null : +k;
