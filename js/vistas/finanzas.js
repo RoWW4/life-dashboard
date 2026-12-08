@@ -345,7 +345,7 @@ function txListHTML() {
   const prow = pl
     .map(
       p =>
-        `<div class="row is-pend">${tile('clock', 'var(--mu)')}<span class="g">${esc(cleanDesc(p.description))}<span class="meta"><span class="mu">${fd(p.booking_date)}</span><span class="chip wa">${I('clock', 'sm')} Pendiente en el banco</span></span></span><span class="amt ${p.amount > 0 ? 'ok' : 'neg'}">${p.amount > 0 ? '+' : '−'}${eur(Math.abs(p.amount))}</span></div>`
+        `<div class="row is-pend">${tile('clock', 'var(--mu)')}<span class="g">${esc(cleanDesc(p.description))}<span class="meta"><span class="mu">${p.since ? 'Retenido desde ' + +p.since.slice(8) + ' ' + MS[+p.since.slice(5, 7)] : fd(p.booking_date)}</span><span class="chip wa">${I('clock', 'sm')} Pendiente en el banco</span></span></span><span class="amt ${p.amount > 0 ? 'ok' : 'neg'}">${p.amount > 0 ? '+' : '−'}${eur(Math.abs(p.amount))}</span></div>`
     )
     .join('');
   return (
@@ -355,15 +355,26 @@ function txListHTML() {
   );
 }
 /* Pendientes del banco que no estén ya apuntados a mano o como fijo (mismo importe, ±4 días).
-   Al final, lo retenido por el banco sin detalle (HELD, ver heldUpd en nube.js). */
+   Al final, lo retenido por el banco sin detalle (HELD, ver heldUpd en nube.js).
+   Lo retenido sin detalle no trae fecha: se enseña «Retenido desde» el día siguiente a la última sincronización en la
+   que el saldo cuadraba (S.held.at), que es cuando apareció; nunca después de la última sincronización. */
+const heldSince = () => {
+  const last = BANK && BANK.last_sync ? new Date(BANK.last_sync) : new Date(),
+    ok = S.held && S.held.at ? new Date(S.held.at) : null,
+    l = iso(last);
+  if (!ok) return l;
+  const d = addD(iso(ok), 1);
+  return d < l ? d : l;
+};
 const pendList = () =>
   [
-    ...PEND,
+    ...PEND.map(p => (p.description === 'Retenido por el banco (sin detalle)' ? { ...p, since: heldSince() } : p)),
     ...(HELD < 0 && !PEND.length
       ? [
           {
             id: 'held',
-            booking_date: (BANK.last_sync || '').slice(0, 10),
+            booking_date: heldSince(),
+            since: heldSince(),
             amount: HELD,
             description: 'Retenido por el banco (sin detalle)'
           }
