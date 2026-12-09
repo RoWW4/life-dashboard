@@ -47,6 +47,41 @@ function modal(html) {
   });
   return o;
 }
+/* Botón «atrás» del móvil: con una ventana abierta (.ov, o el escáner .scan) la cierra en vez de salir de la app.
+   Al abrirse una ventana se añade un paso al historial; al cerrarse por su botón, se quita. */
+let ovHist = false,
+  ovBack = false;
+const OVSEL = '.ov,.scan';
+function ovSync() {
+  const has = !!document.querySelector(OVSEL);
+  if (ovBack) return;
+  if (has && !ovHist) {
+    history.pushState({ ov: 1 }, '');
+    ovHist = true;
+  } else if (!has && ovHist) {
+    ovHist = false;
+    ovBack = true;
+    history.back();
+  }
+}
+new MutationObserver(ovSync).observe(document.body, { childList: true });
+addEventListener('popstate', () => {
+  if (ovBack) {
+    ovBack = false;
+    ovSync(); // por si se abrió otra ventana mientras tanto
+    return;
+  }
+  if (!ovHist) return;
+  ovHist = false;
+  const all = document.querySelectorAll(OVSEL),
+    o = all[all.length - 1];
+  if (!o) return;
+  // Se cierra como con su propio botón (para que pare la cámara, el temporizador, etc.).
+  const b = ['[data-x="end"]', '[data-close]', '[data-x]'].map(q => o.querySelector(q)).find(Boolean);
+  if (b) b.click();
+  if (o.isConnected) o.remove();
+  setTimeout(ovSync); // si queda otra ventana debajo, vuelve a guardar el paso
+});
 /* Confirmación / entrada propia (la versión artifact no podía usar confirm() ni prompt()). */
 function CF(msg, fn, inp, info) {
   const o = modal(
