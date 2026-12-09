@@ -203,6 +203,180 @@ const vivRow = x =>
       ? `<a class="ib" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer" aria-label="Ver noticia de ${esc(x.n)}">${I('external-link')}</a>`
       : ''
   }</div>`;
+/* Mapa de las oportunidades (en estudio y próximas), dentro de la sección: se abre con «Ver en el mapa» y usa el mismo
+   Leaflet que el mapa del coche (carLeafLoad). La posición sale de «geo» [lat, lon] si la búsqueda o una corrección la
+   ponen (manda siempre) o, si no, de la zona («z») buscada en OpenStreetMap (Nominatim) desde el propio móvil: una
+   petición por segundo como mucho y guardada en este dispositivo (localStorage «ldb-vivgeo»), así solo se busca una vez.
+   Con calle, chincheta; solo con barrio o «Centro», un círculo (zona aproximada). «Ubicación por confirmar» no va al mapa. */
+const VIV_BOX = '-6.36,36.67,-6.14,36.54', // recuadro del municipio: lo que caiga fuera no se acepta
+  VIV_CEN = [36.5975, -6.2325], // centro histórico, para las zonas «Centro»
+  VIV_MC = { act: '#3d9df5', prox: '#a37cf0' };
+let vivGeoC = null, // caché de búsquedas: {texto: [lat, lon] | 0}
+  vivGeoQ = null, // cola de búsquedas en marcha
+  vivMapV = null; // centro y zoom entre repintados
+function vivGeoCache() {
+  if (!vivGeoC)
+    try {
+      vivGeoC = JSON.parse(localStorage.getItem('ldb-vivgeo') || '{}') || {};
+    } catch (e) {
+      vivGeoC = {};
+    }
+  return vivGeoC;
+}
+/* De la zona a lo que se busca: [{q, ex}] en orden (ex: true si es una calle). «Calles Cielos y La Rosa» → «Calle Cielos». */
+function vivGeoQs(z) {
+  const t = vivZ(z);
+  if (!t || /por confirmar|sin confirmar|^desconocid/i.test(t)) return [];
+  const P = t
+      .split(',')
+      .map(s => s.trim())
+      .filter(Boolean),
+    out = [],
+    calle = /^(calles?|c\/|avda\.?|avenida|plaza|paseo|ronda|camino|carretera|traves[ií]a)\b/i;
+  if (calle.test(P[0]))
+    out.push({
+      q: P[0]
+        .replace(/^calles\b/i, 'Calle')
+        .replace(/\s+y\s+.*$/i, '')
+        .replace(/\s*\(.*\)\s*/g, ''),
+      ex: true
+    });
+  P.filter(p => !calle.test(p)).forEach(p => out.push({ q: p.replace(/\s*\(.*\)\s*/g, ''), ex: false }));
+  return out;
+}
+const vivCentro = q => /^centro( hist[oó]rico)?$/i.test(q.trim());
+/* Posición de una oportunidad: {ll, ex} o null (todavía buscándose o sin ubicación). */
+function vivPos(x) {
+  const g = x.geo;
+  if (Array.isArray(g) && hasN(g[0]) && hasN(g[1])) return { ll: [+g[0], +g[1]], ex: g[2] !== 0 };
+  const C = vivGeoCache();
+  for (const { q, ex } of vivGeoQs(x.z)) {
+    if (vivCentro(q)) return { ll: VIV_CEN, ex: false };
+    const r = C[q];
+    if (r === undefined) return null; // aún sin buscar
+    if (r) return { ll: r, ex };
+  }
+  return null;
+}
+const vivSinUbi = x => !(Array.isArray(x.geo) && x.geo.length > 1) && !vivGeoQs(x.z).length;
+/* Busca en OpenStreetMap lo que falte (una a una, con 1,1 s entre peticiones) y repinta al acabar. */
+function vivGeoBuscar(L0) {
+  const C = vivGeoCache(),
+    Q = [];
+  L0.forEach(x => {
+    if (Array.isArray(x.geo) && x.geo.length > 1) return;
+    for (const { q } of vivGeoQs(x.z)) {
+      if (vivCentro(q)) break;
+      if (C[q] === undefined) {
+        if (!Q.includes(q)) Q.push(q);
+        break;
+      }
+      if (C[q]) break;
+    }
+  });
+  if (!Q.length || vivGeoQ) return;
+  vivGeoQ = (async () => {
+    let n = 0;
+    for (const q of Q) {
+      if (n++) await new Promise(r => setTimeout(r, 1100));
+      try {
+        const r = await fetch(
+          `https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=es&bounded=1&viewbox=${VIV_BOX}&q=${encodeURIComponent(q + ', El Puerto de Santa María')}`,
+          { headers: { 'Accept-Language': 'es' } }
+        );
+        if (!r.ok) break; // sin servicio: se vuelve a intentar la próxima vez
+        const j = await r.json();
+        C[q] = j && j[0] ? [+(+j[0].lat).toFixed(5), +(+j[0].lon).toFixed(5)] : 0;
+      } catch (e) {
+        break;
+      }
+    }
+    try {
+      localStorage.setItem('ldb-vivgeo', JSON.stringify(C));
+    } catch (e) {
+      logErr('almacenamiento', e, 'mapa de vivienda');
+    }
+    vivGeoQ = null;
+    if (view === 'viv' && exp.vivmap) {
+      vivMapV = null;
+      render();
+      // Si quedaron zonas por buscar (p. ej. una calle que no estaba y ahora toca el barrio), otra vuelta.
+      vivGeoBuscar(vivMapItems());
+    }
+  })();
+}
+const vivMapItems = () => vivR().items.filter(x => x.g === 'act' || x.g === 'prox');
+function vivMapCard() {
+  const L0 = vivMapItems();
+  if (!L0.length) return '';
+  const sin = L0.filter(vivSinUbi),
+    open = !!exp.vivmap;
+  return `<div class="card vvmapc"><div class="vvmh">${tile('map-pin', VIVC)}<span class="g"><span class="tt">Dónde están</span><em class="mu">Ubicación aproximada de las que están en estudio y las próximas</em></span><button class="btn sm ghost" data-a="xp" data-i="vivmap" aria-expanded="${open}">${I(open ? 'chevron-up' : 'map-pin', 'sm')} ${open ? 'Ocultar' : 'Ver en el mapa'}</button></div>${
+    open
+      ? `<div class="cmap vvmap" id="vmap" role="application" aria-label="Mapa de las oportunidades de vivienda"><div class="cmload">${I('map-pin', 'sm')} Cargando mapa…</div></div>
+  <div class="vvley"><span><i style="--c:${VIV_MC.act}"></i>En estudio</span><span><i style="--c:${VIV_MC.prox}"></i>Próxima</span><span><i class="ar"></i>Zona aproximada</span></div>${
+    sin.length
+      ? `<div class="mu vvsin">${I('map-pin', 'sm')}<span>Sin ubicación todavía: ${sin.map(x => esc(x.n)).join(' · ')}</span></div>`
+      : ''
+  }`
+      : ''
+  }</div>`;
+}
+/* Después de pintar: monta el mapa en #vmap (si está abierto). */
+function vivMapMount() {
+  const el = document.getElementById('vmap');
+  if (!el) return;
+  const L0 = vivMapItems();
+  vivGeoBuscar(L0);
+  carLeafLoad()
+    .then(() => {
+      if (!el.isConnected) return;
+      el.innerHTML = '';
+      const m = L.map(el, { zoomControl: false, attributionControl: true }),
+        pts = [];
+      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 19,
+        attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'
+      }).addTo(m);
+      el.classList.toggle('dk', S.theme !== 'light');
+      m.attributionControl.setPrefix(false);
+      L.control.zoom({ position: 'topright', zoomInTitle: 'Acercar', zoomOutTitle: 'Alejar' }).addTo(m);
+      // Varias en el mismo sitio (p. ej. dos en «Centro»): se separan un poco para que se vean todas.
+      const usados = {};
+      L0.forEach(x => {
+        const p = vivPos(x);
+        if (!p) return;
+        const k = p.ll.join(','),
+          n = (usados[k] = (usados[k] || 0) + 1) - 1,
+          ll = n ? [p.ll[0] + 0.0012 * Math.cos(n * 2.1), p.ll[1] + 0.0015 * Math.sin(n * 2.1)] : p.ll,
+          c = VIV_MC[x.g] || VIVC,
+          pop = `<b>${esc(x.n)}</b><br><span>${esc(x.g === 'act' ? 'En estudio' : 'Próxima')}${x.pr ? ' · ' + eur0(x.pr) : ''}</span><br><em>${esc(vivZ(x.z) || '')}${p.ex ? '' : ' (zona aproximada)'}</em>`;
+        if (!p.ex)
+          L.circle(ll, { radius: 260, color: c, weight: 1.5, opacity: 0.7, fillColor: c, fillOpacity: 0.16, dashArray: '4 5' })
+            .addTo(m)
+            .bindPopup(pop);
+        L.marker(ll, {
+          icon: L.divIcon({
+            className: '',
+            html: `<span class="vvpin${p.ex ? '' : ' ap'}" style="--c:${c}">${I(x.g === 'act' ? 'house' : 'telescope')}</span>`,
+            iconSize: [32, 32],
+            iconAnchor: [16, 16]
+          }),
+          title: x.n
+        })
+          .addTo(m)
+          .bindPopup(pop);
+        pts.push(ll);
+      });
+      if (vivMapV) m.setView(vivMapV.c, vivMapV.z, { animate: false });
+      else if (pts.length > 1) m.fitBounds(L.latLngBounds(pts), { padding: [36, 36], maxZoom: 16 });
+      else m.setView(pts[0] || VIV_CEN, pts.length ? 15 : 13);
+      m.on('moveend', () => (vivMapV = { c: m.getCenter(), z: m.getZoom() }));
+    })
+    .catch(() => {
+      if (el.isConnected) el.innerHTML = `<div class="cmload">No se pudo cargar el mapa.</div>`;
+    });
+}
 function vViv() {
   const D = vivR(),
     // Las que no salen (difícil o inviable) van a descartadas aunque la búsqueda las deje en estudio.
@@ -268,5 +442,5 @@ function vViv() {
           }</span>${R.cad ? `<span class="chip ${dayDiff(R.cad) < 0 ? 'er' : dayDiff(R.cad) <= 90 ? 'wa' : 'ok'}">${dayDiff(R.cad) < 0 ? 'Caducada' : 'Vigente'}</span>` : ''}</div>`
         : '';
   return `<div class="hdr"><div><h2>Vivienda</h2><div class="sub help">Lo que encuentra la búsqueda diaria de vivienda.</div></div></div>
-  ${top}${body}${reg}${at}`;
+  ${top}${vivTab === 'desc' ? '' : vivMapCard()}${body}${reg}${at}`;
 }

@@ -1891,3 +1891,18 @@ body.locked{overflow:hidden}body.locked .app,body.locked .fabs{visibility:hidden
 .fobjrr{margin-top:10px}
 .fobjseg{display:flex;gap:5px;margin-top:10px}.fobjseg i{flex:1;height:10px;border-radius:5px;background:color-mix(in srgb,var(--tx) 10%,transparent)}.fobjseg i.ok{background:var(--ac)}.fobjl.ok .fobjseg i.ok{background:var(--ok)}
 .fobjl .fobjt span:not(.okt){color:var(--mu)}
+/* Vivienda: mapa de las oportunidades (vistas/vivienda.js) */
+.vvmh{display:flex;align-items:center;gap:10px}
+.vvmh .g{flex:1;min-width:0}.vvmh .g em{display:block;font-style:normal;font-size:12.5px;line-height:1.3}
+.vvmap{height:300px;margin-top:12px}
+.vvpin{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--c);color:#fff;border:2px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.35)}
+.vvpin .i{width:16px;height:16px}
+.vvpin.ap{opacity:.92;border-style:dashed}
+.vvley{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--mu)}
+.vvley span{display:inline-flex;align-items:center;gap:6px}
+.vvley i{width:10px;height:10px;border-radius:50%;background:var(--c)}
+.vvley i.ar{background:transparent;border:1.5px dashed var(--mu);width:12px;height:12px}
+.vvsin{display:flex;gap:6px;align-items:flex-start;font-size:12.5px;margin-top:8px;line-height:1.35}
+.vvsin .i{flex:none;margin-top:1px}
+.vvmap .leaflet-popup-content{font-size:13px;line-height:1.35;margin:10px 12px}
+.vvmap .leaflet-popup-content em{color:#666;font-size:12px}

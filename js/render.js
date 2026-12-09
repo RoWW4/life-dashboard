@@ -97,6 +97,7 @@ function render() {
   document.body.classList.toggle('solo', (VIS[view] || []).length < 2);
   masonry();
   if (view === 'coche') carMapMount(); // mapa de dónde está aparcado (si está abierto)
+  if (view === 'viv') vivMapMount(); // mapa de las oportunidades de vivienda (si está abierto)
   if (!same && (view === 'fin' || view === 'inv')) requestAnimationFrame(countUp); // después de envolver las cifras (wrapMoney)
   if (!same) window.scrollTo(0, 0);
   else window.scrollTo(0, y);

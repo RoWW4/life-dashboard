@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#0c0d0f">
 <!-- Seguridad (CSP): la página solo puede cargar código y conectarse a los servicios que usa el panel. Si algo se bloquea,
      queda en Ajustes → Estado de los robots. Al añadir un servicio nuevo, hay que añadirlo aquí. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; font-src 'self' data:; img-src 'self' data: blob: https://tile.openstreetmap.org; connect-src 'self' https://lvsjvdpxnuydtwajlvsv.supabase.co wss://lvsjvdpxnuydtwajlvsv.supabase.co https://api.open-meteo.com https://geocoding-api.open-meteo.com https://date.nager.at https://script.google.com https://script.googleusercontent.com https://cdnjs.cloudflare.com https://routing.openstreetmap.de https://world.openfoodfacts.org; worker-src 'self' blob: https://cdnjs.cloudflare.com; frame-src https://www.tiktok.com https://www.youtube-nocookie.com; media-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; font-src 'self' data:; img-src 'self' data: blob: https://tile.openstreetmap.org; connect-src 'self' https://lvsjvdpxnuydtwajlvsv.supabase.co wss://lvsjvdpxnuydtwajlvsv.supabase.co https://api.open-meteo.com https://geocoding-api.open-meteo.com https://date.nager.at https://script.google.com https://script.googleusercontent.com https://cdnjs.cloudflare.com https://routing.openstreetmap.de https://nominatim.openstreetmap.org https://world.openfoodfacts.org; worker-src 'self' blob: https://cdnjs.cloudflare.com; frame-src https://www.tiktok.com https://www.youtube-nocookie.com; media-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
@@ -18,7 +18,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Panel de Rocío">
 <link rel="preload" href="fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="styles.css?v=356">
+<link rel="stylesheet" href="styles.css?v=357">
 </head>
 <body>
 <div class="app">
@@ -34,41 +34,41 @@
 <div id="toast" role="status" aria-live="polite"></div>
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" integrity="sha256-hZaWX+kY5lZgChtWjToWj1wNPSKmAIhrtvRKZVXbAec=" crossorigin="anonymous"></script>
-<script src="icons.js?v=356"></script>
+<script src="icons.js?v=357"></script>
 <!-- La app está repartida en js/ (ver CLAUDE.md). El orden importa: cada archivo usa lo de los anteriores. -->
-<script src="js/base.js?v=356"></script>
-<script src="js/estado.js?v=356"></script>
-<script src="js/facturas-calculo.js?v=356"></script>
-<script src="js/salud-calculo.js?v=356"></script>
-<script src="js/nube.js?v=356"></script>
-<script src="js/banco.js?v=356"></script>
-<script src="js/interfaz.js?v=356"></script>
-<script src="js/vistas/dia.js?v=356"></script>
-<script src="js/vistas/tareas.js?v=356"></script>
-<script src="js/vistas/compra.js?v=356"></script>
-<script src="js/vistas/finanzas.js?v=356"></script>
-<script src="js/vistas/inversiones.js?v=356"></script>
-<script src="js/vistas/facturas.js?v=356"></script>
-<script src="js/vistas/salud.js?v=356"></script>
-<script src="js/vistas/coche.js?v=356"></script>
-<script src="js/vistas/mascotas.js?v=356"></script>
-<script src="js/vistas/comidas.js?v=356"></script>
-<script src="js/vistas/vivienda.js?v=356"></script>
-<script src="js/vistas/ajustes.js?v=356"></script>
-<script src="js/render.js?v=356"></script>
-<script src="js/formularios.js?v=356"></script>
-<script src="js/formularios-facturas.js?v=356"></script>
-<script src="js/formularios-coche.js?v=356"></script>
-<script src="js/formularios-mascotas.js?v=356"></script>
-<script src="js/formularios-comidas.js?v=356"></script>
-<script src="js/voz.js?v=356"></script>
-<script src="js/acciones.js?v=356"></script>
-<script src="js/acciones-coche.js?v=356"></script>
-<script src="js/acciones-mascotas.js?v=356"></script>
-<script src="js/acciones-salud.js?v=356"></script>
-<script src="js/acciones-comidas.js?v=356"></script>
-<script src="js/bloqueo.js?v=356"></script>
-<script src="js/eventos.js?v=356"></script>
-<script src="js/arranque.js?v=356"></script>
+<script src="js/base.js?v=357"></script>
+<script src="js/estado.js?v=357"></script>
+<script src="js/facturas-calculo.js?v=357"></script>
+<script src="js/salud-calculo.js?v=357"></script>
+<script src="js/nube.js?v=357"></script>
+<script src="js/banco.js?v=357"></script>
+<script src="js/interfaz.js?v=357"></script>
+<script src="js/vistas/dia.js?v=357"></script>
+<script src="js/vistas/tareas.js?v=357"></script>
+<script src="js/vistas/compra.js?v=357"></script>
+<script src="js/vistas/finanzas.js?v=357"></script>
+<script src="js/vistas/inversiones.js?v=357"></script>
+<script src="js/vistas/facturas.js?v=357"></script>
+<script src="js/vistas/salud.js?v=357"></script>
+<script src="js/vistas/coche.js?v=357"></script>
+<script src="js/vistas/mascotas.js?v=357"></script>
+<script src="js/vistas/comidas.js?v=357"></script>
+<script src="js/vistas/vivienda.js?v=357"></script>
+<script src="js/vistas/ajustes.js?v=357"></script>
+<script src="js/render.js?v=357"></script>
+<script src="js/formularios.js?v=357"></script>
+<script src="js/formularios-facturas.js?v=357"></script>
+<script src="js/formularios-coche.js?v=357"></script>
+<script src="js/formularios-mascotas.js?v=357"></script>
+<script src="js/formularios-comidas.js?v=357"></script>
+<script src="js/voz.js?v=357"></script>
+<script src="js/acciones.js?v=357"></script>
+<script src="js/acciones-coche.js?v=357"></script>
+<script src="js/acciones-mascotas.js?v=357"></script>
+<script src="js/acciones-salud.js?v=357"></script>
+<script src="js/acciones-comidas.js?v=357"></script>
+<script src="js/bloqueo.js?v=357"></script>
+<script src="js/eventos.js?v=357"></script>
+<script src="js/arranque.js?v=357"></script>
 </body>
 </html>

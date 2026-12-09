@@ -125,6 +125,7 @@ const A = {
   xp: i => {
     exp[i] = !exp[i];
     if (i === 'carmap') carMapV = null; // el mapa del coche vuelve a centrarse al abrirlo
+    if (i === 'vivmap') vivMapV = null; // y el de vivienda, a enseñarlas todas
     if (i === 'tx') txRefresh();
     else render();
   },
