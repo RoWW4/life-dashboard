@@ -467,8 +467,8 @@ function hlHTML(tab = salSec === 'sue' ? 'sue' : 'act') {
   const semana = dias
     .map(d => {
       const x = by[d] || {},
-        // Un entreno de verdad ese día (como en la meta semanal: un paseo solo si es largo) también da el ✓.
-        ent = !sue && (HLE || []).some(e => e.day === d && (fitTipo(e).n !== 'Caminar' || (e.dur_min || 0) >= FOBJ_PASEO)),
+        // Un entreno que no sea caminar (bici, gimnasio…) también da el ✓; caminar solo cuenta por los pasos.
+        ent = !sue && (HLE || []).some(e => e.day === d && fitTipo(e).n !== 'Caminar'),
         lab = sue ? `sueño ${hlH(x.sleep_min)}` : `${hlN(x.steps)} pasos${ent ? ', con entreno' : ''}`,
         num = sue
           ? `<span class="hlds">${x.sleep_min != null ? hlHm(x.sleep_min).replace(' ', '') : '–'}</span>`
