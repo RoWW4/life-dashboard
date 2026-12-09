@@ -369,12 +369,12 @@ async function hlMas(desde) {
   HL = [...(r.data || []).filter(x => !ya.has(x.day)), ...HL].sort((a, b) => a.day.localeCompare(b.day));
   hlDesde = desde;
 }
-/* Anillo de un día: pasos (Actividad) o sueño (Sueño) frente a su meta; ✓ si llegó. */
-function hlAnillo(v, meta, c) {
+/* Anillo de un día: pasos (Actividad) o sueño (Sueño) frente a su meta; ✓ si llegó (o si «ok»: ese día hubo un entreno). */
+function hlAnillo(v, meta, c, ok) {
   const R = 18,
     L = 2 * Math.PI * R,
     f = (v || 0) / meta;
-  return `<svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="${R}" fill="none" stroke="${c}" stroke-opacity=".18" stroke-width="5"/>${f > 0 ? `<circle cx="22" cy="22" r="${R}" fill="none" stroke="${c}" stroke-width="5" stroke-linecap="round" stroke-dasharray="${(Math.min(1, f) * L).toFixed(1)} ${L.toFixed(1)}" transform="rotate(-90 22 22)"/>` : ''}${v >= meta ? `<path d="M17 22.3l3.2 3.2 6.3-6.6" fill="none" stroke="${c}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>` : ''}</svg>`;
+  return `<svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="${R}" fill="none" stroke="${c}" stroke-opacity=".18" stroke-width="5"/>${f > 0 ? `<circle cx="22" cy="22" r="${R}" fill="none" stroke="${c}" stroke-width="5" stroke-linecap="round" stroke-dasharray="${(Math.min(1, f) * L).toFixed(1)} ${L.toFixed(1)}" transform="rotate(-90 22 22)"/>` : ''}${v >= meta || ok ? `<path d="M17 22.3l3.2 3.2 6.3-6.6" fill="none" stroke="${c}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>` : ''}</svg>`;
 }
 const hlK = n => (n == null ? '–' : n >= 1000 ? (n / 1000).toFixed(1).replace('.', ',') + 'k' : String(n));
 /* Hora del día en minutos contando desde las 18:00 (para hacer medias de horas que cruzan la medianoche). */
@@ -467,11 +467,13 @@ function hlHTML(tab = salSec === 'sue' ? 'sue' : 'act') {
   const semana = dias
     .map(d => {
       const x = by[d] || {},
-        lab = sue ? `sueño ${hlH(x.sleep_min)}` : `${hlN(x.steps)} pasos`,
+        // Un entreno de verdad ese día (como en la meta semanal: un paseo solo si es largo) también da el ✓.
+        ent = !sue && (HLE || []).some(e => e.day === d && (fitTipo(e).n !== 'Caminar' || (e.dur_min || 0) >= FOBJ_PASEO)),
+        lab = sue ? `sueño ${hlH(x.sleep_min)}` : `${hlN(x.steps)} pasos${ent ? ', con entreno' : ''}`,
         num = sue
           ? `<span class="hlds">${x.sleep_min != null ? hlHm(x.sleep_min).replace(' ', '') : '–'}</span>`
           : `<span class="hldp">${hlK(x.steps)}</span>`;
-      return `<button class="hlday${d === sel ? ' on' : ''}" data-a="hlb" data-i="${d}" aria-label="${hlLargo(d)}: ${lab}" aria-pressed="${d === sel}"><em>${d === td ? 'Hoy' : wd.format(new Date(d + 'T12:00')).toUpperCase()}</em><strong>${+d.slice(8)}</strong>${sue ? hlAnillo(x.sleep_min, M.sueno, HLC.sueno) : hlAnillo(x.steps, M.pasos, HLC.pasos)}${num}</button>`;
+      return `<button class="hlday${d === sel ? ' on' : ''}" data-a="hlb" data-i="${d}" aria-label="${hlLargo(d)}: ${lab}" aria-pressed="${d === sel}"><em>${d === td ? 'Hoy' : wd.format(new Date(d + 'T12:00')).toUpperCase()}</em><strong>${+d.slice(8)}</strong>${sue ? hlAnillo(x.sleep_min, M.sueno, HLC.sueno) : hlAnillo(x.steps, M.pasos, HLC.pasos, ent)}${num}</button>`;
     })
     .join('');
   const tope = addD(td, -HL_TOPE),
