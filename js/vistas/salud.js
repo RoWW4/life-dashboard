@@ -498,7 +498,10 @@ function hlHTML(tab = salSec === 'sue' ? 'sue' : 'act') {
       err
     );
   }
-  const E = (HLE || []).filter(e => e.day === sel),
+  // Tarjeta «Entrenos»: los de la semana (lunes a domingo) del día elegido; un paseo solo si es largo, como en la meta semanal.
+  const lun = fitLun(sel),
+    estaSem = lun === fitLun(td),
+    E = (HLE || []).filter(e => e.day >= lun && e.day <= addD(lun, 6) && (fitTipo(e).n !== 'Caminar' || (e.dur_min || 0) >= FOBJ_PASEO)),
     emin = E.reduce((a, e) => a + (e.dur_min || 0), 0),
     ekm = E.reduce((a, e) => a + (e.dist_m || 0), 0);
   return (
@@ -506,7 +509,7 @@ function hlHTML(tab = salSec === 'sue' ? 'sue' : 'act') {
     `<div class="hlg">${hlKpi(HLC.pasos, 'footprints', 'Pasos', hlN(r.steps) + (r.dist_m ? `<small class="km">${hlKm(r.dist_m)}</small>` : ''), `<button class="hlmb" data-a="hlm" data-i="pasos" title="Cambiar el objetivo de pasos">${r.steps != null ? Math.round((r.steps / M.pasos) * 100) + ' % de ' : 'Objetivo '}${hlN(M.pasos)} ${I('pencil', 'sm')}</button>`, r.steps != null ? (r.steps / M.pasos) * 100 : null, 'steps')}` +
     `${hlKpi(HLC.kcal, 'flame', 'Calorías', `${hlN(r.kcal)}<small>kcal</small>`, esHoy ? 'Quemadas hoy' : 'Quemadas ese día', null, 'kcal')}` +
     `${hlKpi(HLC.pulso, 'heart-pulse', 'Pulso', rhrRow ? `${rhrRow.rhr}<small>ppm</small>` : '—', 'En reposo' + (rhrRow && rhrRow.day !== sel ? ' · ' + fd(rhrRow.day) : ''), null, 'rhr')}` +
-    `${hlKpi('#38bdf8', 'dumbbell', 'Entrenos', E.length ? `${E.length}<small>${E.length === 1 ? 'entreno' : 'entrenos'}</small>` : '0', E.length ? [fitMin(emin), ekm ? hlKm(ekm) : ''].filter(Boolean).join(' · ') : esHoy ? 'Ninguno hoy' : 'Ninguno ese día', null, null)}</div>` +
+    `${hlKpi('#38bdf8', 'dumbbell', 'Entrenos', `${E.length}<small>${estaSem ? 'esta semana' : 'sem. ' + hlCorto(lun).replace(/^\S+ /, '')}</small>`, E.length ? [fitMin(emin), ekm ? hlKm(ekm) : ''].filter(Boolean).join(' · ') : estaSem ? 'Ninguno todavía' : 'Ninguno', null, null)}</div>` +
     hlSemana(by, fin, M, 'act') +
     fitHTML() +
     err
