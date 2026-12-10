@@ -545,7 +545,7 @@ const fitLun = d => addD(d, -((new Date(d + 'T12:00').getDay() + 6) % 7));
 // Un paseo solo cuenta como entreno si dura al menos FOBJ_PASEO minutos (los cortos ya están en los pasos del día).
 const fitVale = e => fitTipo(e).n !== 'Caminar' || (e.dur_min || 0) >= FOBJ_PASEO;
 const fitEnt = () => (HLE || []).filter(fitVale);
-const fitDe = d => fitEnt().filter(e => e.day === d);
+const fitDe = (d, todos) => (todos ? HLE || [] : fitEnt()).filter(e => e.day === d);
 /* Círculo de un día: vacío, o con el icono (y color) del primer entreno del día y, si hubo más, cuántos. */
 function fitDot(d) {
   const L = fitDe(d),
@@ -776,7 +776,7 @@ function fitLista(L) {
     let h = '';
     if (e.day !== d0) {
       d0 = e.day;
-      const D = fitDe(d0);
+      const D = fitDe(d0, 1);
       if (D.length > 1) {
         const km = D.reduce((a, x) => a + (x.dist_m || 0), 0),
           min = D.reduce((a, x) => a + (x.dur_min || 0), 0);
@@ -790,7 +790,7 @@ const fitMes = new Intl.DateTimeFormat('es-ES', { month: 'short' });
 let fitW = 0, // semana que se ve: 0 = esta, -1 = la anterior…
   fitN = 5; // cuántos de los últimos entrenos se ven (crece con «Ver más»)
 function fitHTML() {
-  const H = fitEnt();
+  const H = HLE || [];
   if (!H.length) return '';
   const td = TD(),
     lun = addD(fitLun(td), 7 * fitW),
@@ -848,7 +848,7 @@ function fitMHTML() {
         return `<button class="fitc${k === td ? ' hoy' : ''}${k === d ? ' sel' : ''}${k > td ? ' fut' : ''}" ${n ? `data-a="fitmd" data-i="${k}"` : 'disabled'} aria-label="${fitDia(k)}${n ? ': ' + n + (n === 1 ? ' entreno' : ' entrenos') : ''}">${n ? fitDot(k) : `<span class="fitdot"></span>`}<em>${i + 1}</em></button>`;
       })
       .join('');
-  const sel = d ? fitDe(d) : [];
+  const sel = d ? fitDe(d, 1) : [];
   return `<div class="hlxh fitmh"><button class="btn ghost sm ico" data-a="fitmm" data-i="-1" ${m <= tope ? 'disabled' : ''} aria-label="Mes anterior">${I('chevron-left', 'sm')}</button><h3>${cap(new Intl.DateTimeFormat('es-ES', { month: 'long', year: 'numeric' }).format(new Date(ini + 'T12:00')))}</h3><button class="btn ghost sm ico" data-a="fitmm" data-i="1" ${m >= min ? 'disabled' : ''} aria-label="Mes siguiente">${I('chevron-right', 'sm')}</button></div>
     <div class="mu fitsub">${mes.length ? `${mes.length} ${mes.length === 1 ? 'entreno' : 'entrenos'}: ${cuenta.map(([n, c, k]) => `<span class="fitcnt" style="--c:${c}"><i></i>${k} ${n.toLowerCase()}</span>`).join(' ')}` : 'Sin entrenos este mes'}</div>
     <div class="fitcal">${['L', 'M', 'X', 'J', 'V', 'S', 'D'].map(l => `<b>${l}</b>`).join('')}${celdas}</div>
