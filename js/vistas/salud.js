@@ -426,7 +426,7 @@ function hlSemana(by, fin, M, tab) {
       kb = med(B, 'kcal'),
       conPasos = A.filter(d => d !== td && (by[d] || {}).steps != null),
       ok = conPasos.filter(d => by[d].steps >= M.pasos).length,
-      E = (HLE || []).filter(e => e.day >= A[0] && e.day <= fin && (fitTipo(e).n !== 'Caminar' || (e.dur_min || 0) >= FOBJ_PASEO)),
+      E = (HLE || []).filter(e => e.day >= A[0] && e.day <= fin && fitVale(e)),
       km = E.reduce((a, e) => a + (e.dist_m || 0), 0);
     filas =
       fila('Pasos al día', (pa == null ? '—' : hlN(pa)) + dif(pa, pb, hlN)) +
@@ -501,7 +501,7 @@ function hlHTML(tab = salSec === 'sue' ? 'sue' : 'act') {
   // Tarjeta «Entrenos»: los de la semana (lunes a domingo) del día elegido; un paseo solo si es largo, como en la meta semanal.
   const lun = fitLun(sel),
     estaSem = lun === fitLun(td),
-    E = (HLE || []).filter(e => e.day >= lun && e.day <= addD(lun, 6) && (fitTipo(e).n !== 'Caminar' || (e.dur_min || 0) >= FOBJ_PASEO)),
+    E = (HLE || []).filter(e => e.day >= lun && e.day <= addD(lun, 6) && fitVale(e)),
     emin = E.reduce((a, e) => a + (e.dur_min || 0), 0),
     ekm = E.reduce((a, e) => a + (e.dist_m || 0), 0);
   return (
@@ -542,7 +542,10 @@ function fitDia(d) {
         );
 }
 const fitLun = d => addD(d, -((new Date(d + 'T12:00').getDay() + 6) % 7));
-const fitDe = d => HLE.filter(e => e.day === d);
+// Un paseo solo cuenta como entreno si dura al menos FOBJ_PASEO minutos (los cortos ya están en los pasos del día).
+const fitVale = e => fitTipo(e).n !== 'Caminar' || (e.dur_min || 0) >= FOBJ_PASEO;
+const fitEnt = () => (HLE || []).filter(fitVale);
+const fitDe = d => fitEnt().filter(e => e.day === d);
 /* Círculo de un día: vacío, o con el icono (y color) del primer entreno del día y, si hubo más, cuántos. */
 function fitDot(d) {
   const L = fitDe(d),
@@ -787,7 +790,8 @@ const fitMes = new Intl.DateTimeFormat('es-ES', { month: 'short' });
 let fitW = 0, // semana que se ve: 0 = esta, -1 = la anterior…
   fitN = 5; // cuántos de los últimos entrenos se ven (crece con «Ver más»)
 function fitHTML() {
-  if (!HLE || !HLE.length) return '';
+  const H = fitEnt();
+  if (!H.length) return '';
   const td = TD(),
     lun = addD(fitLun(td), 7 * fitW),
     dom = addD(lun, 6);
@@ -800,7 +804,7 @@ function fitHTML() {
     })
     .join('');
   // Esta semana: los últimos entrenos (5, y «Ver más» enseña 5 más cada vez); otra semana: los de esa semana.
-  const L = fitW ? HLE.filter(e => e.day >= lun && e.day <= dom) : HLE.slice(0, fitN);
+  const L = fitW ? H.filter(e => e.day >= lun && e.day <= dom) : H.slice(0, fitN);
   const a = new Date(lun + 'T12:00'),
     b = new Date(dom + 'T12:00');
   const rango =
@@ -816,7 +820,7 @@ function fitHTML() {
     <div class="fitwk" role="group" aria-label="Entrenos de la semana">${semana}</div>
     ${fobjLinea(lun)}
     ${fitW ? `<div class="mu fitsub">${L.length ? L.length + (L.length === 1 ? ' entreno esa semana' : ' entrenos esa semana') : 'Sin entrenos esa semana'}</div>` : `<div class="mu fitsub">Últimos entrenos</div>`}
-    <ul class="fitl">${fitLista(L)}</ul>${!fitW && HLE.length > fitN ? `<button class="btn ghost sm fitmas" data-a="fitmas">${I('chevron-down', 'sm')} Ver más</button>` : ''}</div>`;
+    <ul class="fitl">${fitLista(L)}</ul>${!fitW && H.length > fitN ? `<button class="btn ghost sm fitmas" data-a="fitmas">${I('chevron-down', 'sm')} Ver más</button>` : ''}</div>`;
 }
 /* ---------- Mes de entrenos (ventana) ----------
    Calendario del mes (de lunes a domingo) con los días de entreno marcados; al tocar un día se ven sus entrenos. */
@@ -831,7 +835,7 @@ function fitMHTML() {
     ini = m + '-01',
     nd = new Date(+m.slice(0, 4), +m.slice(5, 7), 0).getDate(),
     hueco = (new Date(ini + 'T12:00').getDay() + 6) % 7;
-  const mes = HLE.filter(e => e.day.startsWith(m)),
+  const mes = fitEnt().filter(e => e.day.startsWith(m)),
     min = TD().slice(0, 7),
     tope = addD(td, -400).slice(0, 7);
   const cuenta = FIT_T.map(([, n, , c]) => [n, c, mes.filter(e => fitTipo(e).n === n).length]).filter(x => x[2]);
@@ -1185,7 +1189,7 @@ const fobjMeta = () => {
 const fobjDias = lun => {
   const dom = addD(lun, 6);
   return new Set(
-    (HLE || []).filter(e => e.day >= lun && e.day <= dom && (fitTipo(e).n !== 'Caminar' || (e.dur_min || 0) >= FOBJ_PASEO)).map(e => e.day)
+    (HLE || []).filter(e => e.day >= lun && e.day <= dom && fitVale(e)).map(e => e.day)
   );
 };
 // Racha: semanas seguidas cumpliendo, hasta la semana «lun» (la actual cuenta solo si ya se cumplió).
