@@ -107,6 +107,12 @@ async function syncOne(CONN) {
     summary(`## ✅ Ahorro sincronizado (${CONN})\n\n${rows.size} movimientos revisados desde ${from}: ${k}.` +
       (bal ? `\n\nSaldo del día guardado (tipo ${btype}).` : '\n\nEl banco no dio el saldo: se mantiene el último.'));
   } catch (e) {
+    // Permiso anulado por el banco aunque Enable Banking aún lo dé por bueno (p. ej. al dar otro permiso el mismo día):
+    // mensaje claro de qué hacer; el error original queda en el detalle.
+    if (/EXPIRED_SESSION/.test(e.body || e.message)) {
+      e.detail = [e.detail, e.message].filter(Boolean).join(' · ');
+      e.message = 'El banco ha dado por caducado el permiso (EXPIRED_SESSION). Renuévalo con «Conectar banco» una sola vez; si se ha conectado hoy varias veces, mejor esperar a mañana.';
+    }
     const fc = (st.fail_count || 0) + 1, soft = transient(e) && fc < FAILMAX;
     const msg = (String(e.message).slice(0, 300) + (e.rid ? ` · id ${e.rid}` : '')).slice(0, 1200);
     await setStatus({ last_error: msg, fail_count: fc }, CONN).catch(e2 => log('ERROR', 'savings-sync', 'No se pudo guardar el error en bank_connections', { func: 'setStatus', err: e2 }));

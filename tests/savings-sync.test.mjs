@@ -15,7 +15,7 @@ import { savKind } from '../scripts/eb.mjs';
 const { privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
 const PEM = privateKey.export({ type: 'pkcs8', format: 'pem' });
 
-async function run({ status = [{ session_id: 'sesion', last_sync: null, fail_count: 0 }], txErr = false, noAcc = false, conns = 'trade-republic' } = {}) {
+async function run({ status = [{ session_id: 'sesion', last_sync: null, fail_count: 0 }], txErr = false, noAcc = false, balExp = false, conns = 'trade-republic' } = {}) {
   const calls = [];
   const srv = createServer((q, r) => {
     let b = ''; q.on('data', c => b += c); q.on('end', () => {
@@ -32,6 +32,7 @@ async function run({ status = [{ session_id: 'sesion', last_sync: null, fail_cou
           { status: 'BOOK', entry_reference: 'r1', booking_date: '2026-11-05', transaction_amount: { amount: '20.00', currency: 'EUR' }, credit_debit_indicator: 'DBIT', remittance_information: ['Salida de prueba'] },
           { status: 'PDNG', booking_date: '2026-11-06', transaction_amount: { amount: '9.00', currency: 'EUR' }, credit_debit_indicator: 'CRDT', remittance_information: ['Sin confirmar'] }] });
       }
+      if (u.includes('/balances') && balExp) return json(401, { code: 401, message: 'Session is expired', error: 'EXPIRED_SESSION', detail: null });
       if (u.includes('/balances')) return json(200, { balances: [{ balance_type: 'CLAV', balance_amount: { amount: '1234.56', currency: 'EUR' } }] });
       if (q.method === 'GET' && u.startsWith('/rest/v1/bank_connections')) return json(200, typeof status === 'function' ? status(decodeURIComponent(u)) : status);
       json(q.method === 'POST' ? 201 : 204);
@@ -82,6 +83,14 @@ test('si el permiso no trae ninguna cuenta, es un fallo con diagnóstico (sin da
   assert.match(st.body.last_error, /ninguna cuenta/);
   assert.deepEqual(calls.filter(c => c.u === '/rest/v1/rpc/ldb_job').map(c => c.body.p_event), ['start', 'fail']);
   assert.ok(sum.includes('accounts[0]'), 'el resumen dice qué devolvió el banco');
+});
+
+test('si el banco da el permiso por caducado, el error dice cómo renovarlo', async () => {
+  const { code, calls } = await run({ balExp: true });
+  assert.equal(code, 0);
+  const st = calls.find(c => c.m === 'POST' && c.u.startsWith('/rest/v1/bank_connections'));
+  assert.match(st.body.last_error, /caducado el permiso.*Conectar banco/);
+  assert.deepEqual(calls.filter(c => c.u === '/rest/v1/rpc/ldb_job').map(c => c.body.p_event), ['start', 'fail']);
 });
 
 test('sin conexión de ahorro no hace nada y termina bien', async () => {
