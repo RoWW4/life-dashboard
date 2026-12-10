@@ -8,11 +8,12 @@ on:
         required: false
         default: ''
       conexion:
-        description: 'Qué conectar: openbank (gastos), trade-republic (ahorro) o lista (solo ver qué bancos hay, sin conectar nada)'
+        description: 'Qué conectar: openbank (gastos), trade-republic o bankinter (ahorro) o lista (solo ver qué bancos hay, sin conectar nada)'
         type: choice
         options:
           - openbank
           - trade-republic
+          - bankinter
           - lista
         default: 'openbank'
 
@@ -25,7 +26,7 @@ jobs:
     timeout-minutes: 15   # si algo se cuelga, GitHub la corta en vez de esperar 6 h
     # Mismo grupo que la sincronización de esa conexión: nunca a la vez que «Sincronizar banco» o «Sincronizar ahorro».
     concurrency:
-      group: ${{ inputs.conexion == 'trade-republic' && 'savings-sync' || inputs.conexion == 'lista' && 'bank-link-lista' || 'bank-sync' }}
+      group: ${{ (inputs.conexion == 'trade-republic' || inputs.conexion == 'bankinter') && 'savings-sync' || inputs.conexion == 'lista' && 'bank-link-lista' || 'bank-sync' }}
       cancel-in-progress: false
     steps:
       - uses: actions/checkout@v7
@@ -57,10 +58,10 @@ jobs:
           LDB_USER_ID: ${{ secrets.LDB_USER_ID }}
           SIN_CORREO: '1'
       - name: Traer el primer saldo y movimientos del ahorro
-        if: ${{ inputs.code != '' && inputs.conexion == 'trade-republic' }}
+        if: ${{ inputs.code != '' && (inputs.conexion == 'trade-republic' || inputs.conexion == 'bankinter') }}
         run: node scripts/savings-sync.mjs
         env:
-          SAV_CONN: trade-republic
+          SAV_CONN: ${{ inputs.conexion }}
           EB_APP_ID: ${{ secrets.EB_APP_ID }}
           EB_PRIVATE_KEY: ${{ secrets.EB_PRIVATE_KEY }}
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}

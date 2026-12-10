@@ -1,6 +1,6 @@
 name: Sincronizar ahorro
 
-# Saldo y movimientos de la cuenta de ahorro (conexión trade-republic). La lanza Supabase una vez al día (pg_cron,
+# Saldo y movimientos de las cuentas de ahorro (conexiones trade-republic y bankinter, una tras otra). La lanza Supabase una vez al día (pg_cron,
 # tarea «savings-sync»: 13 6 * * * UTC ≈ 07:13 en invierno) llamando a la API de GitHub, como «Sincronizar banco».
 # Pausarla: select cron.alter_job((select jobid from cron.job where jobname = 'savings-sync'), active := false);
 # También se puede lanzar a mano (Run workflow).
@@ -31,7 +31,7 @@ jobs:
       - name: Traer saldo y movimientos
         run: node scripts/savings-sync.mjs
         env:
-          SAV_CONN: trade-republic
+          SAV_CONN: trade-republic,bankinter
           EB_APP_ID: ${{ secrets.EB_APP_ID }}
           EB_PRIVATE_KEY: ${{ secrets.EB_PRIVATE_KEY }}
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}

@@ -755,17 +755,18 @@ function bankAlerts() {
         '#ff5d5d'
       ]);
   }
-  // Permiso de la cuenta de ahorro (Trade Republic da 90 días como máximo).
-  if (SAVC && SAVC.valid_until) {
-    const n = dayDiff(SAVC.valid_until.slice(0, 10));
+  // Permiso de cada cuenta de ahorro (Trade Republic da 90 días como máximo).
+  Object.values(SAVCS).forEach(c => {
+    if (!c.valid_until) return;
+    const n = dayDiff(c.valid_until.slice(0, 10));
     if (n <= 14)
       a.push([
-        SAVC.valid_until.slice(0, 10),
+        c.valid_until.slice(0, 10),
         'piggy-bank',
-        `${n < 0 ? 'Ha caducado' : 'Caduca'} el permiso de ${SAVC.aspsp || 'la cuenta de ahorro'}: renuévalo con «Conectar banco» (conexión ${SAVC.id})`,
+        `${n < 0 ? 'Ha caducado' : 'Caduca'} el permiso de ${c.aspsp || 'la cuenta de ahorro'}: renuévalo con «Conectar banco» (conexión ${c.id})`,
         '#ff5d5d'
       ]);
-  }
+  });
   // Un fallo suelto de Openbank no se avisa; solo si se repite (o si es un error real, que deja fail_count alto).
   // Incidentes del vigilante de Supabase (uno por pieza que no funciona). El del banco sustituye al aviso antiguo.
   const inc = (OPS && OPS.alerts) || [];

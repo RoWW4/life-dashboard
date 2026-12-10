@@ -553,10 +553,15 @@ const A = {
     const g = S.goals.find(x => x.id === i);
     if (g) goalMove(g);
   },
-  savcfg: () => {
-    const s = S.sav || { name: 'Cuenta de ahorro', rate: 3, tax: SAV_TAX, snaps: [] };
+  // Botones de cada cuenta de ahorro: data-k = la cuenta (SAV_ACCS en inversiones.js).
+  savcfg: (i, b) => {
+    const k = (b && b.dataset.k) || savTab;
+    savUse(k);
+    const a = savAcc(k),
+      cur = k === 'trade-republic' ? S.sav : (S.savx || {})[k],
+      s = savGet(k) || { name: a.name || 'Cuenta de ahorro', rate: 3, tax: SAV_TAX, snaps: [] };
     const o = modal(
-      `<h3>Cuenta de ahorro</h3><div class="fs"><label>Nombre<input id="sc1" value="${esc(s.name)}"></label><div class="two"><label>Interés anual (%)<input id="sc2" inputmode="decimal" value="${String(s.rate).replace('.', ',')}"></label><label>Impuestos sobre intereses (%)<input id="sc3" inputmode="decimal" value="${s.tax ?? SAV_TAX}"></label></div><div class="mu">En España los intereses tributan al 19 % (hasta 6.000 € al año).</div><div class="two"><label>Nuevo interés (%)<input id="sc4" inputmode="decimal" placeholder="Si el banco lo cambia" value="${s.rate2 != null ? String(s.rate2).replace('.', ',') : ''}"></label><label>A partir del<input id="sc5" type="date" value="${s.from2 || ''}"></label></div></div><div class="acts">${S.sav ? '<button class="btn ghost danger" id="fdel">Quitar</button>' : ''}<span class="sp"></span><button class="btn ghost" data-close>Cancelar</button><button class="btn" id="ok">Guardar</button></div>`
+      `<h3>Cuenta de ahorro</h3><div class="fs"><label>Nombre<input id="sc1" value="${esc(s.name)}"></label><div class="two"><label>Interés anual (%)<input id="sc2" inputmode="decimal" value="${String(s.rate).replace('.', ',')}"></label><label>Impuestos sobre intereses (%)<input id="sc3" inputmode="decimal" value="${s.tax ?? SAV_TAX}"></label></div><div class="mu">En España los intereses tributan al 19 % (hasta 6.000 € al año).</div><div class="two"><label>Nuevo interés (%)<input id="sc4" inputmode="decimal" placeholder="Si el banco lo cambia" value="${s.rate2 != null ? String(s.rate2).replace('.', ',') : ''}"></label><label>A partir del<input id="sc5" type="date" value="${s.from2 || ''}"></label></div></div><div class="acts">${cur && !a.def ? '<button class="btn ghost danger" id="fdel">Quitar</button>' : ''}<span class="sp"></span><button class="btn ghost" data-close>Cancelar</button><button class="btn" id="ok">Guardar</button></div>`
     );
     o.querySelector('#ok').onclick = () => {
       const n = o.querySelector('#sc1').value.trim(),
@@ -567,9 +572,10 @@ const A = {
         f2 = o.querySelector('#sc5').value;
       if (!n || !(r >= 0) || !(t >= 0)) return toast('Revisa nombre, interés e impuestos');
       if (v2 && (!(r2 >= 0) || !f2)) return toast('Pon el nuevo interés y la fecha desde la que se aplica');
-      S.sav = { ...s, name: n, rate: r, tax: t };
-      if (v2) Object.assign(S.sav, { rate2: r2, from2: f2 });
-      else (delete S.sav.rate2, delete S.sav.from2);
+      const v = { ...s, name: n, rate: r, tax: t };
+      if (v2) Object.assign(v, { rate2: r2, from2: f2 });
+      else (delete v.rate2, delete v.from2);
+      savSet(v, k);
       o.remove();
       ch();
     };
@@ -577,8 +583,8 @@ const A = {
     if (del)
       del.onclick = () => {
         o.remove();
-        CF('¿Quitar la tarjeta de ahorros y sus apuntes?', () => {
-          S.sav = null;
+        CF(`¿Quitar ${s.name} y sus apuntes a mano?`, () => {
+          savSet(null, k);
           ch();
         });
       };
@@ -593,13 +599,16 @@ const A = {
     if (el) el.value = savAp || '';
     savPzRefresh();
   },
-  savadd: () => {
-    const d = V('sv1'),
-      b = pnum(V('sv2')),
-      dep = V('sv3') ? pnum(V('sv3')) : 0;
-    if (!d || !(b >= 0) || isNaN(dep)) return toast('Indica la fecha y el saldo');
-    S.sav.snaps = (S.sav.snaps || []).filter(x => x.d !== d);
-    S.sav.snaps.push({ id: id(), d, bal: b, dep });
+  savadd: (i, b) => {
+    const k = (b && b.dataset.k) || savTab,
+      d = V('sv1-' + k),
+      bl = pnum(V('sv2-' + k)),
+      dep = V('sv3-' + k) ? pnum(V('sv3-' + k)) : 0;
+    if (!d || !(bl >= 0) || isNaN(dep)) return toast('Indica la fecha y el saldo');
+    const s = savGet(k);
+    s.snaps = (s.snaps || []).filter(x => x.d !== d);
+    s.snaps.push({ id: id(), d, bal: bl, dep });
+    savSet(s, k);
     ch();
     toast('🐷 Saldo actualizado');
   },
@@ -616,9 +625,12 @@ const A = {
       },
       S.acct ? String(S.acct.bal).replace('.', ',') : ''
     ),
-  savdel: i =>
+  savdel: (i, b) =>
     CF('¿Eliminar este apunte?', () => {
-      S.sav.snaps = S.sav.snaps.filter(x => x.id !== i);
+      const k = (b && b.dataset.k) || savTab,
+        s = savGet(k);
+      s.snaps = (s.snaps || []).filter(x => x.id !== i);
+      savSet(s, k);
       ch();
     }),
   mkf: i => {
@@ -716,7 +728,9 @@ const A = {
     toast('Apuntado: ' + o.f.name + ' cuesta ahora ' + eur(o.x.amt));
   },
   // «Actualizar ahorro»: igual que «Actualizar banco», para la cuenta de ahorro (Inversiones).
-  savnow: async () => {
+  savnow: async (i, b) => {
+    const k = (b && b.dataset.k) || savTab,
+      C = () => SAVCS[k] || null;
     if (savNowOn()) return toast('Ya se está actualizando: tarda 1-2 minutos');
     let r;
     try {
@@ -733,14 +747,14 @@ const A = {
     savNowAt = Date.now();
     render();
     toast('🏦 Pedido al banco: tarda unos segundos');
-    const t0 = SAVC && SAVC.last_sync,
-      e0 = SAVC && SAVC.last_error,
+    const t0 = C() && C().last_sync,
+      e0 = C() && C().last_error,
       at = savNowAt;
     const mira = async () => {
       if (savNowAt !== at) return;
       await pull();
-      const ok = SAVC && SAVC.last_sync !== t0,
-        mal = SAVC && SAVC.last_error && SAVC.last_error !== e0,
+      const ok = C() && C().last_sync !== t0,
+        mal = C() && C().last_error && C().last_error !== e0,
         fin = Date.now() - at > 180e3;
       if (!ok && !mal && !fin) return setTimeout(mira, 6000);
       savNowAt = 0;

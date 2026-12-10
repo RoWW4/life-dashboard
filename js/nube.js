@@ -16,9 +16,14 @@ let sb = null,
   HELD = 0,
   syncTxt = '',
   cloudN = 0;
-/* Cuenta de ahorro sincronizada: conexión (bank_connections, purpose «ahorro»), saldos por día (savings_daily)
-   y movimientos (savings_tx). Solo se leen; en S.sav siguen los ajustes y los apuntes a mano. */
-let SAVC = null,
+/* Cuentas de ahorro sincronizadas, por conexión (trade-republic, bankinter…): conexión (bank_connections, purpose
+   «ahorro»), saldos por día (savings_daily) y movimientos (savings_tx). Solo se leen; los ajustes y los apuntes a mano
+   están en S.sav (Trade Republic) y S.savx (las demás). SAVC, SAVD y SAVT son los de la pestaña elegida en Inversiones
+   (los cambia savUse). */
+let SAVCS = {},
+  SAVDS = {},
+  SAVTS = {},
+  SAVC = null,
   SAVD = [],
   SAVT = [];
 /* Estado de los robots (job_health) e incidentes abiertos del vigilante de Supabase (ops_alerts). err = no se pudo leer. */
@@ -389,7 +394,7 @@ async function pull() {
 async function pullBank() {
   // Cada consulta puede fallar por separado: se guarda el motivo (BANKERR) y se mantiene lo último que se sabía.
   const errs = [];
-  // Una fila por conexión: la de gastos (openbank) es BANK y la de ahorro es SAVC.
+  // Una fila por conexión: la de gastos (openbank) es BANK y las de ahorro, SAVCS.
   const st = await sb
     .from('bank_connections')
     .select('id,purpose,aspsp,valid_until,last_sync,last_error,session_id,fail_count,balance,balance_at')
@@ -399,24 +404,30 @@ async function pullBank() {
   else {
     const cs = st.data || [];
     BANK = cs.find(c => c.id === 'openbank') || null;
-    const nc = cs.find(c => c.purpose === 'ahorro' && c.session_id) || null;
-    sc = JSON.stringify(nc) !== JSON.stringify(SAVC);
-    SAVC = nc;
+    const nc = {};
+    cs.filter(c => c.purpose === 'ahorro' && c.session_id).forEach(c => (nc[c.id] = c));
+    sc = JSON.stringify(nc) !== JSON.stringify(SAVCS);
+    SAVCS = nc;
   }
-  if (SAVC) {
+  const ids = Object.keys(SAVCS);
+  if (ids.length) {
     const [sd, stx] = await Promise.all([
-      sb.from('savings_daily').select('day,balance').eq('conn', SAVC.id).order('day', { ascending: true }),
-      sb.from('savings_tx').select('id,booking_date,amount,kind').eq('conn', SAVC.id).order('booking_date', { ascending: true })
+      sb.from('savings_daily').select('conn,day,balance').in('conn', ids).order('day', { ascending: true }),
+      sb.from('savings_tx').select('conn,id,booking_date,amount,kind').in('conn', ids).order('booking_date', { ascending: true })
     ]);
     if (sd.error || stx.error) errs.push('ahorro: ' + (sd.error || stx.error).message);
     else {
-      const nd = (sd.data || []).map(x => ({ d: x.day, bal: +x.balance })),
-        nt = (stx.data || []).map(x => ({ id: x.id, d: x.booking_date, amt: +x.amount, kind: x.kind }));
-      if (JSON.stringify(nd) !== JSON.stringify(SAVD) || JSON.stringify(nt) !== JSON.stringify(SAVT)) sc = true;
-      SAVD = nd;
-      SAVT = nt;
+      const nd = {},
+        nt = {};
+      ids.forEach(k => ((nd[k] = []), (nt[k] = [])));
+      (sd.data || []).forEach(x => nd[x.conn] && nd[x.conn].push({ d: x.day, bal: +x.balance }));
+      (stx.data || []).forEach(x => nt[x.conn] && nt[x.conn].push({ id: x.id, d: x.booking_date, amt: +x.amount, kind: x.kind }));
+      if (JSON.stringify(nd) !== JSON.stringify(SAVDS) || JSON.stringify(nt) !== JSON.stringify(SAVTS)) sc = true;
+      SAVDS = nd;
+      SAVTS = nt;
     }
   }
+  savUse(savTab);
   const [jh, oa] = await Promise.all([
     sb.from('job_health').select('job,last_start,last_ok,last_error,last_error_at,fail_count,run_url'),
     sb.from('ops_alerts').select('key,title,detail,opened_at').eq('open', true)

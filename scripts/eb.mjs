@@ -85,7 +85,10 @@ export const CONNECTIONS = {
   'openbank': { aspsp: 'Openbank', country: 'ES', purpose: 'gastos' },
   // Trade Republic con el permiso de «todas las cuentas» deja la sesión sin ninguna cuenta: se pide para una cuenta
   // concreta con su IBAN, que está en el secreto TR_IBAN de GitHub (nunca en el código).
-  'trade-republic': { aspsp: 'Trade Republic', country: 'ES', purpose: 'ahorro', ibanEnv: 'TR_IBAN' }
+  'trade-republic': { aspsp: 'Trade Republic', country: 'ES', purpose: 'ahorro', ibanEnv: 'TR_IBAN' },
+  // Segunda cuenta de ahorro (10/12/2026). Permiso para todas las cuentas; si el banco la deja sin ninguna, se le
+  // puede poner un IBAN como a Trade Republic (secreto BK_IBAN de GitHub y ibanEnv: 'BK_IBAN').
+  'bankinter': { aspsp: 'Bankinter', country: 'ES', purpose: 'ahorro' }
 };
 function conn(id) {
   if (!CONNECTIONS[id]) throw new Error(`Conexión desconocida «${id}» (válidas: ${Object.keys(CONNECTIONS).join(', ')})`);

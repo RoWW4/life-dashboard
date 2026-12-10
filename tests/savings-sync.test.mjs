@@ -15,7 +15,7 @@ import { savKind } from '../scripts/eb.mjs';
 const { privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
 const PEM = privateKey.export({ type: 'pkcs8', format: 'pem' });
 
-async function run({ status = [{ session_id: 'sesion', last_sync: null, fail_count: 0 }], txErr = false, noAcc = false } = {}) {
+async function run({ status = [{ session_id: 'sesion', last_sync: null, fail_count: 0 }], txErr = false, noAcc = false, conns = 'trade-republic' } = {}) {
   const calls = [];
   const srv = createServer((q, r) => {
     let b = ''; q.on('data', c => b += c); q.on('end', () => {
@@ -33,7 +33,7 @@ async function run({ status = [{ session_id: 'sesion', last_sync: null, fail_cou
           { status: 'PDNG', booking_date: '2026-11-06', transaction_amount: { amount: '9.00', currency: 'EUR' }, credit_debit_indicator: 'CRDT', remittance_information: ['Sin confirmar'] }] });
       }
       if (u.includes('/balances')) return json(200, { balances: [{ balance_type: 'CLAV', balance_amount: { amount: '1234.56', currency: 'EUR' } }] });
-      if (q.method === 'GET' && u.startsWith('/rest/v1/bank_connections')) return json(200, status);
+      if (q.method === 'GET' && u.startsWith('/rest/v1/bank_connections')) return json(200, typeof status === 'function' ? status(decodeURIComponent(u)) : status);
       json(q.method === 'POST' ? 201 : 204);
     });
   });
@@ -41,7 +41,7 @@ async function run({ status = [{ session_id: 'sesion', last_sync: null, fail_cou
   const url = `http://localhost:${srv.address().port}`, sum = join(mkdtempSync(join(tmpdir(), 'ldb-')), 'resumen.md');
   const code = await new Promise(res => spawn(process.execPath, ['scripts/savings-sync.mjs'], { env: { ...process.env,
     EB_API: url, EB_APP_ID: 'app', EB_PRIVATE_KEY: PEM, SUPABASE_URL: url, SUPABASE_SERVICE_KEY: 'clave-de-prueba',
-    LDB_USER_ID: '00000000-0000-0000-0000-000000000000', GITHUB_STEP_SUMMARY: sum, SAV_CONN: 'trade-republic' } }).on('exit', res));
+    LDB_USER_ID: '00000000-0000-0000-0000-000000000000', GITHUB_STEP_SUMMARY: sum, SAV_CONN: conns } }).on('exit', res));
   srv.close();
   return { code, calls, sum: readFileSync(sum, 'utf8') };
 }
@@ -88,6 +88,29 @@ test('sin conexión de ahorro no hace nada y termina bien', async () => {
   const { code, calls } = await run({ status: [] });
   assert.equal(code, 0);
   assert.ok(!calls.some(c => c.u.startsWith('/sessions') || c.u.startsWith('/rest/v1/savings')));
+});
+
+test('con dos cuentas de ahorro sincroniza cada una por su lado; la que aún no está conectada no es un fallo', async () => {
+  const { code, calls, sum } = await run({ conns: 'trade-republic,bankinter', status: u => (u.includes('id=eq.bankinter') ? [] : [{ session_id: 'sesion', last_sync: null, fail_count: 0 }]) });
+  assert.equal(code, 0);
+  assert.equal(calls.filter(c => c.u.startsWith('/sessions/')).length, 1);
+  const tx = calls.find(c => c.m === 'POST' && c.u.startsWith('/rest/v1/savings_tx'));
+  assert.ok(tx.body.every(r => r.conn === 'trade-republic'));
+  assert.deepEqual(calls.filter(c => c.u === '/rest/v1/rpc/ldb_job').map(c => c.body.p_event), ['start', 'ok']);
+  assert.match(sum, /bankinter\) aún no conectada/);
+});
+
+test('con dos cuentas conectadas guarda el saldo de cada una con su nombre, y un fallo en una se avisa', async () => {
+  const ok = await run({ conns: 'trade-republic,bankinter' });
+  const days = ok.calls.filter(c => c.m === 'POST' && c.u.startsWith('/rest/v1/savings_daily')).map(c => c.body.conn);
+  assert.deepEqual(days, ['trade-republic', 'bankinter']);
+  assert.deepEqual(ok.calls.filter(c => c.u === '/rest/v1/rpc/ldb_job').map(c => c.body.p_event), ['start', 'ok']);
+  const ko = await run({ conns: 'trade-republic,bankinter', txErr: true });
+  const st = ko.calls.filter(c => c.m === 'POST' && c.u.startsWith('/rest/v1/bank_connections')).map(c => c.body.id);
+  assert.deepEqual(st, ['trade-republic', 'bankinter'], 'cada una apunta su error');
+  const j = ko.calls.filter(c => c.u === '/rest/v1/rpc/ldb_job');
+  assert.deepEqual(j.map(c => c.body.p_event), ['start', 'fail']);
+  assert.match(j[1].body.p_error, /trade-republic.*bankinter/);
 });
 
 test('clasificación de los movimientos de ahorro', () => {

@@ -1,7 +1,7 @@
 // Conecta (o renueva) el permiso con un banco. Dos pasos:
 //   1) Sin código  → genera el enlace para autorizar en el banco de la conexión elegida.
 //   2) Con código  → crea la sesión y la guarda en Supabase (bank_connections, fila de esa conexión).
-// Conexiones: las de CONNECTIONS en eb.mjs (openbank, trade-republic). «lista» solo consulta qué bancos hay.
+// Conexiones: las de CONNECTIONS en eb.mjs (openbank, trade-republic, bankinter). «lista» solo consulta qué bancos hay.
 import crypto from 'node:crypto';
 import { eb, env, setStatus, summary, CONNECTIONS } from './eb.mjs';
 import { log, guard, redact } from './log.mjs';
@@ -23,8 +23,8 @@ try {
     const out = [];
     for (const c of ['ES', 'DE']) {
       const { aspsps = [] } = await eb(`/aspsps?country=${c}&psu_type=personal`);
-      const tr = aspsps.filter(a => /trade\s*republic/i.test(a.name)).map(a => a.name);
-      out.push(`${c}: ${aspsps.length} bancos · Trade Republic: ${tr.length ? tr.join(', ') : 'no'}`);
+      const tr = aspsps.filter(a => /trade\s*republic|bankinter/i.test(a.name)).map(a => a.name);
+      out.push(`${c}: ${aspsps.length} bancos · ahorro: ${tr.length ? tr.join(', ') : 'no'}`);
       summary(`## Bancos de ${c} en Enable Banking (${aspsps.length})\n\n${aspsps.map(a => '- ' + a.name).join('\n')}\n`);
     }
     await log('INFO', 'bank-link', 'Lista de bancos consultada', { func: 'lista', detail: out.join(' | ') });

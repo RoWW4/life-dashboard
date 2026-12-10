@@ -629,7 +629,8 @@ function savHistCard() {
     first = S.tx.reduce((a, x) => (x.date < a ? x.date : a), TD()).slice(0, 7),
     ms = [...Array(12)].map((_, i) => mAdd(cm, i - 11)).filter(m => m >= first),
     planOn = !((S.hidP || {}).inv || []).includes('plan'), // con «Plan de ahorro» (en Inversiones) oculto no se usa el tope
-    mv = SAVT.filter(t => t.kind === 'aporte' || t.kind === 'retirada'),
+    allT = Object.values(SAVTS).flat(), // todas las cuentas de ahorro juntas
+    mv = allT.filter(t => t.kind === 'aporte' || t.kind === 'retirada'),
     R = ms.map(m => {
       const inc = income(m).reduce((a, x) => a + x.amt, 0),
         sp = spent(m),
@@ -641,8 +642,9 @@ function savHistCard() {
   const yr = String(now.getFullYear()),
     savY = R.filter(r => r.m.startsWith(yr) && !r.cur).reduce((a, r) => a + r.sav, 0),
     sentT = mv.reduce((a, t) => a + t.amt, 0),
-    intT = SAVT.filter(t => t.kind === 'interes').reduce((a, t) => a + t.amt, 0),
-    bal = SAVD.length ? SAVD[SAVD.length - 1].bal : (savSnaps().slice(-1)[0] || {}).bal,
+    intT = allT.filter(t => t.kind === 'interes').reduce((a, t) => a + t.amt, 0),
+    balL = SAV_ACCS.map(x => savNowOf(x.id)).filter(v => v != null),
+    bal = balL.length ? balL.reduce((a, v) => a + v, 0) : null,
     T = R.filter(r => r.ok != null && !r.cur);
   let racha = 0;
   for (let i = T.length - 1; i >= 0 && T[i].ok; i--) racha++;
@@ -662,7 +664,7 @@ function savHistCard() {
     'fin',
     'ahist',
     `${I('piggy-bank')} Tu ahorro mes a mes`,
-    `<div class="ahk"><div><span class="mu">Ahorrado en ${yr}</span><b class="${savY < 0 ? 'er' : 'ok'}">${eurR(savY)}</b></div>${bal != null ? `<div><span class="mu">Cuenta de ahorro</span><b>${eurR(bal)}</b><small>${intT ? `+${eur(intT)} intereses` : ''}</small></div>` : ''}${!planOn ? '' : T.length ? `<div><span class="mu">Racha en el tope</span><b>${racha} ${racha === 1 ? 'mes' : 'meses'}</b><small>${T.filter(r => r.ok).length}/${T.length} cumplidos</small></div>` : `<div><span class="mu">Racha en el tope</span><b>—</b><small>Desde este mes</small></div>`}</div>
+    `<div class="ahk"><div><span class="mu">Ahorrado en ${yr}</span><b class="${savY < 0 ? 'er' : 'ok'}">${eurR(savY)}</b></div>${bal != null ? `<div><span class="mu">${balL.length > 1 ? 'Cuentas de ahorro' : 'Cuenta de ahorro'}</span><b>${eurR(bal)}</b><small>${intT ? `+${eur(intT)} intereses` : ''}</small></div>` : ''}${!planOn ? '' : T.length ? `<div><span class="mu">Racha en el tope</span><b>${racha} ${racha === 1 ? 'mes' : 'meses'}</b><small>${T.filter(r => r.ok).length}/${T.length} cumplidos</small></div>` : `<div><span class="mu">Racha en el tope</span><b>—</b><small>Desde este mes</small></div>`}</div>
     <div class="ahbars" role="img" aria-label="Ahorrado cada mes" style="grid-template-columns:repeat(${R.length},minmax(0,1fr))">${bars}</div>
     <div class="ahrs">${fold('ahr', rows, 3)}</div>`,
     'wide'
