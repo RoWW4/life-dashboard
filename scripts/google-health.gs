@@ -76,9 +76,18 @@ function recibirPermiso(p) {
 }
 
 /* ---------- Google Health ---------- */
+/* Pide a Google Health. Si contesta 429 (demasiadas peticiones en un minuto), espera y lo vuelve a intentar (hasta 3 veces). */
+function pedirGH(url, opciones) {
+  let r;
+  for (let i = 0; i < 4; i++) {
+    r = UrlFetchApp.fetch(url, Object.assign({ headers: { Authorization: 'Bearer ' + token() }, muteHttpExceptions: true }, opciones || {}));
+    if (r.getResponseCode() !== 429 || i === 3) break;
+    Utilities.sleep(20000 * (i + 1));
+  }
+  return r;
+}
 function gh(ruta, opciones) {
-  const r = UrlFetchApp.fetch(GH + ruta, Object.assign({
-    headers: { Authorization: 'Bearer ' + token() }, contentType: 'application/json', muteHttpExceptions: true }, opciones || {}));
+  const r = pedirGH(GH + ruta, Object.assign({ contentType: 'application/json' }, opciones || {}));
   if (r.getResponseCode() !== 200) throw new Error(ruta.split('/')[0] + ' → ' + r.getResponseCode() + ' ' + r.getContentText().slice(0, 300));
   return JSON.parse(r.getContentText() || '{}');
 }
@@ -269,8 +278,7 @@ function verEntreno() {
 /* Batería del reloj (dispositivos vinculados). Google Health la da como dato del dispositivo, no como tipo de dato.
    Si hay varios (p. ej. una báscula), se elige el reloj/pulsera; si no, el primero con batería. */
 function bateria() {
-  const r = UrlFetchApp.fetch('https://health.googleapis.com/v4/users/me/pairedDevices', {
-    headers: { Authorization: 'Bearer ' + token() }, muteHttpExceptions: true });
+  const r = pedirGH('https://health.googleapis.com/v4/users/me/pairedDevices');
   if (r.getResponseCode() !== 200) throw new Error('dispositivos → ' + r.getResponseCode() + ' ' + r.getContentText().slice(0, 300));
   const j = JSON.parse(r.getContentText() || '{}'), lista = j.pairedDevices || j.devices || [];
   const nivel = d => d.batteryLevel != null ? d.batteryLevel : d.battery_level;
