@@ -1396,7 +1396,7 @@ body.scanning{overflow:hidden}
 .wsum{display:flex;align-items:flex-end;flex-wrap:wrap;gap:8px 20px;margin-bottom:12px}
 .wsum>div:not(.seg){display:flex;flex-direction:column}.wsum b{font-size:22px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums}.wsum .mu{font-size:12px}
 .wsrt{margin-left:auto}.wsrt button{padding:4px 10px;font-size:12.5px}
-.wl{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
+.wl{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,400px),1fr));gap:10px}
 .wi{display:flex;flex-direction:column;gap:12px;padding:14px;border-radius:16px;border:1px solid color-mix(in srgb,var(--wc) 22%,var(--bd));background:linear-gradient(160deg,color-mix(in srgb,var(--wc) 10%,transparent),transparent 65%)}
 .wit{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:start}
 .wig{min-width:0;display:flex;flex-direction:column;gap:3px}
