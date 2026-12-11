@@ -460,6 +460,8 @@ input[type=checkbox].ck:focus-visible{outline:2px solid var(--ac);outline-offset
 .cal button.hol{color:var(--er);font-weight:650;background:var(--ers)}
 .cal button.sal{background:var(--roses);color:var(--rose);font-weight:650}
 .cal button.sal.salp{background:transparent;outline:1.5px dashed color-mix(in srgb,var(--rose) 70%,transparent);outline-offset:-3px}
+/* Festivo que además es día de Salud: manda el festivo (rojo); la Salud queda como un borde rosa */
+.cal button.hol.sal{background:var(--ers);color:var(--er)}.cal button.hol.sal:not(.salp){outline:1.5px solid color-mix(in srgb,var(--rose) 70%,transparent);outline-offset:-3px}
 .cal button.sel.hol,.cal button.sel.vac,.cal button.sel.sal,.cal button.sel.bdy{box-shadow:none;color:#fff;background:var(--ac)}
 .calk{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:11.5px;color:var(--mu);margin-top:10px}
 .calk span{display:inline-flex;align-items:center;gap:5px}
