@@ -334,6 +334,31 @@ document.addEventListener(
   },
   { passive: true }
 );
+// Deslizar el dedo a los lados sobre el calendario: mes siguiente (hacia la izquierda) o anterior (hacia la derecha).
+let calSw = null;
+document.addEventListener(
+  'touchstart',
+  e => {
+    const g = e.target.closest && e.target.closest('.cal');
+    calSw = g && e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY, t: Date.now() } : null;
+  },
+  { passive: true }
+);
+document.addEventListener(
+  'touchend',
+  e => {
+    if (!calSw || drag) return (calSw = null);
+    const t = e.changedTouches[0],
+      dx = t.clientX - calSw.x,
+      dy = t.clientY - calSw.y,
+      ok = Math.abs(dx) > 50 && Math.abs(dx) > 1.5 * Math.abs(dy) && Date.now() - calSw.t < 800;
+    calSw = null;
+    if (!ok) return;
+    clearTimeout(calLp.t);
+    A.pm(dx < 0 ? 1 : -1);
+  },
+  { passive: true }
+);
 document.addEventListener(
   'click',
   e => {
