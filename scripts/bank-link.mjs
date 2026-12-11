@@ -24,6 +24,11 @@ try {
     for (const c of ['ES', 'DE']) {
       const { aspsps = [] } = await eb(`/aspsps?country=${c}&psu_type=personal`);
       const tr = aspsps.filter(a => /trade\s*republic|bankinter/i.test(a.name)).map(a => a.name);
+      // Datos del banco que ayudan a entender fallos del permiso (sin nada personal): duración máxima, cabeceras que exige, etc.
+      for (const a of aspsps.filter(a => /trade\s*republic|bankinter|openbank/i.test(a.name))) {
+        const { logo, ...info } = a;
+        summary(`### ${a.name} (${c})\n\n\`\`\`json\n${JSON.stringify(info, null, 1).slice(0, 3000)}\n\`\`\`\n`);
+      }
       out.push(`${c}: ${aspsps.length} bancos · ahorro: ${tr.length ? tr.join(', ') : 'no'}`);
       summary(`## Bancos de ${c} en Enable Banking (${aspsps.length})\n\n${aspsps.map(a => '- ' + a.name).join('\n')}\n`);
     }
