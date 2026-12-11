@@ -193,8 +193,14 @@ function savChart(st) {
    Solo cuenta el interés desde hoy. Devuelve, por cada plazo en años, {g bruto, n neto, put metido, bal saldo final}. */
 let savAp = 0,
   savSel = 5;
+/* Si la cuenta tiene un tipo garantizado (fixTo), después se calcula con el tipo de hoy de Trade Republic,
+   que es adonde volvería el dinero al acabar la oferta. */
+function savProj(s) {
+  if (!s || !s.fixTo || savTab === 'trade-republic' || !S.sav) return s;
+  return { ...s, rate2: savRate(S.sav, TD()) * 100, from2: addD(s.fixTo, 1) };
+}
 function savPlazos(st, ap, P) {
-  const s = savGet(),
+  const s = savProj(savGet()),
     tx = (s.tax ?? SAV_TAX) / 100,
     r2 = v => Math.round(v * 100) / 100,
     td = TD(),
@@ -316,7 +322,8 @@ function ganarCard() {
   const s = savGet(),
     st = s && savStats();
   if (!st) return '';
-  const tax = s.tax ?? SAV_TAX;
+  const tax = s.tax ?? SAV_TAX,
+    s2 = savProj(s);
   return panel(
     'inv',
     'ganar',
@@ -324,7 +331,11 @@ function ganarCard() {
     `<div class="${showMoney ? '' : 'priv'}">
     <div class="pzap"><span>Si además meto</span><span class="pzin"><button class="ib" data-a="savap" data-i="-50" aria-label="50 € menos">${I('minus')}</button><input id="savap" inputmode="decimal" value="${savAp || ''}" placeholder="0" aria-label="Euros que meto al mes"><button class="ib" data-a="savap" data-i="50" aria-label="50 € más">${I('plus')}</button></span><span>€ al mes</span></div>
     <div id="savpz">${savPz(st)}</div>
-    <div class="mu pznota">Con ${pct(savRate(s, TD()) * 100)} bruto${s.rate2 != null && s.from2 > TD() ? ` hasta el ${fd(s.from2)} y ${pct(s.rate2)} desde ahí` : ''}, menos ${tax} % de impuestos. Los intereses se cobran cada mes y vuelven a generar intereses. Lo que pongas al mes es solo para el cálculo: no se guarda.</div>
+    <div class="mu pznota">${
+      s2 !== s
+        ? `Con ${pct(savRate(s, TD()) * 100)} bruto de ${esc(s.name)} hasta el ${fd(s.fixTo)} y después ${pct(s2.rate2)} (lo que da hoy Trade Republic)`
+        : `Con ${pct(savRate(s, TD()) * 100)} bruto${s.rate2 != null && s.from2 > TD() ? ` hasta el ${fd(s.from2)} y ${pct(s.rate2)} desde ahí` : ''}`
+    }, menos ${tax} % de impuestos. Los intereses se cobran cada mes y vuelven a generar intereses. Lo que pongas al mes es solo para el cálculo: no se guarda.</div>
     </div>`,
     'wide'
   );
