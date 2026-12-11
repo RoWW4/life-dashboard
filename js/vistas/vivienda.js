@@ -223,25 +223,33 @@ function vivGeoCache() {
     }
   return vivGeoC;
 }
-/* De la zona a lo que se busca: [{q, ex}] en orden (ex: true si es una calle). «Calles Cielos y La Rosa» → «Calle Cielos». */
+/* De la zona a lo que se busca: [{q, ex}] en orden (ex: true si es una calle). «Calles Cielos y La Rosa» → «Calle Cielos».
+   Lo que va entre paréntesis se quita; se trocea por comas y dos puntos, y una calle en mitad de un trozo
+   («parcela VP1.1 de Camino del Juncal») se busca desde la palabra de calle. Las calles van primero. */
 function vivGeoQs(z) {
   const t = vivZ(z);
   if (!t || /por confirmar|sin confirmar|^desconocid/i.test(t)) return [];
   const P = t
-      .split(',')
-      .map(s => s.trim())
+      .replace(/\([^)]*\)?/g, ' ')
+      .split(/[,:;]/)
+      .map(s => s.replace(/\s+/g, ' ').trim())
       .filter(Boolean),
+    calle = /(?:^|\s)(calles?|c\/|avda\.?|avenida|plaza|paseo|ronda|camino|carretera|traves[ií]a)(?=\s)/i,
     out = [],
-    calle = /^(calles?|c\/|avda\.?|avenida|plaza|paseo|ronda|camino|carretera|traves[ií]a)\b/i;
-  if (calle.test(P[0]))
-    out.push({
-      q: P[0]
-        .replace(/^calles\b/i, 'Calle')
-        .replace(/\s+y\s+.*$/i, '')
-        .replace(/\s*\(.*\)\s*/g, ''),
-      ex: true
-    });
-  P.filter(p => !calle.test(p)).forEach(p => out.push({ q: p.replace(/\s*\(.*\)\s*/g, ''), ex: false }));
+    add = (q, ex) => q && !out.some(o => o.q === q) && out.push({ q, ex });
+  P.forEach(p => {
+    const m = p.match(calle);
+    if (m)
+      add(
+        p
+          .slice(m.index)
+          .trim()
+          .replace(/^calles\b/i, 'Calle')
+          .replace(/\s+y\s+.*$/i, ''),
+        true
+      );
+  });
+  P.filter(p => !calle.test(p)).forEach(p => add(p, false));
   return out;
 }
 const vivCentro = q => /^centro( hist[oó]rico)?$/i.test(q.trim());
@@ -258,7 +266,13 @@ function vivPos(x) {
   }
   return null;
 }
-const vivSinUbi = x => !(Array.isArray(x.geo) && x.geo.length > 1) && !vivGeoQs(x.z).length;
+/* Sin ubicación: no hay zona que buscar, o ya se buscó todo y no se encontró nada (así no desaparece del mapa sin avisar). */
+const vivSinUbi = x => {
+  if (Array.isArray(x.geo) && x.geo.length > 1) return false;
+  const Q = vivGeoQs(x.z),
+    C = vivGeoCache();
+  return !Q.length || (!Q.some(({ q }) => vivCentro(q)) && Q.every(({ q }) => C[q] === 0));
+};
 /* Busca en OpenStreetMap lo que falte (una a una, con 1,1 s entre peticiones) y repinta al acabar. */
 function vivGeoBuscar(L0) {
   const C = vivGeoCache(),
