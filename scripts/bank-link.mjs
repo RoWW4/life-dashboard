@@ -27,6 +27,7 @@ try {
       // Datos del banco que ayudan a entender fallos del permiso (sin nada personal): duración máxima, cabeceras que exige, etc.
       for (const a of aspsps.filter(a => /trade\s*republic|bankinter|openbank/i.test(a.name))) {
         const { logo, ...info } = a;
+        console.log(a.name, c, JSON.stringify(info));
         summary(`### ${a.name} (${c})\n\n\`\`\`json\n${JSON.stringify(info, null, 1).slice(0, 3000)}\n\`\`\`\n`);
       }
       out.push(`${c}: ${aspsps.length} bancos · ahorro: ${tr.length ? tr.join(', ') : 'no'}`);
