@@ -9,6 +9,7 @@ const SAV_ACCS = [
     id: 'bankinter',
     panel: 'bankinter',
     name: 'Bankinter',
+    col: '#ff7a1a', // icono del panel en naranja
     def: { name: 'Bankinter', rate: 2.96, tax: SAV_TAX, fixTo: '2027-12-16', snaps: [] }
   },
   { id: 'trade-republic', panel: 'ahorro', name: 'Trade Republic' }
@@ -257,7 +258,7 @@ function savCard(k) {
     return panel(
       'inv',
       acc.panel,
-      `${I('piggy-bank')} ${esc(acc.name)} <span class="cnt">· Ahorro</span>`,
+      `${acc.col ? `<span style="color:${acc.col}">${I('piggy-bank')}</span>` : I('piggy-bank')} ${esc(acc.name)} <span class="cnt">· Ahorro</span>`,
       `${SAVC ? `<div class="mu" style="margin-bottom:10px">${I('landmark', 'sm')} Conectada con ${esc(SAVC.aspsp || acc.name)}: pon su interés para ver lo que rinde.</div>` : `<div class="mu" style="margin-bottom:10px">Sigue aquí tu cuenta de ${esc(acc.name)}: saldo, intereses y evolución, sin mezclarlo con tus gastos. Cuando la conectes con el banco, el saldo llegará solo.</div>`}<button class="btn" data-a="savcfg" ${dk}>${I('plus')} Configurar ${esc(acc.name)}</button>`,
       'wide'
     );
@@ -301,7 +302,7 @@ function savCard(k) {
     'inv',
     acc.panel,
     // Los botones (ver importes, editar y actualizar) van dentro del cuadro del saldo, como en Movimientos.
-    `${I('piggy-bank')} ${esc(s.name)} <span class="cnt">· Ahorro</span>${st ? '' : ` <button class="ib" data-a="savcfg" ${dk} aria-label="Editar cuenta">${I('pencil')}</button>`}`,
+    `${acc.col ? `<span style="color:${acc.col}">${I('piggy-bank')}</span>` : I('piggy-bank')} ${esc(s.name)} <span class="cnt">· Ahorro</span>${st ? '' : ` <button class="ib" data-a="savcfg" ${dk} aria-label="Editar cuenta">${I('pencil')}</button>`}`,
     conn +
       `<div class="${showMoney ? '' : 'priv'}">${body}</div>` +
       (auto
