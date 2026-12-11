@@ -86,9 +86,10 @@ export const CONNECTIONS = {
   // Trade Republic con el permiso de «todas las cuentas» deja la sesión sin ninguna cuenta: se pide para una cuenta
   // concreta con su IBAN, que está en el secreto TR_IBAN de GitHub (nunca en el código).
   'trade-republic': { aspsp: 'Trade Republic', country: 'ES', purpose: 'ahorro', ibanEnv: 'TR_IBAN' },
-  // Segunda cuenta de ahorro (10/12/2026). Igual que Trade Republic: con «todas las cuentas» la sesión llega sin
-  // ninguna, así que se pide para su IBAN (secreto BK_IBAN de GitHub).
-  'bankinter': { aspsp: 'Bankinter', country: 'ES', purpose: 'ahorro', ibanEnv: 'BK_IBAN' }
+  // Segunda cuenta de ahorro (10/12/2026). Se pide para «todas las cuentas», como se vinculó en el Control Panel de
+  // Enable Banking: pedido solo para su IBAN, Enable Banking daba el permiso por caducado al primer uso (11/12/2026),
+  // y antes de vincularla la sesión llegaba sin cuentas. El secreto BK_IBAN queda guardado por si hace falta volver.
+  'bankinter': { aspsp: 'Bankinter', country: 'ES', purpose: 'ahorro' }
 };
 function conn(id) {
   if (!CONNECTIONS[id]) throw new Error(`Conexión desconocida «${id}» (válidas: ${Object.keys(CONNECTIONS).join(', ')})`);
