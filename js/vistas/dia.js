@@ -219,7 +219,7 @@ function vDia() {
   if (!(S.order.dia || []).includes('imp') && VIS.dia.includes('imp')) VIS.dia = ['imp', ...VIS.dia.filter(k => k !== 'imp')];
   // Accesos a todas las secciones (en el orden del menú): cuadrícula de iconos con su color, de 4 en 4; Menú lleva
   // cuántos productos faltan por comprar (la Compra es una de sus pestañas).
-  const QCOL = { tareas: '#9b87f5', fin: '#22c3b4', docs: '#e0b416', salud: 'var(--rose)', coche: CARC, mascotas: PETC },
+  const QCOL = { tareas: '#9b87f5', fin: '#22c3b4', docs: '#e0b416', salud: 'var(--rose)', coche: CARC, mascotas: PETC, comidas: '#f97362', viv: VIVC },
     QS = secs().filter(([k]) => k !== 'dia' && k !== 'ajus');
   const quick = `<div class="qgrid" role="navigation" aria-label="Ir a una sección">${QS.map(
     ([k, ic, l, sh]) =>
