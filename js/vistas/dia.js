@@ -217,11 +217,10 @@ function vDia() {
   VIS.dia = ord('dia', DIA);
   // «Lo más importante» va primero mientras no se haya movido a mano (en un orden guardado antes de existir quedaría al final).
   if (!(S.order.dia || []).includes('imp') && VIS.dia.includes('imp')) VIS.dia = ['imp', ...VIS.dia.filter(k => k !== 'imp')];
-  // Accesos a todas las secciones (en el orden del menú): cuadrícula de iconos con su color, de 3 en 3 en el móvil; Menú lleva
-  // cuántos productos faltan por comprar (la Compra es una de sus pestañas). Ajustes solo sale si rellena un hueco de la última fila.
-  const QCOL = { tareas: '#9b87f5', fin: '#22c3b4', docs: '#e0b416', salud: 'var(--rose)', coche: CARC, mascotas: PETC, ajus: '#8b93a1' },
+  // Accesos a todas las secciones (en el orden del menú): cuadrícula de iconos con su color, de 4 en 4; Menú lleva
+  // cuántos productos faltan por comprar (la Compra es una de sus pestañas).
+  const QCOL = { tareas: '#9b87f5', fin: '#22c3b4', docs: '#e0b416', salud: 'var(--rose)', coche: CARC, mascotas: PETC },
     QS = secs().filter(([k]) => k !== 'dia' && k !== 'ajus');
-  if (QS.length % 3) QS.push(SEC.find(x => x[0] === 'ajus'));
   const quick = `<div class="qgrid" role="navigation" aria-label="Ir a una sección">${QS.map(
     ([k, ic, l, sh]) =>
       `<button class="qs" data-a="go" data-i="${k}" style="--c:${QCOL[k] || 'var(--ac)'}" aria-label="${l}"><span class="qsi">${I(ic)}${k === 'comidas' && P.length ? `<b>${P.length}</b>` : ''}</span><span class="qsl">${k === 'docs' ? sh : l}</span></button>`
