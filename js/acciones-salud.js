@@ -92,11 +92,6 @@ Object.assign(A, {
   },
   hls: () => hlSync(true),
   hlx: () => hlxOpen(),
-  fitw: k => {
-    fitW = Math.min(0, fitW + +k);
-    const e = document.getElementById('hlbox');
-    if (e) e.innerHTML = hlHTML();
-  },
   fitmas: () => {
     fitN += 5;
     const e = document.getElementById('hlbox');
@@ -161,7 +156,7 @@ Object.assign(A, {
     hlWk = Math.min(0, hlWk + +k);
     hlSel = null;
     const e = document.getElementById('hlbox');
-    await hlMas(addD(TD(), 7 * hlWk - 13)).catch(err => logErr('salud', err));
+    await hlMas(hlDesdeWk()).catch(err => logErr('salud', err));
     if (e) e.innerHTML = hlHTML();
   },
   hlxs: k => {

@@ -100,7 +100,7 @@ async function hlLoad() {
   if (!a.error) {
     HL = a.data || [];
     hlDesde = null;
-    if (hlWk < 0) await hlMas(addD(TD(), 7 * hlWk - 13));
+    if (hlWk < 0) await hlMas(hlDesdeWk());
   } else HL = HL || [];
   HLE = c.error ? HLE || [] : c.data || [];
   if (!b.error) HLS = b.data || null;
@@ -346,14 +346,48 @@ function hlNotaHTML(o) {
   return `<div class="hlnota" style="--c:${o.c}"><div class="hlnr" role="img" aria-label="Nota de hoy: ${o.n} de 100"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="${R}" class="bg"/><circle cx="32" cy="32" r="${R}" class="fg" stroke-dasharray="${((o.n / 100) * L).toFixed(1)} ${L.toFixed(1)}"/></svg><b>${o.n}</b></div><div class="hlnt"><span class="k">Nota de hoy</span><b>${o.txt}</b><span class="mu">${o.why}</span></div><div class="hlnp">${o.P.map(p => `<span style="--c:${p.c}" title="${p.k}: ${Math.round(p.v * 100)} de 100" data-a="${HLN_IR[p.k][0]}" data-i="${HLN_IR[p.k][1]}" role="button" tabindex="0"><i><em style="width:${Math.max(4, p.v * 100).toFixed(0)}%"></em></i>${p.k} <b>${p.d}</b></span>`).join('')}</div></div>`;
 }
 /* ---------- Día a día ----------
-   Arriba, 7 días seguidos (los últimos o, con las flechas, semanas anteriores): cada día un anillo doble (pasos fuera,
-   sueño dentro) y debajo sus dos números. Al tocar un día, las tarjetas y la noche de debajo pasan a ser de ese día.
-   Debajo de las tarjetas, esos 7 días frente a los 7 anteriores. */
+   Arriba, la semana de lunes a domingo (esta o, con las flechas, las anteriores): en Sueño, cada día su anillo y sus
+   horas; en Actividad, el círculo del entreno y los pasos (hlTira). Al tocar un día, las tarjetas y la noche de debajo pasan
+   a ser de ese día. Debajo de las tarjetas, esa semana frente a la anterior. */
 let hlSel = null, // día elegido (null = hoy)
-  hlWk = 0, // 0 = últimos 7 días; -1 = los 7 anteriores…
+  hlWk = 0, // semana que se ve, de lunes a domingo: 0 = esta, -1 = la anterior… (la misma para el día a día y los entrenos)
   hlDesde = null; // desde qué día hay datos traídos en HL (para pedir más al ir hacia atrás)
 const HL_COLS = 'day,steps,kcal,dist_m,sleep_min,rhr,awake_min,light_min,deep_min,rem_min,bed_at,wake_at,stages';
 const HL_TOPE = 400; // días hacia atrás que se pueden ver
+/* Tira de la semana en Actividad: por día un círculo con el icono del entreno (si no fue caminar) o huellas verdes si
+   solo se llegó al objetivo de pasos; debajo, los pasos y una barrita de lo hecho del objetivo. */
+function hlTira(dias, by, sel, td, M) {
+  const wd = new Intl.DateTimeFormat('es-ES', { weekday: 'narrow' });
+  return dias
+    .map(d => {
+      const x = by[d] || {},
+        fut = d > td,
+        EN = (HLE || []).filter(e => e.day === d && fitTipo(e).n !== 'Caminar'),
+        t = EN.length ? fitTipo(EN[0]) : null,
+        ok = !fut && (t || fitPasosOK(d)),
+        lab = `${hlN(x.steps)} pasos${t ? ', con entreno: ' + EN.map(e => fitTipo(e).n.toLowerCase()).join(', ') : ok ? ', objetivo de pasos' : ''}`,
+        f = fut ? 0 : Math.min(100, ((x.steps || 0) / M.pasos) * 100);
+      return `<button class="hlday${d === sel ? ' on' : ''}${fut ? ' fut' : ''}" ${fut ? 'disabled' : `data-a="hlb" data-i="${d}"`} aria-label="${hlLargo(d)}${fut ? '' : ': ' + lab}" aria-pressed="${d === sel}"><em>${d === td ? 'Hoy' : wd.format(new Date(d + 'T12:00')).toUpperCase()}</em><strong>${+d.slice(8)}</strong><span class="hlvb${ok ? ' ok' : ''}" style="--c:${t ? t.c : HLC.pasos}">${ok ? I(t ? t.ic : 'footprints') : ''}${EN.length > 1 ? `<small>${EN.length}</small>` : ''}</span><span class="hldp">${fut ? '&nbsp;' : hlK(x.steps)}</span><i class="hlvbar"><b style="width:${f.toFixed(0)}%"></b></i></button>`;
+    })
+    .join('');
+}
+const hlLunWk = () => addD(fitLun(TD()), 7 * hlWk); // lunes de la semana que se ve
+const hlDesdeWk = () => addD(hlLunWk(), -7); // desde qué día hacen falta datos (esa semana y la anterior, para comparar)
+/* Nombre de la semana del lunes «lun»: «Esta semana», «Semana pasada» o «7–13 dic». */
+function fitRango(lun) {
+  const td = TD(),
+    dom = addD(lun, 6),
+    a = new Date(lun + 'T12:00'),
+    b = new Date(dom + 'T12:00'),
+    m = x => fitMes.format(x).replace('.', '');
+  return lun === fitLun(td)
+    ? 'Esta semana'
+    : lun === addD(fitLun(td), -7)
+      ? 'Semana pasada'
+      : a.getMonth() === b.getMonth()
+        ? `${a.getDate()}–${b.getDate()} ${m(b)}`
+        : `${a.getDate()} ${m(a)} – ${b.getDate()} ${m(b)}`;
+}
 const hlCorto = d =>
   new Intl.DateTimeFormat('es-ES', { weekday: 'short', day: 'numeric', month: 'short' })
     .format(new Date(d + 'T12:00'))
@@ -391,7 +425,8 @@ const hlHora18 = m => {
   const x = Math.round(m + 18 * 60) % 1440;
   return String(Math.floor(x / 60)).padStart(2, '0') + ':' + String(x % 60).padStart(2, '0');
 };
-/* Resumen de 7 días (hasta «fin») frente a los 7 anteriores, de Actividad o de Sueño. Los pasos y kcal de hoy no cuentan (el día no ha acabado). */
+/* Resumen de la semana que acaba el domingo «fin» frente a la anterior, de Actividad o de Sueño. Los pasos y kcal de hoy
+   no cuentan (el día no ha acabado); los días que aún no han llegado tampoco. */
 function hlSemana(by, fin, M, tab) {
   const td = TD(),
     tramo = f => [...Array(7)].map((_, i) => addD(f, i - 6)),
@@ -441,7 +476,7 @@ function hlSemana(by, fin, M, tab) {
       fila('Calorías al día', (ka == null ? '—' : hlN(ka) + ' kcal') + dif(ka, kb, hlN)) +
       fila('Entrenos', E.length ? `${E.length}${km ? ' · ' + hlKm(km) : ''}` : 'Ninguno');
   }
-  return `<div class="hlsem"><div class="hlsemh"><b>${hlWk ? 'Estos 7 días' : 'Últimos 7 días'}</b><small>frente a los 7 anteriores</small></div>${filas}</div>`;
+  return `<div class="hlsem"><div class="hlsemh"><b>${hlWk ? 'Esa semana' : 'Esta semana'}</b><small>frente a la anterior</small></div>${filas}</div>`;
 }
 /* Contenido de la pestaña Actividad (tab «act») o Sueño (tab «sue»). */
 function hlHTML(tab = salSec === 'sue' ? 'sue' : 'act') {
@@ -459,9 +494,10 @@ function hlHTML(tab = salSec === 'sue' ? 'sue' : 'act') {
   const by = Object.fromEntries(HL.map(r => [r.day, r])),
     td = TD(),
     M = hlMeta(),
-    fin = addD(td, 7 * hlWk),
-    dias = [...Array(7)].map((_, i) => addD(fin, i - 6)),
-    sel = hlSel && dias.includes(hlSel) ? hlSel : fin,
+    lun = hlLunWk(),
+    fin = addD(lun, 6),
+    dias = [...Array(7)].map((_, i) => addD(lun, i)),
+    sel = hlSel && dias.includes(hlSel) && hlSel <= td ? hlSel : fin < td ? fin : td,
     esHoy = sel === td,
     r = by[sel] || {},
     sue = tab === 'sue';
@@ -471,24 +507,21 @@ function hlHTML(tab = salSec === 'sue' ? 'sue' : 'act') {
     sl = rs.sleep_min;
   const rhrRow = esHoy ? [...HL].reverse().find(x => x.rhr != null) : r.rhr != null ? r : null;
   const wd = new Intl.DateTimeFormat('es-ES', { weekday: 'narrow' });
-  const semana = dias
-    .map(d => {
-      const x = by[d] || {},
-        // Un entreno que no sea caminar (bici, gimnasio…) también da el ✓; caminar solo cuenta por los pasos.
-        ent = !sue && (HLE || []).some(e => e.day === d && fitTipo(e).n !== 'Caminar'),
-        lab = sue ? `sueño ${hlH(x.sleep_min)}` : `${hlN(x.steps)} pasos${ent ? ', con entreno' : ''}`,
-        num = sue
-          ? `<span class="hlds">${x.sleep_min != null ? hlHm(x.sleep_min).replace(' ', '') : '–'}</span>`
-          : `<span class="hldp">${hlK(x.steps)}</span>`;
-      return `<button class="hlday${d === sel ? ' on' : ''}" data-a="hlb" data-i="${d}" aria-label="${hlLargo(d)}: ${lab}" aria-pressed="${d === sel}"><em>${d === td ? 'Hoy' : wd.format(new Date(d + 'T12:00')).toUpperCase()}</em><strong>${+d.slice(8)}</strong>${sue ? hlAnillo(x.sleep_min, M.sueno, HLC.sueno) : hlAnillo(x.steps, M.pasos, HLC.pasos, ent)}${num}</button>`;
-    })
-    .join('');
+  const semana = sue
+    ? dias
+        .map(d => {
+          const x = by[d] || {},
+            fut = d > td;
+          return `<button class="hlday${d === sel ? ' on' : ''}${fut ? ' fut' : ''}" ${fut ? 'disabled' : `data-a="hlb" data-i="${d}"`} aria-label="${hlLargo(d)}${fut ? '' : ': sueño ' + hlH(x.sleep_min)}" aria-pressed="${d === sel}"><em>${d === td ? 'Hoy' : wd.format(new Date(d + 'T12:00')).toUpperCase()}</em><strong>${+d.slice(8)}</strong>${hlAnillo(fut ? null : x.sleep_min, M.sueno, HLC.sueno)}<span class="hlds">${fut ? '&nbsp;' : x.sleep_min != null ? hlHm(x.sleep_min).replace(' ', '') : '–'}</span></button>`;
+        })
+        .join('')
+    : hlTira(dias, by, sel, td, M);
   const tope = addD(td, -HL_TOPE),
-    rango = hlWk ? `${hlCorto(dias[0])} – ${hlCorto(fin)}` : 'Últimos 7 días';
-  const cab = `<div class="hldnav"><button class="btn ghost sm ico" data-a="hlwk" data-i="-1" ${dias[0] <= tope ? 'disabled' : ''} aria-label="7 días antes">${I('chevron-left', 'sm')}</button><div><b>${esHoy ? 'Hoy, ' + hlLargo(td).toLowerCase() : hlLargo(sel)}</b><small>${rango}</small></div><button class="btn ghost sm ico" data-a="hlwk" data-i="1" ${hlWk >= 0 ? 'disabled' : ''} aria-label="7 días después">${I('chevron-right', 'sm')}</button></div>`;
+    rango = fitRango(lun);
+  const cab = `<div class="hldnav"><button class="btn ghost sm ico" data-a="hlwk" data-i="-1" ${dias[0] <= tope ? 'disabled' : ''} aria-label="Semana anterior">${I('chevron-left', 'sm')}</button><div><b>${esHoy ? 'Hoy, ' + hlLargo(td).toLowerCase() : hlLargo(sel)}</b><small>${rango}</small></div><button class="btn ghost sm ico" data-a="hlwk" data-i="1" ${hlWk >= 0 ? 'disabled' : ''} aria-label="Semana siguiente">${I('chevron-right', 'sm')}</button></div>`;
   const leyenda = `<div class="hldleg">${sue ? `<span style="--c:${HLC.sueno}"><i></i>Horas dormidas · meta ${hlHm(M.sueno)}</span>` : `<span style="--c:${HLC.pasos}"><i></i>Pasos · objetivo ${hlN(M.pasos)}</span>`}<button class="btn ghost sm hlxb" data-a="hlxo" data-i="${sue ? 'sleep_min' : 'steps'}">${I('calendar-days', 'sm')} Histórico</button></div>`;
   const noche = esHoy ? (sleepDay !== td ? 'Noche anterior' : 'Anoche') : 'Noche al ' + hlCorto(sel);
-  const dias7 = `<div class="hldias">${cab}<div class="hlweek" role="group" aria-label="${sue ? 'Sueño' : 'Pasos'} de cada día">${semana}</div>${leyenda}</div>`;
+  const dias7 = `<div class="hldias">${cab}<div class="hlweek${sue ? '' : ' hlwb'}" role="group" aria-label="${sue ? 'Sueño' : 'Pasos'} de cada día">${semana}</div>${leyenda}</div>`;
   const err =
     HLS && HLS.last_error ? `<div class="mu wa" style="margin-top:8px">${I('triangle-alert', 'sm')} ${esc(HLS.last_error)}</div>` : '';
   if (sue) {
@@ -504,8 +537,7 @@ function hlHTML(tab = salSec === 'sue' ? 'sue' : 'act') {
     );
   }
   // Tarjeta «Entrenos»: los de la semana (lunes a domingo) del día elegido; un paseo solo si es largo, como en la meta semanal.
-  const lun = fitLun(sel),
-    estaSem = lun === fitLun(td),
+  const estaSem = hlWk === 0,
     E = (HLE || []).filter(e => e.day >= lun && e.day <= addD(lun, 6) && fitVale(e)),
     emin = E.reduce((a, e) => a + (e.dur_min || 0), 0),
     ekm = E.reduce((a, e) => a + (e.dist_m || 0), 0);
@@ -797,42 +829,19 @@ function fitLista(L) {
   }).join('');
 }
 const fitMes = new Intl.DateTimeFormat('es-ES', { month: 'short' });
-let fitW = 0, // semana que se ve: 0 = esta, -1 = la anterior…
-  fitN = 5; // cuántos de los últimos entrenos se ven (crece con «Ver más»)
+let fitN = 5; // cuántos de los últimos entrenos se ven (crece con «Ver más»)
+/* Bloque «Entrenos»: la semana es la de arriba (hlWk); aquí, el objetivo semanal y la lista: esta semana, los últimos
+   (5, y «Ver más» enseña 5 más cada vez); otra semana, los de esa semana. */
 function fitHTML() {
   const H = HLE || [];
   if (!H.length) return '';
-  const td = TD(),
-    lun = addD(fitLun(td), 7 * fitW),
-    dom = addD(lun, 6);
-  const semana = ['L', 'M', 'X', 'J', 'V', 'S', 'D']
-    .map((l, i) => {
-      const d = addD(lun, i),
-        L = fitDe(d);
-      const tit =
-        fitDia(d) +
-        (L.length ? ': ' + L.map(e => fitTipo(e).n.toLowerCase()).join(', ') : fitPasosOK(d) ? ': objetivo de pasos' : ': sin entreno');
-      return `<div class="fitday${d === td ? ' on' : ''}${d > td ? ' fut' : ''}" title="${tit}" aria-label="${tit}">${fitDot(d)}<em>${l}</em></div>`;
-    })
-    .join('');
-  // Esta semana: los últimos entrenos (5, y «Ver más» enseña 5 más cada vez); otra semana: los de esa semana.
-  const L = fitW ? H.filter(e => e.day >= lun && e.day <= dom) : H.slice(0, fitN);
-  const a = new Date(lun + 'T12:00'),
-    b = new Date(dom + 'T12:00');
-  const rango =
-    fitW === 0
-      ? 'Esta semana'
-      : fitW === -1
-        ? 'Semana pasada'
-        : a.getMonth() === b.getMonth()
-          ? `${a.getDate()}–${b.getDate()} ${fitMes.format(b).replace('.', '')}`
-          : `${a.getDate()} ${fitMes.format(a).replace('.', '')} – ${b.getDate()} ${fitMes.format(b).replace('.', '')}`;
-  const viejo = lun <= addD(td, -400);
-  return `<div class="hlw fitw"><div class="hlwh fith"><b>Entrenos</b><div class="fitnav"><button class="btn ghost sm ico" data-a="fitw" data-i="-1" ${viejo ? 'disabled' : ''} aria-label="Semana anterior">${I('chevron-left', 'sm')}</button><span>${rango}</span><button class="btn ghost sm ico" data-a="fitw" data-i="1" ${fitW >= 0 ? 'disabled' : ''} aria-label="Semana siguiente">${I('chevron-right', 'sm')}</button></div><button class="btn ghost sm" data-a="fitm">${I('calendar-days', 'sm')} Mes</button></div>
-    <div class="fitwk" role="group" aria-label="Entrenos de la semana">${semana}</div>
+  const lun = hlLunWk(),
+    dom = addD(lun, 6),
+    L = hlWk ? H.filter(e => e.day >= lun && e.day <= dom) : H.slice(0, fitN);
+  return `<div class="hlw fitw"><div class="hlwh fith"><b>Entrenos <span class="mu fitrg">· ${fitRango(lun).toLowerCase()}</span></b><button class="btn ghost sm" data-a="fitm">${I('calendar-days', 'sm')} Mes</button></div>
     ${fobjLinea(lun)}
-    ${fitW ? `<div class="mu fitsub">${L.length ? L.length + (L.length === 1 ? ' entreno esa semana' : ' entrenos esa semana') : 'Sin entrenos esa semana'}</div>` : `<div class="mu fitsub">Últimos entrenos</div>`}
-    <ul class="fitl">${fitLista(L)}</ul>${!fitW && H.length > fitN ? `<button class="btn ghost sm fitmas" data-a="fitmas">${I('chevron-down', 'sm')} Ver más</button>` : ''}</div>`;
+    ${hlWk ? `<div class="mu fitsub">${L.length ? L.length + (L.length === 1 ? ' entreno esa semana' : ' entrenos esa semana') : 'Sin entrenos esa semana'}</div>` : `<div class="mu fitsub">Últimos entrenos</div>`}
+    <ul class="fitl">${fitLista(L)}</ul>${!hlWk && H.length > fitN ? `<button class="btn ghost sm fitmas" data-a="fitmas">${I('chevron-down', 'sm')} Ver más</button>` : ''}</div>`;
 }
 /* ---------- Mes de entrenos (ventana) ----------
    Calendario del mes (de lunes a domingo) con los días de entreno marcados; al tocar un día se ven sus entrenos. */
