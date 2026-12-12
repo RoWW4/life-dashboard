@@ -584,7 +584,7 @@ function nuObjForm() {
     <div class="seg nuuseg"><button data-k="sexo" data-v="m" class="${pf.sexo === 'm' ? 'on' : ''}">Mujer</button><button data-k="sexo" data-v="h" class="${pf.sexo === 'h' ? 'on' : ''}">Hombre</button></div>
     <div class="nu3"><label>Edad <input id="oe" class="in" type="number" inputmode="numeric" value="${pf.edad}" placeholder="años"></label><label>Altura <input id="oa" class="in" type="number" inputmode="numeric" value="${pf.alt}" placeholder="cm"></label><label>Peso <input id="op" class="in" type="number" inputmode="decimal" value="${pf.peso}" placeholder="kg"></label></div>
     <h4 class="ckgh2">Sumar el ejercicio del reloj</h4>${chips('ej', NU_EJ)}
-    <p class="mu cksm nuejn">Tu objetivo parte de un día tranquilo (lo que gasta tu cuerpo y la vida normal, sin ejercicio) y cada día se le suma lo que te muevas: todos tus pasos y tus entrenos del reloj (los que ves en Salud).</p>
+    <p class="mu cksm nuejn">Tu objetivo se calcula con la actividad que elijas abajo. Los días que te muevas más de eso (todos tus pasos y tus entrenos del reloj, los que ves en Salud), se suma solo lo que pase de ahí.</p>
     <div class="nuact"><h4 class="ckgh2">Actividad</h4>${chips('act', NU_ACT)}</div>
     <h4 class="ckgh2">Qué quieres</h4>${chips('meta', NU_META)}
     <h4 class="ckgh2">Reparto</h4>${chips(
@@ -610,17 +610,14 @@ function nuObjForm() {
         g: Math.round((man * rep[2]) / 900)
       };
     }
-    // Sumando el ejercicio, la base es la de un día tranquilo (actividad «Poca»): el movimiento se suma cada día.
-    const ej = pf.ej && pf.ej !== 'no';
-    return pf.edad && pf.alt && pf.peso ? nuGoal({ ...pf, act: ej ? 1.2 : +pf.act, meta: +pf.meta }) : null;
+    return pf.edad && pf.alt && pf.peso ? nuGoal({ ...pf, act: +pf.act, meta: +pf.meta }) : null;
   };
   const upd = () => {
     const g = read(),
       ej = pf.ej && pf.ej !== 'no';
     o.querySelector('.nuejn').hidden = !ej;
-    o.querySelector('.nuact').hidden = ej && !pf.man;
     out.innerHTML = g
-      ? `<div class="nuqk"><b>${g.kcal.toLocaleString('es-ES')}</b> kcal ${ej ? 'en un día tranquilo + lo que te muevas' : 'al día'}</div><div class="nuqm"><span style="--c:${NU_COL.c}"><b>${g.c} g</b>Carbohidratos</span><span style="--c:${NU_COL.p}"><b>${g.p} g</b>Proteínas</span><span style="--c:${NU_COL.g}"><b>${g.g} g</b>Grasas</span></div>`
+      ? `<div class="nuqk"><b>${g.kcal.toLocaleString('es-ES')}</b> kcal al día${ej ? ' como mínimo' : ''}</div><div class="nuqm"><span style="--c:${NU_COL.c}"><b>${g.c} g</b>Carbohidratos</span><span style="--c:${NU_COL.p}"><b>${g.p} g</b>Proteínas</span><span style="--c:${NU_COL.g}"><b>${g.g} g</b>Grasas</span></div>`
       : '<p class="mu cksm">Rellena edad, altura y peso para ver tu objetivo.</p>';
   };
   upd();
@@ -638,6 +635,6 @@ function nuObjForm() {
     s.obj = { ...g, perf: { ...pf, act: +pf.act, meta: +pf.meta } };
     o.remove();
     ch();
-    toast(`🎯 Objetivo: ${g.kcal.toLocaleString('es-ES')} kcal ${pf.ej && pf.ej !== 'no' ? '+ lo que te muevas' : 'al día'}`);
+    toast(`🎯 Objetivo: ${g.kcal.toLocaleString('es-ES')} kcal ${pf.ej && pf.ej !== 'no' ? 'al día como mínimo' : 'al día'}`);
   };
 }

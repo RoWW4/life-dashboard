@@ -367,14 +367,15 @@ function nuGoal(pf) {
   };
 }
 
-/* Movimiento del día (Google Health, los mismos datos que enseña Salud): con «Realista» o «Todo» el objetivo parte de un día
-   tranquilo (actividad «Poca», ×1,2, que ya incluye el basal y la vida normal) y se le suma lo que te muevas de verdad:
+/* Movimiento del día (Google Health, los mismos datos que enseña Salud): con «Realista» o «Todo» el objetivo de siempre
+   (con la actividad elegida) es el mínimo, y sube los días en que un día tranquilo (actividad «Poca», ×1,2: basal y vida normal)
+   más lo que te muevas de verdad pasa de ese mínimo. Lo que te mueves se calcula así:
    - Pasos: todos los del día (paseos sueltos y entrenos de caminar), por los km andados y el peso. Los primeros 2.500 pasos
      no cuentan (ya van en la vida normal). Realista ≈ 0,6 kcal por kg y km (lo que se gasta andando además del reposo);
      Todo ≈ 0,9 (sin descontar el reposo).
    - Entrenos que no son caminar (bici…): lo que marca el reloj; con «Realista», menos lo que se gastaría igual en reposo
      y un 20 % (los relojes suelen exagerar). Los pasos que el reloj contó durante ese entreno no se cuentan dos veces.
-   Con calorías escritas a mano, se parte de esas y se suma lo mismo. */
+   Con calorías escritas a mano, se parte de esas y se suma todo el movimiento. */
 const NU_EJ = [
   ['no', 'No sumarlo', 'El objetivo es el mismo todos los días, según la actividad que elijas'],
   ['real', 'Realista', 'Recomendado: tus pasos y entrenos, quitando lo que el reloj suele exagerar'],
@@ -434,15 +435,29 @@ const nuMove = (d, o) => {
     }));
   return { st: X.st, ps, E, tot: ps + E.reduce((a, e) => a + e.k, 0) };
 };
-/* Objetivo de un día. Sin sumar el ejercicio: el de siempre. Sumándolo: el de un día tranquilo (o el escrito a mano)
-   más el movimiento de ese día (los macros crecen o bajan en la misma proporción). */
+/* Objetivo de un día. Sin sumar el ejercicio: el de siempre. Sumándolo: el de siempre como mínimo, o un día tranquilo
+   (o lo escrito a mano) más el movimiento de ese día si da más (los macros crecen en la misma proporción).
+   El mínimo se calcula siempre con el perfil (actividad y meta elegidas). incl: movimiento que ya da por hecho; ex: lo que se suma ese día. */
 const nuGoalDay = (d, o) => {
   if (!o || !o.kcal || nuEjMode(o) === 'no') return o || {};
   const pf = o.perf || {},
-    b = !pf.man && pf.peso && pf.alt && pf.edad ? nuGoal({ ...pf, act: 1.2 }) : o,
+    auto = !pf.man && pf.peso && pf.alt && pf.edad,
+    m0 = auto ? nuGoal(pf) : o, // mínimo: con la actividad elegida (se calcula al momento con el perfil)
+    base = auto ? nuGoal({ ...pf, act: 1.2 }).kcal : o.kcal,
     mv = nuMove(d, o),
-    f = (b.kcal + mv.tot) / b.kcal;
-  return { ...o, kcal: b.kcal + mv.tot, p: Math.round(b.p * f), c: Math.round(b.c * f), g: Math.round(b.g * f), base: b.kcal, mv };
+    kcal = Math.max(m0.kcal, base + mv.tot),
+    f = kcal / m0.kcal;
+  return {
+    ...o,
+    kcal,
+    p: Math.round(m0.p * f),
+    c: Math.round(m0.c * f),
+    g: Math.round(m0.g * f),
+    mv,
+    min: m0.kcal,
+    incl: Math.max(0, m0.kcal - base),
+    ex: kcal - m0.kcal
+  };
 };
 
 /* ---------- Pintar ---------- */
@@ -470,23 +485,28 @@ function nuHero(T, o0) {
     // Detalle: cada cosa que suma y cuánto.
     det = mv
       ? [
-          mv.st ? `${nN(mv.st)} pasos ${mv.ps ? `+${nN(mv.ps)}` : `(no suman hasta pasar de ${nN(NU_PBASE)}, que ya van en tu base)`}` : '',
+          mv.st ? `${nN(mv.st)} pasos ${mv.ps ? `+${nN(mv.ps)}` : `(no suman hasta pasar de ${nN(NU_PBASE)})`}` : '',
           ...mv.E.map(e => `${esc(e.n)} ${e.min} min +${nN(e.k)}`)
         ]
           .filter(Boolean)
           .join(' · ')
       : '',
+    yo = hoy ? 'Hoy te has movido' : 'Ese día te moviste',
+    // Tu objetivo ya cuenta con «incl» kcal de movimiento: sube cuando lo que te mueves pasa de ahí.
+    incl = o.incl ? `tu actividad elegida ya cuenta con ${nN(o.incl)}` : '',
     exTxt = !mv
       ? ''
       : `<div class="nuex"><span class="e">🔥</span><span class="g">${
           mv.st || mv.E.length
-            ? `<b>${hoy ? 'Hoy te has movido' : 'Ese día te moviste'}: +${nN(mv.tot)} kcal</b><span class="mu">${det}</span>`
-            : `<b>Sin movimiento${hoy ? ' aún' : ''}</b><span class="mu">Lo que andes y entrenes con el reloj se sumará solo a tu objetivo</span>`
+            ? o.ex
+              ? `<b>${yo}: se suman +${nN(o.ex)} kcal</b><span class="mu">${det} = ${nN(mv.tot)} kcal${incl ? `; ${incl}` : ''}</span>`
+              : `<b>${yo}: ${nN(mv.tot)} kcal</b><span class="mu">${det}${incl ? ` · No se suma nada porque ${incl}` : ''}</span>`
+            : `<b>Sin movimiento${hoy ? ' aún' : ''}</b><span class="mu">Los días que te muevas mucho con el reloj, tu objetivo subirá solo</span>`
         }</span></div>`;
   return `<div class="card nuhero"><div class="nuhr">
     <div class="nust"><span class="mu">Comido</span><b>${T.kcal.toLocaleString('es-ES')}</b><span class="mu">kcal</span></div>
     ${nuRing(T.kcal, o.kcal || 0)}
-    <div class="nust"><span class="mu">Objetivo</span><b>${o.kcal ? o.kcal.toLocaleString('es-ES') : '—'}</b>${mv ? `<span class="mu nuexs" title="Base de un día tranquilo + lo que te has movido">${o.base.toLocaleString('es-ES', { useGrouping: 'always' })} + 🔥${mv.tot}</span>` : ''}<button class="nuobjb" data-a="nuobj">${I('pencil', 'sm')} ${o.kcal ? 'Cambiar' : 'Poner'}</button></div>
+    <div class="nust"><span class="mu">Objetivo</span><b>${o.kcal ? o.kcal.toLocaleString('es-ES') : '—'}</b>${o.ex ? `<span class="mu nuexs" title="Tu objetivo según tu actividad + lo que se suma por lo que te has movido hoy">${o.min.toLocaleString('es-ES', { useGrouping: 'always' })} + 🔥${o.ex}</span>` : ''}<button class="nuobjb" data-a="nuobj">${I('pencil', 'sm')} ${o.kcal ? 'Cambiar' : 'Poner'}</button></div>
   </div>${exTxt}<div class="numacs">${nuBar('c', 'Carbohidratos', T.c, o.c)}${nuBar('p', 'Proteínas', T.p, o.p)}${nuBar('g', 'Grasas', T.g, o.g)}</div></div>`;
 }
 function nuMealCard([m, l, e, , col]) {
