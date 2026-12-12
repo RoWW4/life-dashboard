@@ -528,7 +528,7 @@ function nuObjForm() {
     <div class="seg nuuseg"><button data-k="sexo" data-v="m" class="${pf.sexo === 'm' ? 'on' : ''}">Mujer</button><button data-k="sexo" data-v="h" class="${pf.sexo === 'h' ? 'on' : ''}">Hombre</button></div>
     <div class="nu3"><label>Edad <input id="oe" class="in" type="number" inputmode="numeric" value="${pf.edad}" placeholder="años"></label><label>Altura <input id="oa" class="in" type="number" inputmode="numeric" value="${pf.alt}" placeholder="cm"></label><label>Peso <input id="op" class="in" type="number" inputmode="decimal" value="${pf.peso}" placeholder="kg"></label></div>
     <h4 class="ckgh2">Sumar el ejercicio del reloj</h4>${chips('ej', NU_EJ)}
-    <p class="mu cksm nuejn">Se suman las calorías de los entrenos que ves en Salud. Como ya cuentan aparte, tu actividad se calcula como «Poca».</p>
+    <p class="mu cksm nuejn">Tu objetivo nunca baja. Los días que entrenes más de lo que ya cuenta tu actividad, se suma lo que pase de ahí (con los entrenos que ves en Salud).</p>
     <div class="nuact"><h4 class="ckgh2">Actividad</h4>${chips('act', NU_ACT)}</div>
     <h4 class="ckgh2">Qué quieres</h4>${chips('meta', NU_META)}
     <h4 class="ckgh2">Reparto</h4>${chips(
@@ -559,7 +559,6 @@ function nuObjForm() {
   const upd = () => {
     const g = read(),
       ej = pf.ej && pf.ej !== 'no';
-    o.querySelector('.nuact').classList.toggle('off', ej);
     o.querySelector('.nuejn').hidden = !ej;
     out.innerHTML = g
       ? `<div class="nuqk"><b>${g.kcal.toLocaleString('es-ES')}</b> kcal al día${ej ? ' + el ejercicio' : ''}</div><div class="nuqm"><span style="--c:${NU_COL.c}"><b>${g.c} g</b>Carbohidratos</span><span style="--c:${NU_COL.p}"><b>${g.p} g</b>Proteínas</span><span style="--c:${NU_COL.g}"><b>${g.g} g</b>Grasas</span></div>`

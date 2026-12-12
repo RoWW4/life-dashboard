@@ -355,8 +355,7 @@ const NU_REP = [
 ];
 function nuGoal(pf) {
   const base = 10 * pf.peso + 6.25 * pf.alt - 5 * pf.edad + (pf.sexo === 'h' ? 5 : -161),
-    // Si se suma el ejercicio del reloj, la base es «poca actividad» para no contarlo dos veces.
-    act = pf.ej && pf.ej !== 'no' ? 1.2 : pf.act,
+    act = pf.act,
     kcal = Math.max(1200, Math.round((base * act + pf.meta) / 10) * 10),
     rep = (NU_REP.find(r => r[0] === pf.rep) || NU_REP[0])[2];
   return {
@@ -411,11 +410,16 @@ const nuExAdd = (d, o) => {
   return Math.round(X.L.reduce((a, x) => a + Math.max(0, (+x.kcal || 0) - r * (+x.dur_min || 0)) * 0.8, 0));
 };
 /* Objetivo de un día: el de siempre más el ejercicio que se suma (los macros crecen en la misma proporción). */
+/* El objetivo nunca baja: la actividad elegida ya cuenta algo de ejercicio, así que el del reloj solo suma
+   lo que pase de ahí (base de «poca actividad» + ejercicio, si es mayor que el objetivo de siempre). */
 const nuGoalDay = (d, o) => {
   if (!o || !o.kcal) return o || {};
-  const ex = nuExAdd(d, o),
+  const pf = o.perf || {},
+    raw = nuExAdd(d, o),
+    low = !pf.man && pf.peso && pf.alt && pf.edad && +pf.act > 1.2 ? nuGoal({ ...pf, act: 1.2 }).kcal : o.kcal,
+    ex = Math.max(0, low + raw - o.kcal),
     f = (o.kcal + ex) / o.kcal;
-  return { ...o, kcal: o.kcal + ex, p: Math.round(o.p * f), c: Math.round(o.c * f), g: Math.round(o.g * f), ex };
+  return { ...o, kcal: o.kcal + ex, p: Math.round(o.p * f), c: Math.round(o.c * f), g: Math.round(o.g * f), ex, raw };
 };
 
 /* ---------- Pintar ---------- */
@@ -445,7 +449,9 @@ function nuHero(T, o0) {
         ? ''
         : `<div class="nuex"><span class="e">🔥</span><span class="g">${
             X.k
-              ? `<b>Ejercicio +${o.ex.toLocaleString('es-ES')} kcal</b><span class="mu">${m === 'real' ? `De ${X.k.toLocaleString('es-ES')} kcal del reloj, lo realista` : 'Lo que dice el reloj'} · ${esc(nombres)}</span>`
+              ? o.ex
+                ? `<b>Ejercicio +${o.ex.toLocaleString('es-ES')} kcal</b><span class="mu">De ${X.k.toLocaleString('es-ES')} kcal del reloj, lo que pasa de tu actividad de siempre · ${esc(nombres)}</span>`
+                : `<b>Ejercicio: ${X.k.toLocaleString('es-ES')} kcal del reloj</b><span class="mu">Ya entra en tu objetivo de siempre · ${esc(nombres)}</span>`
               : `<b>Sin ejercicio${nuDay === TD() ? ' aún' : ''}</b><span class="mu">Lo que entrenes con el reloj se sumará solo a tu objetivo</span>`
           }</span></div>`;
   return `<div class="card nuhero"><div class="nuhr">
