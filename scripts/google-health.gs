@@ -315,10 +315,13 @@ function sesionPanel() {
 const entrar = sesionPanel;
 /* Pulso minuto a minuto de los entrenos ya guardados desde «desde» ({id: [[minuto, ppm]]}), para no volver a pedirlo a Google. */
 function pulsosGuardados(token, desde) {
-  const r = UrlFetchApp.fetch(SB_URL + '/rest/v1/health_exercise?select=id,hr:det->hr&day=gte.' + desde + '&det->hr=not.is.null', {
-    headers: { apikey: SB_KEY, Authorization: 'Bearer ' + token }, muteHttpExceptions: true });
+  // UrlFetchApp no admite «>» en la dirección: va como %3E. Si esta lectura falla, se sigue sin ella (se pide todo a Google).
   const out = {};
-  if (r.getResponseCode() === 200) JSON.parse(r.getContentText() || '[]').forEach(x => { if (Array.isArray(x.hr) && x.hr.length) out[x.id] = x.hr; });
+  try {
+    const r = UrlFetchApp.fetch(SB_URL + '/rest/v1/health_exercise?select=id,hr:det-%3Ehr&day=gte.' + desde + '&det-%3Ehr=not.is.null', {
+      headers: { apikey: SB_KEY, Authorization: 'Bearer ' + token }, muteHttpExceptions: true });
+    if (r.getResponseCode() === 200) JSON.parse(r.getContentText() || '[]').forEach(x => { if (Array.isArray(x.hr) && x.hr.length) out[x.id] = x.hr; });
+  } catch (e) { console.warn('pulsos guardados: ' + e.message); }
   return out;
 }
 function guardar(token, tabla, filas, clave) {
