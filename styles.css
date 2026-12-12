@@ -1919,6 +1919,8 @@ body.locked{overflow:hidden}body.locked .app,body.locked .fabs{visibility:hidden
 /* Menú → Calorías (vistas/calorias.js) */
 .cktabs{width:100%;margin:0 0 14px}.cktabs button{flex:1;text-align:center}
 .nuwrap{max-width:720px}
+.nuwd{display:none}
+@media (min-width:1150px){.nuwrap{max-width:1180px}.nucols{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:20px;align-items:start}.nudnav{grid-column:1}.nul{grid-column:1;grid-row:2;position:sticky;top:20px}.nur{grid-column:2;grid-row:2}.nuwd{display:block}.nuwm{display:none}}
 .nudnav{display:flex;align-items:center;justify-content:center;gap:10px;margin:0 0 10px}.nudnav b{min-width:120px;text-align:center;font-size:15px}.nudnav .ib:disabled{opacity:.25;cursor:default}
 .nuset{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:12px;width:100%;padding:14px 16px;margin-bottom:12px;border-radius:18px;background:color-mix(in srgb,#f97362 14%,var(--card));border:1px solid color-mix(in srgb,#f97362 35%,var(--bd))}.nuset .e{font-size:26px}.nuset .g{flex:1;display:flex;flex-direction:column;gap:2px;font-size:13px}.nuset b{font-size:14.5px}
 .nuhero{padding:18px 16px}

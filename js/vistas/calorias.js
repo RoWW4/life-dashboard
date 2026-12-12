@@ -499,9 +499,11 @@ function vCalorias() {
   nuExLoad();
   const o = NU().obj || {},
     T = nuSum(nuDayL(nuDay));
-  return `<div class="nudnav"><button class="ib" data-a="nuday" data-i="${addD(nuDay, -1)}" aria-label="Día anterior">${I('chevron-left')}</button><b>${nuDayTxt(nuDay)}</b><button class="ib" data-a="nuday" data-i="${addD(nuDay, 1)}" aria-label="Día siguiente" ${nuDay >= TD() ? 'disabled' : ''}>${I('chevron-right')}</button></div>
+  // En el ordenador, dos columnas: a la izquierda el día, el resumen y la semana (se quedan fijos al bajar); a la derecha las comidas.
+  // La semana se pinta dos veces (nuwd a la izquierda en el ordenador, nuwm debajo de las comidas en el móvil) y el CSS enseña una.
+  return `<div class="nucols"><div class="nudnav"><button class="ib" data-a="nuday" data-i="${addD(nuDay, -1)}" aria-label="Día anterior">${I('chevron-left')}</button><b>${nuDayTxt(nuDay)}</b><button class="ib" data-a="nuday" data-i="${addD(nuDay, 1)}" aria-label="Día siguiente" ${nuDay >= TD() ? 'disabled' : ''}>${I('chevron-right')}</button></div><div class="nul">
   ${o.kcal ? '' : `<button class="card nuset" data-a="nuobj"><span class="e">🎯</span><span class="g"><b>Pon tu objetivo de calorías</b><span class="mu">Con tu edad, altura, peso y actividad te calculo cuánto comer y el reparto de proteínas, hidratos y grasas.</span></span>${I('chevron-right')}</button>`}
-  ${nuHero(T, o)}
-  <div class="numeals">${NU_MEAL.map(nuMealCard).join('')}</div>
-  ${nuWeek(o)}`;
+  ${nuHero(T, o)}<div class="nuwd">${nuWeek(o)}</div></div>
+  <div class="nur"><div class="numeals">${NU_MEAL.map(nuMealCard).join('')}</div>
+  <div class="nuwm">${nuWeek(o)}</div></div></div>`;
 }
