@@ -216,7 +216,6 @@ const ajGrp = k => {
 const SEC = [
   ['dia', 'house', 'Mi día', 'Hoy'],
   ['tareas', 'list-checks', 'Tareas', 'Tareas'],
-  ['compra', 'shopping-cart', 'Compra', 'Compra'],
   ['comidas', 'utensils', 'Menú', 'Menú'],
   ['fin', 'wallet', 'Finanzas', 'Finanzas'],
   ['docs', 'folder-open', 'Documentos', 'Docs'],
@@ -233,8 +232,8 @@ const secs = () =>
     SEC.map(x => x[0])
   ).map(k => SEC.find(x => x[0] === k)); // secciones en el orden elegido (en el ordenador se arrastran en el menú)
 /* Secciones que no salen en el menú (Ajustes → Menú), por separado en el móvil (S.navOff) y en el ordenador (S.navOffPc;
-   sin guardar, las mismas que en el móvil). De serie, Compra (se entra desde Mi día). La que está abierta sale siempre. */
-const navOffL = () => S.navOff || ['compra'],
+   sin guardar, las mismas que en el móvil). La que está abierta sale siempre. La Compra ya no es sección: es una pestaña de Menú. */
+const navOffL = () => S.navOff || [],
   navOffPcL = () => S.navOffPc || navOffL();
 const navOff = k => k !== secOf(view) && navOffL().includes(k);
 const navOffPc = k => k !== secOf(view) && navOffPcL().includes(k);
@@ -259,7 +258,7 @@ const barKeys = () => {
   const b = S.navBar || NAVBAR0;
   return secs()
     .map(x => x[0])
-    .filter(k => b.includes(k) && k !== 'dia' && k !== 'ajus' && !(S.navOff || ['compra']).includes(k))
+    .filter(k => b.includes(k) && k !== 'dia' && k !== 'ajus' && !navOffL().includes(k))
     .slice(0, 3);
 };
 const MS = ['', 'ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];

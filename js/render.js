@@ -25,8 +25,8 @@ function theme() {
 }
 function nav() {
   const c = pend(),
-    n = { tareas: c.t, compra: c.s, fin: c.b },
-    nt = { tareas: badgeTxt('t', c.t), compra: badgeTxt('s', c.s), fin: badgeTxt('b', c.b) },
+    n = { tareas: c.t, comidas: c.s, fin: c.b },
+    nt = { tareas: badgeTxt('t', c.t), comidas: badgeTxt('s', c.s), fin: badgeTxt('b', c.b) },
     sv = secOf(view),
     bar = ['dia', 'ajus', ...barKeys()];
   $('#nav').classList.toggle('all', !!S.navAll);

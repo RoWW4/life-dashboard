@@ -11,7 +11,7 @@ export let pw = null; try { pw = createRequire(import.meta.url)("playwright"); }
 export const FAKE = `window.supabase = { createClient: () => {
   const call = q => window.__db(JSON.stringify(q)).then(r => JSON.parse(r));
   const from = table => { const q = { table, op: 'select', cols: '*', filters: [], order: [], limit: null, single: false, body: null };
-    const b = { select(c){ q.cols = c || '*'; return b; }, eq(c, v){ q.filters.push(['eq', c, v]); return b; }, gt(c, v){ q.filters.push(['gt', c, v]); return b; },
+    const b = { select(c){ q.cols = c || '*'; return b; }, eq(c, v){ q.filters.push(['eq', c, v]); return b; }, gt(c, v){ q.filters.push(['gt', c, v]); return b; }, gte(c, v){ q.filters.push(['gte', c, v]); return b; }, lt(c, v){ q.filters.push(['lt', c, v]); return b; },
       or(x){ q.filters.push(['or', x]); return b; }, order(c, o){ q.order.push([c, !o || o.ascending !== false]); return b; }, limit(n){ q.limit = n; return b; },
       maybeSingle(){ q.single = true; return b; }, upsert(body){ q.op = 'upsert'; q.body = body; return b; },
       then(ok, ko){ return call(q).then(ok, ko); } };
@@ -50,7 +50,7 @@ export function cloud() {
       i < 0 ? t.push(row) : (t[i] = row);
       return JSON.stringify({ data: null, error: null });
     }
-    let rows = t.filter(r => q.filters.every(([k, c, v]) => k === 'eq' ? String(r[c]) === String(v) : k === 'gt' ? String(r[c]) > String(v) : true));
+    let rows = t.filter(r => q.filters.every(([k, c, v]) => k === 'eq' ? String(r[c]) === String(v) : k === 'gt' ? String(r[c]) > String(v) : k === 'gte' ? String(r[c]) >= String(v) : k === 'lt' ? String(r[c]) < String(v) : true));
     rows = JSON.parse(JSON.stringify(rows));
     // Cuántas veces se baja el panel entero y cuántas solo su versión (para comprobar que no se baja de más).
     if (q.table === 'ldb_state') { if (q.cols === 'ts:data->_ts') { st.light = (st.light || 0) + 1; rows = rows.map(r => ({ ts: r.data._ts ?? null })); } else st.full = (st.full || 0) + 1; }
