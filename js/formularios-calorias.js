@@ -26,7 +26,7 @@ const nuRow = (f, sub) =>
 const nuSub = f =>
   f.last
     ? `${nuQty(f.last)} · ${f.last.kcal} kcal`
-    : `${Math.round(f.b[0])} kcal / 100 g${f.un && f.uw ? ` · 1 ${f.un} ≈ ${Math.round((f.b[0] * f.uw) / 100)} kcal` : ''}`;
+    : `${f.st ? esc(f.st) + ' · ' : ''}${Math.round(f.b[0])} kcal / 100 g${f.un && f.uw ? ` · 1 ${f.un} ≈ ${Math.round((f.b[0] * f.uw) / 100)} kcal` : ''}`;
 
 /* Ventana «Añadir»: m = comida. */
 function nuAdd(m = nuMealNow()) {
@@ -51,9 +51,10 @@ function nuAdd(m = nuMealNow()) {
     if (k) {
       const seen = new Set(),
         L = [...rec, ...mis, ...tab].filter(f => hit(f) && !seen.has(nt(f.n)) && seen.add(nt(f.n))).slice(0, 40);
-      list.innerHTML = L.length
-        ? L.map(f => nuRow(f, nuSub(f))).join('')
-        : empty(`No tengo «${esc(q)}». Puedes <button class="link" data-x="new">crearlo</button>, escanearlo o usar «Rápido».`);
+      list.innerHTML =
+        (L.length ? L.map(f => nuRow(f, nuSub(f))).join('') : '') +
+        `<h4 class="ckgh2">${I('shopping-cart', 'sm')} En supermercados</h4><div class="nuoff">${k.length < 3 ? '<p class="mu cksm">Escribe un poco más para buscar productos de supermercado.</p>' : '<p class="mu cksm nuoffw">Buscando productos…</p>'}</div>`;
+      if (k.length >= 3) offGo();
       return;
     }
     list.innerHTML =
@@ -66,7 +67,39 @@ function nuAdd(m = nuMealNow()) {
       (mis.length ? `<h4 class="ckgh2">${I('star', 'sm')} Tus alimentos</h4>${mis.map(f => nuRow(f, nuSub(f))).join('')}` : '') +
       `<h4 class="ckgh2">${I('apple', 'sm')} Alimentos comunes</h4>${tab.map(f => nuRow(f, nuSub(f))).join('')}`;
   };
+  // Productos de supermercado: se buscan cuando se deja de escribir un momento (o al pulsar Intro).
+  let offT = 0;
+  const offGo = (now = false) => {
+    clearTimeout(offT);
+    const qq = q;
+    offT = setTimeout(
+      async () => {
+        const box = o.querySelector('.nuoff');
+        if (!box || qq !== q) return;
+        try {
+          const L = await nuOffSearch(qq);
+          if (qq !== q || !o.isConnected) return;
+          L.forEach((p, i) => byId.set('o-' + i, { ...p, id: 'o-' + i, off: true }));
+          box.innerHTML = L.length
+            ? L.map((p, i) =>
+                nuRow(
+                  { id: 'o-' + i, n: p.n, e: nuEmo(p.n) },
+                  `${p.st ? esc(p.st) + ' · ' : ''}${p.b[0]} kcal / 100 g${p.uw ? ` · ración ${fmtN(p.uw)} g` : ''}`
+                )
+              ).join('')
+            : `<p class="mu cksm">No he encontrado «${esc(qq)}» en supermercados. Prueba con otras palabras, escanéalo o <button class="link" data-x="new">créalo</button>.</p>`;
+        } catch (e) {
+          if (qq === q && o.isConnected)
+            box.innerHTML = '<p class="mu cksm">No he podido buscar en supermercados (¿sin conexión?). Prueba otra vez en un momento.</p>';
+        }
+      },
+      now || nuOffCache.has(nt(qq).trim()) ? 0 : 900
+    );
+  };
   paint();
+  o.querySelector('#nuq').addEventListener('keydown', e => {
+    if (e.key === 'Enter' && nt(q).trim().length >= 3) (e.preventDefault(), offGo(true));
+  });
   o.querySelector('#nuq').addEventListener('input', e => {
     q = e.target.value;
     paint();
@@ -79,7 +112,10 @@ function nuAdd(m = nuMealNow()) {
       return;
     }
     const fb = e.target.closest('[data-f]');
-    if (fb) return nuQtyForm(byId.get(fb.dataset.f), meal);
+    if (fb) {
+      const f = byId.get(fb.dataset.f);
+      return f && f.off ? nuQtyForm(nuOffSave(f), meal) : nuQtyForm(f, meal);
+    }
     const x = (e.target.closest('[data-x]') || {}).dataset?.x;
     if (x === 'rap') nuQuick(meal);
     if (x === 'new') nuFoodForm(meal, q);
@@ -87,6 +123,19 @@ function nuAdd(m = nuMealNow()) {
   });
 }
 
+/* Azúcares, fibra y sal de la cantidad elegida (solo productos que los traen, como los de supermercado). */
+const nuXn = (xn, _, n, c) => {
+  if (!Array.isArray(xn) || !xn.some(v => v !== null)) return '';
+  const g = c.u === 'g' ? n : n * c.uw;
+  return `<div class="nuxn">${[
+    ['Azúcares', xn[0]],
+    ['Fibra', xn[1]],
+    ['Sal', xn[2]]
+  ]
+    .filter(([, v]) => v !== null)
+    .map(([l, v]) => `<span>${l} <b>${fmtN((v * g) / 100)} g</b></span>`)
+    .join('')}</div>`;
+};
 /* Cantidad: se elige la ración (1 huevo, capa fina, plato pequeño…) o gramos, y cuántas. ed = apunte que se edita. */
 function nuQtyForm(f, meal, ed) {
   if (!f) return;
@@ -122,7 +171,7 @@ function nuQtyForm(f, meal, ed) {
       c = cur(),
       r = nuCalc(f.b, n, c.u, c.uw);
     lab.textContent = c.u === 'g' ? 'gramos' : `${nuPl(c.un, n)} · ${fmtN(Math.round(n * c.uw))} g`;
-    res.innerHTML = `<div class="nuqk"><b>${r.kcal}</b> kcal</div><div class="nuqm"><span style="--c:${NU_COL.c}"><b>${fmtN(r.c)} g</b>Carbohidratos</span><span style="--c:${NU_COL.p}"><b>${fmtN(r.p)} g</b>Proteínas</span><span style="--c:${NU_COL.g}"><b>${fmtN(r.g)} g</b>Grasas</span></div>`;
+    res.innerHTML = `<div class="nuqk"><b>${r.kcal}</b> kcal</div><div class="nuqm"><span style="--c:${NU_COL.c}"><b>${fmtN(r.c)} g</b>Carbohidratos</span><span style="--c:${NU_COL.p}"><b>${fmtN(r.p)} g</b>Proteínas</span><span style="--c:${NU_COL.g}"><b>${fmtN(r.g)} g</b>Grasas</span></div>${nuXn(f.xn, nuCalc([0, 0, 0, 0], n, c.u, c.uw), n, c)}`;
   };
   upd();
   inp.addEventListener('input', upd);
@@ -262,25 +311,102 @@ function nuFoodForm(meal, nom = '', pre) {
 }
 
 /* ---------- Escáner: el código de barras se busca en tus alimentos y si no, en Open Food Facts ---------- */
+/* Dibujo para un producto de supermercado por su nombre. */
+const NU_EMO = [
+  [/croissant|cruasan|napolitana|bolleria|palmera/, '🥐'],
+  [/galleta|cookie/, '🍪'],
+  [/magdalena|muffin|bizcocho|donut|dona/, '🧁'],
+  [/chocolate|bombon|cacao/, '🍫'],
+  [/yogur|skyr|kefir|natillas|flan|postre/, '🥣'],
+  [/leche|bebida de|batido/, '🥛'],
+  [/zumo|nectar/, '🧃'],
+  [/refresco|cola|tonica|isotonica/, '🥤'],
+  [/cerveza/, '🍺'],
+  [/vino/, '🍷'],
+  [/queso/, '🧀'],
+  [/jamon|pavo|chorizo|salchichon|fuet|embutido|bacon/, '🥓'],
+  [/pan|tostada|biscote|tortita/, '🍞'],
+  [/cereal|muesli|granola|avena/, '🥣'],
+  [/patatas fritas|chips|snack/, '🍟'],
+  [/pizza/, '🍕'],
+  [/helado/, '🍨'],
+  [/fruto|almendra|nuez|nueces|cacahuete|pistacho/, '🥜'],
+  [/atun|sardina|caballa|bonito/, '🥫']
+];
+const nuEmo = n => (NU_EMO.find(([r]) => r.test(nt(n))) || [])[1] || (typeof ckEmoGuess === 'function' ? ckEmoGuess(n, []) : '🛒');
+/* Producto de Open Food Facts como alimento del panel: valores por 100 g, ración del envase, marca y tienda.
+   xn: [azúcares, fibra, sal] por 100 g (si el producto los trae). */
+function nuOffProd(p) {
+  const nu = p.nutriments || {},
+    kcal = +nu['energy-kcal_100g'] || (+nu['energy_100g'] ? +nu['energy_100g'] / 4.184 : 0),
+    r1 = v => (v === undefined || v === '' || isNaN(+v) ? null : +(+v).toFixed(1)),
+    br = String(p.brands || '')
+      .split(',')[0]
+      .trim(),
+    code = String(p.code || ''),
+    n = offName(p);
+  return {
+    n: n && br && !nt(n).includes(nt(br)) ? `${n} · ${br}` : n || br,
+    b: [Math.round(kcal), r1(nu.proteins_100g) || 0, r1(nu.carbohydrates_100g) || 0, r1(nu.fat_100g) || 0],
+    xn: [r1(nu.sugars_100g), r1(nu.fiber_100g), r1(nu.salt_100g)],
+    uw: +p.serving_quantity || 0,
+    st:
+      (code && typeof bcStore === 'function' && bcStore(code, p.stores)) ||
+      String(p.stores || '')
+        .split(',')[0]
+        .trim(),
+    bc: code,
+    ok: !!kcal
+  };
+}
+/* Lo encontrado (escaneado o buscado) como alimento tuyo: se guarda para que la próxima vez salga al momento. */
+function nuOffSave(p) {
+  const s = NU(),
+    old = p.bc && s.mis.find(f => f.bc === p.bc);
+  if (old) return old;
+  const f = { id: 'm-' + id(), n: p.n || 'Producto', e: nuEmo(p.n), b: p.b, un: p.uw ? 'ración' : '', uw: p.uw, bc: p.bc };
+  if (p.xn && p.xn.some(v => v !== null)) f.xn = p.xn;
+  if (p.st) f.st = p.st;
+  s.mis.push(f);
+  save();
+  return f;
+}
+const NU_OFF_F = 'code,product_name,product_name_es,generic_name_es,brands,stores,nutriments,serving_quantity';
 async function nuOffLook(code) {
-  const r = await fetch(
-    OFF_API +
-      encodeURIComponent(code) +
-      '.json?fields=product_name,product_name_es,generic_name_es,brands,nutriments,serving_quantity,serving_size'
-  );
+  const r = await fetch(OFF_API + encodeURIComponent(code) + '.json?fields=' + NU_OFF_F);
   if (r.status === 404) return null;
   if (!r.ok) throw new Error('Open Food Facts: HTTP ' + r.status);
   const j = await r.json();
-  if (j.status !== 1 || !j.product) return null;
-  const p = j.product,
-    nu = p.nutriments || {},
-    kcal = +nu['energy-kcal_100g'] || (+nu['energy_100g'] ? +nu['energy_100g'] / 4.184 : 0);
-  return {
-    n: offName(p),
-    b: [Math.round(kcal), +(+nu.proteins_100g || 0).toFixed(1), +(+nu.carbohydrates_100g || 0).toFixed(1), +(+nu.fat_100g || 0).toFixed(1)],
-    uw: +p.serving_quantity || 0,
-    ok: !!kcal
-  };
+  return j.status === 1 && j.product ? nuOffProd({ code, ...j.product }) : null;
+}
+/* Buscar por nombre en Open Food Facts (productos de supermercados de España primero). Solo los que traen calorías.
+   Se guarda lo ya buscado para no repetir la consulta (la base pide no hacer muchas búsquedas seguidas). */
+const nuOffCache = new Map();
+async function nuOffSearch(q) {
+  const k = nt(q).trim();
+  if (nuOffCache.has(k)) return nuOffCache.get(k);
+  const ctl = new AbortController(),
+    t = setTimeout(() => ctl.abort(), 12000);
+  try {
+    const r = await fetch(
+      'https://world.openfoodfacts.org/cgi/search.pl?action=process&json=1&search_simple=1&sort_by=unique_scans_n&page_size=30&lc=es&cc=es&tagtype_0=countries&tag_contains_0=contains&tag_0=spain&fields=' +
+        NU_OFF_F +
+        '&search_terms=' +
+        encodeURIComponent(q.trim()),
+      { signal: ctl.signal }
+    );
+    if (!r.ok) throw new Error('Open Food Facts: HTTP ' + r.status);
+    const j = await r.json(),
+      seen = new Set(),
+      L = (j.products || [])
+        .map(nuOffProd)
+        .filter(p => p.ok && p.n && !seen.has(nt(p.n)) && seen.add(nt(p.n)))
+        .slice(0, 20);
+    nuOffCache.set(k, L);
+    return L;
+  } finally {
+    clearTimeout(t);
+  }
 }
 async function nuScan(meal) {
   const o = document.createElement('div');
@@ -335,21 +461,7 @@ async function nuScan(meal) {
       );
     }
     close();
-    if (p && p.ok) {
-      // Se guarda en «Tus alimentos» para que la próxima vez salga al momento y sin conexión.
-      const f = {
-        id: 'm-' + id(),
-        n: p.n || 'Producto',
-        e: typeof ckEmoGuess === 'function' ? ckEmoGuess(p.n, []) : '🛒',
-        b: p.b,
-        un: p.uw ? 'ración' : '',
-        uw: p.uw,
-        bc: code
-      };
-      NU().mis.push(f);
-      save();
-      return nuQtyForm(f, meal);
-    }
+    if (p && p.ok) return nuQtyForm(nuOffSave(p), meal);
     toast(p ? 'Este producto no trae calorías: cópialas del envase' : 'No conozco este producto: cópialo del envase');
     return nuFoodForm(meal, p ? p.n : '', { bc: code, n: p ? p.n : '', e: '', b: ['', '', '', ''] });
   }
