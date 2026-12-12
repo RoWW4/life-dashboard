@@ -674,9 +674,28 @@ function ckPaso3() {
   );
 }
 
+/* Pestañas de Menú: las recetas o las calorías del día (vistas/calorias.js). Se recuerda la última en este dispositivo. */
+let ckTab = (() => {
+  try {
+    return localStorage.getItem('ldb-cktab') === 'kcal' ? 'kcal' : 'rec';
+  } catch (e) {
+    return 'rec';
+  }
+})();
+const ckTabs = () =>
+  `<div class="seg dtabs cktabs" role="tablist" aria-label="Menú">${[
+    ['rec', 'Recetas'],
+    ['kcal', 'Calorías']
+  ]
+    .map(
+      ([k, l]) =>
+        `<button role="tab" class="${ckTab === k ? 'on' : ''}" aria-selected="${ckTab === k}" data-a="cktab" data-i="${k}">${l}</button>`
+    )
+    .join('')}</div>`;
 function vComidas() {
   VIS.comidas = [];
-  if (ckW.paso < 0) return `<div class="hdr dinh"><div><h2>Menú</h2></div></div><div class="ckwiz">${ckHome()}</div>`;
+  if (ckW.paso < 0)
+    return `<div class="hdr dinh"><div><h2>Menú</h2></div></div>${ckTabs()}${ckTab === 'kcal' ? `<div class="nuwrap">${vCalorias()}</div>` : `<div class="ckwiz">${ckHome()}</div>`}`;
   const body = [ckPaso0, ckPaso1, ckPaso2, ckPaso3][ckW.paso] || ckPaso0;
   return `<div class="hdr dinh"><div><h2>¿Qué cocino hoy?</h2></div></div><div class="ckwiz">${ckTop()}<div class="ckstep2">${body()}</div></div>`;
 }

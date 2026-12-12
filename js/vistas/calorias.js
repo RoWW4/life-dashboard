@@ -1,0 +1,399 @@
+'use strict';
+/* Pestaña «Calorías» de la sección «Menú»: lo comido cada día, repartido en comidas (desayuno, comida, merienda,
+   cena y picoteo), con calorías, proteínas, carbohidratos y grasas frente al objetivo del día.
+   Datos en S.nutri = {obj: {kcal, p, c, g, perf}, dia: {'AAAA-MM-DD': [apunte]}, mis: [alimento]}.
+   apunte: {id, m (comida), n, e, q (cantidad), u ('g' | 'ud' | 'r'), un (nombre de la unidad), uw (gramos por unidad),
+            b: [kcal, p, c, g por 100 g] (no en «rápido»), kcal, p, c, g (ya calculados para esa cantidad)}.
+   alimento (tuyos y escaneados): {id, n, e, b, un, uw, bc}.
+   La ventana de añadir y el escáner están en formularios-calorias.js; los botones, en acciones-calorias.js. */
+
+/* Comidas del día: [id, nombre, dibujo, hora a partir de la que se propone, color]. */
+const NU_MEAL = [
+  ['des', 'Desayuno', '☕', 0, '#f0a83a'],
+  ['com', 'Comida', '🍽️', 12, '#34c77b'],
+  ['mer', 'Merienda', '🍎', 17, '#ec84f7'],
+  ['cen', 'Cena', '🌙', 20, '#7aa7ff'],
+  ['pic', 'Picoteo', '🍿', 99, '#2dd4bf']
+];
+/* Comida que toca a esta hora (para abrir «Añadir» en la buena). */
+const nuMealNow = () => {
+  const h = new Date().getHours();
+  return h < 12 ? 'des' : h < 17 ? 'com' : h < 20 ? 'mer' : 'cen';
+};
+/* Raciones que se repiten en varios alimentos: [nombre, gramos]. */
+const NU_LECHE = [
+    ['taza', 200],
+    ['chorrito', 30]
+  ],
+  NU_PLATO = [
+    ['plato pequeño', 150],
+    ['plato grande', 350]
+  ];
+/* Alimentos de uso diario, por 100 g (o 100 ml): [id, nombre, dibujo, kcal, proteínas, carbohidratos, grasas, unidad, g por unidad,
+   otras raciones [[nombre, g]…] (opcional)]. Lo que se unta va por «capa fina» / «capa generosa» (lo que se pone en una tostada).
+   Valores aproximados de tablas públicas de composición de alimentos; bastan para llevar la cuenta del día. */
+const NU_FOOD = [
+  ['huevo', 'Huevo', '🥚', 143, 12.6, 0.7, 9.5, 'huevo', 55, [['huevo grande', 65]]],
+  ['clara', 'Claras de huevo', '🥚', 52, 10.9, 0.7, 0.2, 'clara', 33],
+  ['lsemi', 'Leche semidesnatada', '🥛', 46, 3.3, 4.8, 1.6, 'vaso', 250, NU_LECHE],
+  ['lent', 'Leche entera', '🥛', 63, 3.2, 4.7, 3.6, 'vaso', 250, NU_LECHE],
+  ['ldes', 'Leche desnatada', '🥛', 35, 3.4, 5, 0.1, 'vaso', 250, NU_LECHE],
+  ['avena-b', 'Bebida de avena', '🥛', 45, 1, 7, 1.5, 'vaso', 250, NU_LECHE],
+  ['yogur', 'Yogur natural', '🥣', 61, 3.5, 4.7, 3.3, 'yogur', 125],
+  ['griego', 'Yogur griego', '🥣', 122, 3.6, 4.5, 10, 'yogur', 125],
+  ['skyr', 'Skyr o yogur alto en proteínas', '🥣', 62, 10, 4, 0.2, 'yogur', 150],
+  ['qbatido', 'Queso fresco batido 0 %', '🥣', 46, 8, 3.5, 0.2, 'cucharada', 30, [['tarrina', 250]]],
+  ['qfresco', 'Queso fresco (tipo Burgos)', '🧀', 180, 12.5, 3, 13, 'ración', 60],
+  ['qcurado', 'Queso curado', '🧀', 400, 26, 0.5, 33, 'cuña', 30],
+  ['qlonchas', 'Queso en lonchas', '🧀', 300, 20, 1.5, 24, 'loncha', 20],
+  ['mozza', 'Mozzarella', '🧀', 250, 18, 2, 19, 'ración', 60],
+  [
+    'mantequilla',
+    'Mantequilla',
+    '🧈',
+    717,
+    0.9,
+    0.1,
+    81,
+    'capa fina',
+    5,
+    [
+      ['capa generosa', 10],
+      ['cucharada', 15]
+    ]
+  ],
+  [
+    'margarina',
+    'Margarina',
+    '🧈',
+    540,
+    0.2,
+    0.5,
+    60,
+    'capa fina',
+    5,
+    [
+      ['capa generosa', 10],
+      ['cucharada', 15]
+    ]
+  ],
+  [
+    'qcrema',
+    'Queso crema para untar',
+    '🧀',
+    235,
+    5.4,
+    4,
+    22,
+    'capa fina',
+    15,
+    [
+      ['capa generosa', 30],
+      ['cucharada', 20]
+    ]
+  ],
+  ['tomrallado', 'Tomate rallado', '🍅', 20, 0.9, 3.5, 0.2, 'tostada', 30, [['cucharada', 15]]],
+  [
+    'crcacahuete',
+    'Crema de cacahuete',
+    '🥜',
+    600,
+    25,
+    15,
+    50,
+    'capa fina',
+    10,
+    [
+      ['capa generosa', 20],
+      ['cucharada', 15]
+    ]
+  ],
+  ['pate', 'Paté', '🥫', 320, 12, 3, 29, 'capa fina', 10, [['capa generosa', 20]]],
+  ['aceite', 'Aceite de oliva', '🫒', 884, 0, 0, 100, 'chorrito', 5, [['cucharada', 10]]],
+  [
+    'pan',
+    'Pan de barra',
+    '🥖',
+    265,
+    9,
+    49,
+    3.2,
+    'trozo',
+    40,
+    [
+      ['media barra', 110],
+      ['barra entera', 220]
+    ]
+  ],
+  ['panint', 'Pan integral', '🍞', 247, 13, 41, 3.4, 'rebanada', 30],
+  ['molde', 'Pan de molde', '🍞', 260, 8, 47, 4, 'rebanada', 25],
+  ['tostada', 'Tostadas o biscotes', '🍞', 410, 11, 72, 7, 'tostada', 9],
+  ['avena', 'Copos de avena', '🥣', 379, 13, 60, 6.5, 'puñado', 40],
+  ['cereales', 'Cereales de desayuno', '🥣', 380, 7, 84, 1.5, 'bol', 30],
+  ['galleta', 'Galletas tipo María', '🍪', 440, 7, 72, 13, 'galleta', 6],
+  ['arroz', 'Arroz cocido', '🍚', 130, 2.7, 28, 0.3, 'plato', 200, NU_PLATO],
+  ['arrozc', 'Arroz crudo', '🍚', 360, 7, 79, 0.6, 'ración', 80],
+  ['pasta', 'Pasta cocida', '🍝', 158, 5.8, 31, 0.9, 'plato', 200, NU_PLATO],
+  ['pastac', 'Pasta cruda', '🍝', 359, 12.5, 72, 1.5, 'ración', 80],
+  ['patata', 'Patata cocida o al horno', '🥔', 87, 1.9, 20, 0.1, 'patata', 150],
+  ['fritas', 'Patatas fritas', '🍟', 312, 3.4, 41, 15, 'ración', 100],
+  ['lentejas', 'Lentejas cocidas', '🫘', 116, 9, 20, 0.4, 'plato', 250, NU_PLATO],
+  ['garbanzos', 'Garbanzos cocidos', '🫘', 164, 8.9, 27, 2.6, 'plato', 250, NU_PLATO],
+  ['alubias', 'Alubias cocidas', '🫘', 127, 8.7, 22, 0.5, 'plato', 250, NU_PLATO],
+  ['pollo', 'Pechuga de pollo a la plancha', '🍗', 165, 31, 0, 3.6, 'filete', 120],
+  ['muslo', 'Muslo de pollo', '🍗', 209, 26, 0, 11, 'muslo', 100],
+  ['ternera', 'Filete de ternera', '🥩', 180, 26, 0, 8, 'filete', 120],
+  ['picada', 'Carne picada', '🥩', 250, 17, 0, 20, 'ración', 125],
+  ['lomo', 'Lomo de cerdo', '🍖', 190, 28, 0, 8, 'filete', 100],
+  ['serrano', 'Jamón serrano', '🥓', 241, 31, 0, 13, 'loncha', 15],
+  ['york', 'Jamón cocido', '🥓', 110, 18, 1.5, 3.5, 'loncha', 15],
+  ['pavo', 'Pechuga de pavo (fiambre)', '🦃', 105, 18, 3, 2, 'loncha', 15],
+  ['chorizo', 'Chorizo', '🌭', 455, 24, 2, 38, 'loncha', 6],
+  ['salmon', 'Salmón', '🐟', 208, 20, 0, 13, 'filete', 150],
+  ['merluza', 'Merluza', '🐠', 90, 18, 0, 1.5, 'filete', 150],
+  ['atun', 'Atún en aceite (escurrido)', '🥫', 198, 29, 0, 8, 'lata', 56],
+  ['atunn', 'Atún al natural', '🥫', 116, 26, 0, 1, 'lata', 56],
+  ['gambas', 'Gambas', '🦐', 99, 24, 0.2, 0.3, 'ración', 100],
+  ['tofu', 'Tofu', '🧊', 144, 15.8, 3, 8.7, 'ración', 100],
+  ['lechuga', 'Lechuga o ensalada verde', '🥗', 15, 1.4, 2.9, 0.2, 'plato', 100],
+  ['tomate', 'Tomate', '🍅', 18, 0.9, 3.9, 0.2, 'tomate', 120],
+  ['cebolla', 'Cebolla', '🧅', 40, 1.1, 9, 0.1, 'cebolla', 110],
+  ['zanahoria', 'Zanahoria', '🥕', 41, 0.9, 10, 0.2, 'zanahoria', 70],
+  ['brocoli', 'Brócoli', '🥦', 34, 2.8, 7, 0.4, 'ración', 150],
+  ['calabacin', 'Calabacín', '🥒', 17, 1.2, 3.1, 0.3, 'ración', 150],
+  ['pimiento', 'Pimiento', '🫑', 31, 1, 6, 0.3, 'pimiento', 150],
+  ['espinacas', 'Espinacas', '🥬', 23, 2.9, 3.6, 0.4, 'ración', 150],
+  ['champi', 'Champiñones', '🍄', 22, 3.1, 3.3, 0.3, 'ración', 100],
+  ['pepino', 'Pepino', '🥒', 15, 0.7, 3.6, 0.1, 'pepino', 200],
+  ['aguacate', 'Aguacate', '🥑', 160, 2, 8.5, 14.7, 'aguacate', 140],
+  ['platano', 'Plátano', '🍌', 89, 1.1, 23, 0.3, 'plátano', 120],
+  ['manzana', 'Manzana', '🍎', 52, 0.3, 14, 0.2, 'manzana', 180],
+  ['naranja', 'Naranja', '🍊', 47, 0.9, 12, 0.1, 'naranja', 180],
+  ['mandarina', 'Mandarina', '🍊', 53, 0.8, 13, 0.3, 'mandarina', 80],
+  ['pera', 'Pera', '🍐', 57, 0.4, 15, 0.1, 'pera', 170],
+  ['fresas', 'Fresas', '🍓', 32, 0.7, 7.7, 0.3, 'bol', 150],
+  ['uvas', 'Uvas', '🍇', 69, 0.7, 18, 0.2, 'racimo', 120],
+  ['kiwi', 'Kiwi', '🥝', 61, 1.1, 15, 0.5, 'kiwi', 75],
+  ['pina', 'Piña', '🍍', 50, 0.5, 13, 0.1, 'rodaja', 120],
+  ['sandia', 'Sandía o melón', '🍉', 32, 0.7, 7.8, 0.2, 'tajada', 250],
+  ['arandanos', 'Arándanos', '🫐', 57, 0.7, 14, 0.3, 'puñado', 50],
+  ['almendras', 'Almendras', '🌰', 579, 21, 22, 50, 'puñado', 25],
+  ['nueces', 'Nueces', '🌰', 654, 15, 14, 65, 'puñado', 25],
+  ['cacahuetes', 'Cacahuetes', '🥜', 567, 26, 16, 49, 'puñado', 25],
+  ['choconeg', 'Chocolate negro 70 %', '🍫', 600, 8, 46, 43, 'onza', 10],
+  ['chocolech', 'Chocolate con leche', '🍫', 535, 7.7, 59, 30, 'onza', 10],
+  [
+    'cremacacao',
+    'Crema de cacao',
+    '🍫',
+    540,
+    6,
+    57,
+    31,
+    'capa fina',
+    10,
+    [
+      ['capa generosa', 20],
+      ['cucharada', 15]
+    ]
+  ],
+  ['croissant', 'Cruasán', '🥐', 406, 8, 46, 21, 'cruasán', 60],
+  ['magdalena', 'Magdalena', '🧁', 420, 6, 52, 21, 'magdalena', 30],
+  ['helado', 'Helado', '🍨', 207, 3.5, 24, 11, 'bola', 60],
+  ['azucar', 'Azúcar', '🍬', 400, 0, 100, 0, 'cucharadita', 5, [['sobre', 8]]],
+  ['miel', 'Miel', '🍯', 304, 0.3, 82, 0, 'cucharadita', 7, [['cucharada', 20]]],
+  ['mermelada', 'Mermelada', '🍓', 250, 0.4, 62, 0.1, 'capa fina', 10, [['cucharada', 15]]],
+  ['cafe', 'Café solo', '☕', 2, 0.1, 0, 0, 'taza', 50],
+  ['cafeleche', 'Café con leche', '☕', 28, 1.8, 2.7, 1, 'taza', 200],
+  ['zumo', 'Zumo de naranja', '🧃', 45, 0.7, 10, 0.2, 'vaso', 200],
+  ['refresco', 'Refresco de cola', '🥤', 42, 0, 10.6, 0, 'lata', 330],
+  ['zero', 'Refresco sin azúcar', '🥤', 1, 0, 0, 0, 'lata', 330],
+  ['cerveza', 'Cerveza', '🍺', 43, 0.5, 3.6, 0, 'caña', 200],
+  ['vino', 'Vino', '🍷', 85, 0.1, 2.6, 0, 'copa', 150],
+  ['pizza', 'Pizza', '🍕', 266, 11, 33, 10, 'porción', 100],
+  ['hamburguesa', 'Hamburguesa con pan', '🍔', 250, 13, 28, 10, 'hamburguesa', 220],
+  ['tortilla', 'Tortilla de patata', '🍳', 160, 6, 13, 10, 'ración', 150],
+  ['croqueta', 'Croqueta', '🧆', 250, 7, 23, 14, 'croqueta', 30],
+  ['paella', 'Paella', '🥘', 160, 7, 22, 5, 'plato', 300, NU_PLATO],
+  ['lasana', 'Lasaña', '🍝', 165, 9, 14, 8, 'ración', 300],
+  ['gazpacho', 'Gazpacho', '🍅', 45, 0.8, 4, 3, 'vaso', 250],
+  ['sushi', 'Sushi', '🍣', 140, 5, 26, 1.5, 'pieza', 30],
+  ['hummus', 'Hummus', '🫘', 166, 8, 14, 10, 'cucharada', 30, [['tarrina pequeña', 100]]],
+  ['mayonesa', 'Mayonesa', '🥚', 680, 1, 0.6, 75, 'cucharada', 15],
+  ['ketchup', 'Kétchup', '🍅', 112, 1.2, 26, 0.1, 'cucharada', 15],
+  ['tomfrito', 'Tomate frito', '🍅', 75, 1.5, 10, 3, 'cucharada', 20]
+];
+/* Un alimento de la tabla como alimento del panel: {id, n, e, b, un, uw}. */
+const nuFromTab = f => ({ id: 't-' + f[0], n: f[1], e: f[2], b: [f[3], f[4], f[5], f[6]], un: f[7], uw: f[8], po: f[9] || [] });
+const nuFood = fid =>
+  fid ? (fid.startsWith('t-') ? (f => f && nuFromTab(f))(NU_FOOD.find(x => 't-' + x[0] === fid)) : NU().mis.find(x => x.id === fid)) : null;
+/* Raciones para elegir de un alimento: la suya, las de la tabla y, para lo escaneado o creado, las que encajan con el nombre. */
+const NU_GUESS = [
+  [
+    /mantequilla|margarina|queso (crema|para untar)|untar|crema de (cacao|cacahuete|avellana)|nocilla|nutella|pate|mermelada|confitura|tahini/,
+    [
+      ['capa fina', 10],
+      ['capa generosa', 20],
+      ['cucharada', 15]
+    ]
+  ],
+  [
+    /leche|bebida|zumo|batido|kefir|refresco|agua/,
+    [
+      ['vaso', 250],
+      ['taza', 200]
+    ]
+  ],
+  [/yogur|skyr|postre|natillas|flan/, [['unidad', 125]]],
+  [/galleta|biscote|tostada|tortita/, [['unidad', 10]]],
+  [
+    /aceite/,
+    [
+      ['chorrito', 5],
+      ['cucharada', 10]
+    ]
+  ]
+];
+function nuPortions(f) {
+  const L = [];
+  const add = ([un, g]) => un && g > 0 && !L.some(x => x[0] === un) && L.push([un, +g]);
+  if (f.un && f.uw) add([f.un, f.uw]);
+  (f.po || []).forEach(add);
+  if (!f.id || !String(f.id).startsWith('t-')) (NU_GUESS.find(([r]) => r.test(nt(f.n))) || [0, []])[1].forEach(add);
+  return L;
+}
+/* Plural de una ración: «capa fina» → «capas finas», «plato pequeño» → «platos pequeños», «media barra» → «medias barras». */
+const nuPl = (un, n) =>
+  n > 0 && n <= 1
+    ? un
+    : un
+        .split(' ')
+        .map(w => (/^(de|en|con|para)$/.test(w) ? w : ckPl(w)))
+        .join(' ');
+
+const NU = () => {
+  const s = (S.nutri = S.nutri && typeof S.nutri === 'object' && !Array.isArray(S.nutri) ? S.nutri : {});
+  if (!s.dia || typeof s.dia !== 'object' || Array.isArray(s.dia)) s.dia = {};
+  if (!Array.isArray(s.mis)) s.mis = [];
+  return s;
+};
+const nuDayL = d => NU().dia[d] || [];
+/* Calorías y nutrientes de una cantidad: q en gramos, o en unidades de uw gramos. */
+const nuCalc = (b, q, u, uw) => {
+  const g = u === 'ud' ? q * (uw || 100) : q,
+    k = g / 100;
+  return { kcal: Math.round(b[0] * k), p: +(b[1] * k).toFixed(1), c: +(b[2] * k).toFixed(1), g: +(b[3] * k).toFixed(1) };
+};
+const nuSum = L =>
+  L.reduce((a, x) => ({ kcal: a.kcal + (+x.kcal || 0), p: a.p + (+x.p || 0), c: a.c + (+x.c || 0), g: a.g + (+x.g || 0) }), {
+    kcal: 0,
+    p: 0,
+    c: 0,
+    g: 0
+  });
+/* Cantidad en corto: «2 huevos», «150 g», «1 ración». */
+const nuQty = x => {
+  if (x.u === 'g') return `${fmtN(x.q)} g`;
+  if (x.u === 'r') return '1 ración';
+  const n = +x.q || 1;
+  return `${fmtN(n)} ${nuPl(x.un || 'ración', n)}${x.uw ? ` · ${fmtN(Math.round(n * x.uw))} g` : ''}`;
+};
+const fmtN = n => String(Math.round(n * 10) / 10).replace('.', ',');
+
+/* Objetivo: Mifflin-St Jeor (la fórmula que usan la mayoría de apps) × actividad, ± lo que se quiera perder o ganar.
+   El reparto de proteínas, carbohidratos y grasas va en % de las calorías (4, 4 y 9 kcal por gramo). */
+const NU_ACT = [
+  [1.2, 'Poca', 'Trabajo sentada y casi sin ejercicio'],
+  [1.375, 'Ligera', 'Paseos o ejercicio 1-3 días'],
+  [1.55, 'Moderada', 'Ejercicio 3-5 días'],
+  [1.725, 'Mucha', 'Ejercicio intenso casi a diario']
+];
+const NU_META = [
+  [-500, 'Perder peso', 'Unos 0,5 kg por semana'],
+  [-250, 'Perder poco a poco', 'Unos 0,25 kg por semana'],
+  [0, 'Mantenerme', 'Sin cambiar de peso'],
+  [300, 'Ganar músculo', 'Un poco por encima']
+];
+const NU_REP = [
+  ['eq', 'Equilibrado', [25, 45, 30]],
+  ['pro', 'Más proteína', [35, 35, 30]],
+  ['low', 'Pocos hidratos', [30, 25, 45]]
+];
+function nuGoal(pf) {
+  const base = 10 * pf.peso + 6.25 * pf.alt - 5 * pf.edad + (pf.sexo === 'h' ? 5 : -161),
+    kcal = Math.max(1200, Math.round((base * pf.act + pf.meta) / 10) * 10),
+    rep = (NU_REP.find(r => r[0] === pf.rep) || NU_REP[0])[2];
+  return {
+    kcal,
+    p: Math.round((kcal * rep[0]) / 100 / 4),
+    c: Math.round((kcal * rep[1]) / 100 / 4),
+    g: Math.round((kcal * rep[2]) / 100 / 9)
+  };
+}
+
+/* ---------- Pintar ---------- */
+let nuDay = TD();
+const NU_COL = { kcal: '#f97362', p: '#38bdf8', c: '#f0a83a', g: '#a78bfa' };
+/* Anillo de calorías: lo comido sobre el objetivo; si se pasa, el anillo entero en rojo suave. */
+function nuRing(eat, goal) {
+  const r = 52,
+    L = 2 * Math.PI * r,
+    f = goal ? Math.min(1, eat / goal) : 0,
+    over = goal && eat > goal,
+    left = goal - eat;
+  return `<div class="nuring${over ? ' over' : ''}"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="${r}" class="bg"/><circle cx="60" cy="60" r="${r}" class="fg" stroke-dasharray="${(f * L).toFixed(1)} ${L.toFixed(1)}"/></svg>
+  <div class="nurc"><b>${goal ? Math.abs(left).toLocaleString('es-ES') : eat.toLocaleString('es-ES')}</b><span>${goal ? (over ? 'kcal de más' : 'kcal te quedan') : 'kcal comidas'}</span></div></div>`;
+}
+const nuBar = (k, l, v, goal) => {
+  const f = goal ? Math.min(100, (v / goal) * 100) : 0;
+  return `<div class="numac" style="--c:${NU_COL[k]}"><span class="l">${l}</span><span class="t"><i style="width:${f.toFixed(0)}%"></i></span><span class="v"><b>${Math.round(v)}</b>${goal ? ` / ${goal} g` : ' g'}</span></div>`;
+};
+function nuHero(T, o) {
+  return `<div class="card nuhero"><div class="nuhr">
+    <div class="nust"><span class="mu">Comido</span><b>${T.kcal.toLocaleString('es-ES')}</b><span class="mu">kcal</span></div>
+    ${nuRing(T.kcal, o.kcal || 0)}
+    <div class="nust"><span class="mu">Objetivo</span><b>${o.kcal ? o.kcal.toLocaleString('es-ES') : '—'}</b><button class="link" data-a="nuobj">${o.kcal ? 'Cambiar' : 'Poner'}</button></div>
+  </div><div class="numacs">${nuBar('c', 'Carbohidratos', T.c, o.c)}${nuBar('p', 'Proteínas', T.p, o.p)}${nuBar('g', 'Grasas', T.g, o.g)}</div></div>`;
+}
+function nuMealCard([m, l, e, , col]) {
+  const L = nuDayL(nuDay).filter(x => x.m === m),
+    T = nuSum(L),
+    ayer = !L.length && nuDayL(addD(nuDay, -1)).filter(x => x.m === m);
+  return `<div class="card numeal${L.length ? '' : ' vac'}" style="--c:${col}"><div class="numh"><span class="nume">${e}</span><span class="g"><b>${l}</b><span class="mu">${L.length ? `${L.length} alimento${L.length === 1 ? '' : 's'}` : 'Sin apuntar'}</span></span>${L.length ? `<span class="nuk">${T.kcal.toLocaleString('es-ES')} <small>kcal</small></span>` : ''}<button class="nuadd" data-a="nuadd" data-i="${m}" aria-label="Añadir a ${l}">${I('plus')}</button></div>
+  ${
+    L.length
+      ? `<div class="nuits">${L.map(
+          x =>
+            `<button class="nuit" data-a="nued" data-i="${x.id}"><span class="e">${x.e || '🍽️'}</span><span class="g"><b>${esc(x.n)}</b><span class="mu">${nuQty(x)}</span></span><span class="k">${x.kcal} kcal</span></button>`
+        ).join(
+          ''
+        )}<div class="numf"><span style="--m:${NU_COL.c}">Hidratos <b>${Math.round(T.c)} g</b></span><span style="--m:${NU_COL.p}">Proteínas <b>${Math.round(T.p)} g</b></span><span style="--m:${NU_COL.g}">Grasas <b>${Math.round(T.g)} g</b></span></div></div>`
+      : ayer && ayer.length
+        ? `<button class="nucopy" data-a="nucopy" data-i="${m}">${I('repeat', 'sm')} Repetir lo de ayer · ${nuSum(ayer).kcal} kcal</button>`
+        : ''
+  }</div>`;
+}
+/* Últimos 7 días: barras de calorías frente al objetivo y la media de los días apuntados. */
+function nuWeek(o) {
+  const D = Array.from({ length: 7 }, (_, i) => addD(nuDay, i - 6)),
+    V = D.map(d => nuSum(nuDayL(d)).kcal),
+    mx = Math.max(o.kcal || 0, ...V, 1) * 1.1,
+    con = V.filter(Boolean),
+    avg = con.length ? Math.round(con.reduce((a, b) => a + b, 0) / con.length) : 0,
+    WD = ['D', 'L', 'M', 'X', 'J', 'V', 'S'];
+  return `<div class="card nuweek"><div class="nuwh"><b>Últimos 7 días</b><span class="mu">${avg ? `Media ${avg.toLocaleString('es-ES')} kcal` : 'Aún sin datos'}</span></div>
+  <div class="nubars">${o.kcal ? `<i class="nugl" style="bottom:calc(20px + (100% - 20px) * ${(o.kcal / mx).toFixed(3)})"></i>` : ''}${D.map(
+    (d, i) =>
+      `<button class="nub${d === nuDay ? ' on' : ''}${o.kcal && V[i] > o.kcal * 1.05 ? ' over' : ''}" data-a="nuday" data-i="${d}" aria-label="${fd(d)}: ${V[i]} kcal"><span class="c"><i style="height:${((V[i] / mx) * 100).toFixed(1)}%"></i></span><span class="d">${WD[new Date(d + 'T00:00').getDay()]}</span></button>`
+  ).join('')}</div></div>`;
+}
+const nuDayTxt = d => (d === TD() ? 'Hoy' : d === addD(TD(), -1) ? 'Ayer' : fdc(d));
+function vCalorias() {
+  const o = NU().obj || {},
+    T = nuSum(nuDayL(nuDay));
+  return `<div class="nudnav"><button class="ib" data-a="nuday" data-i="${addD(nuDay, -1)}" aria-label="Día anterior">${I('chevron-left')}</button><b>${nuDayTxt(nuDay)}</b><button class="ib" data-a="nuday" data-i="${addD(nuDay, 1)}" aria-label="Día siguiente" ${nuDay >= TD() ? 'disabled' : ''}>${I('chevron-right')}</button></div>
+  ${o.kcal ? '' : `<button class="card nuset" data-a="nuobj"><span class="e">🎯</span><span class="g"><b>Pon tu objetivo de calorías</b><span class="mu">Con tu edad, altura, peso y actividad te calculo cuánto comer y el reparto de proteínas, hidratos y grasas.</span></span>${I('chevron-right')}</button>`}
+  ${nuHero(T, o)}
+  <div class="numeals">${NU_MEAL.map(nuMealCard).join('')}</div>
+  ${nuWeek(o)}`;
+}

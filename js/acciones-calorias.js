@@ -1,0 +1,37 @@
+'use strict';
+/* Botones (data-a) de la pestaña «Calorías» de Menú (vistas/calorias.js). Se añaden a A, que está en acciones.js. */
+Object.assign(A, {
+  cktab: i => {
+    ckTab = i === 'kcal' ? 'kcal' : 'rec';
+    try {
+      localStorage.setItem('ldb-cktab', ckTab);
+    } catch (e) {}
+    render();
+  },
+  nuday: d => {
+    nuDay = d > TD() ? TD() : d;
+    render();
+  },
+  nuadd: m => nuAdd(m || undefined),
+  nuobj: () => nuObjForm(),
+  nued: i => {
+    const x = nuDayL(nuDay).find(y => y.id === i);
+    if (!x) return;
+    x.b ? nuQtyForm({ un: x.un, uw: x.uw, ...(nuFood(x.fid) || {}), id: x.id, n: x.n, e: x.e, b: x.b }, x.m, x) : nuQuick(x.m, x);
+  },
+  nucopy: m => {
+    const L = nuDayL(addD(nuDay, -1)).filter(x => x.m === m);
+    if (!L.length) return;
+    const s = NU(),
+      nuevos = L.map(x => ({ ...x, id: id() }));
+    (s.dia[nuDay] = s.dia[nuDay] || []).push(...nuevos);
+    ch();
+    const ids = new Set(nuevos.map(x => x.id)),
+      d = nuDay;
+    toast(`Copiado lo de ayer · ${nuSum(nuevos).kcal} kcal`, () => {
+      s.dia[d] = (s.dia[d] || []).filter(x => !ids.has(x.id));
+      if (!s.dia[d].length) delete s.dia[d];
+      ch();
+    });
+  }
+});

@@ -1,0 +1,417 @@
+'use strict';
+/* Ventanas de la pestaña «Calorías» (vistas/calorias.js): añadir lo comido (buscar, recientes, tus alimentos,
+   escanear o «rápido»), elegir la cantidad, editar un apunte, crear un alimento y calcular el objetivo. */
+
+/* Alimentos que se han apuntado en los últimos 30 días (el último de cada nombre), los más usados primero. */
+function nuRecent() {
+  const c = new Map(),
+    dia = NU().dia;
+  Object.keys(dia)
+    .filter(d => d >= addD(TD(), -30))
+    .sort()
+    .forEach(d =>
+      dia[d].forEach(x => {
+        if (!x.b) return;
+        const k = nt(x.n),
+          o = c.get(k);
+        c.set(k, { x, n: (o ? o.n : 0) + 1 });
+      })
+    );
+  return [...c.values()]
+    .sort((a, b) => b.n - a.n)
+    .map(({ x }) => ({ un: x.un, uw: x.uw, ...(nuFood(x.fid) || {}), id: 'r-' + x.id, n: x.n, e: x.e, b: x.b, last: x }));
+}
+const nuRow = (f, sub) =>
+  `<button class="nuit" data-f="${esc(f.id)}"><span class="e">${f.e || '🍽️'}</span><span class="g"><b>${esc(f.n)}</b><span class="mu">${sub}</span></span><span class="nuplus">${I('plus', 'sm')}</span></button>`;
+const nuSub = f =>
+  f.last
+    ? `${nuQty(f.last)} · ${f.last.kcal} kcal`
+    : `${Math.round(f.b[0])} kcal / 100 g${f.un && f.uw ? ` · 1 ${f.un} ≈ ${Math.round((f.b[0] * f.uw) / 100)} kcal` : ''}`;
+
+/* Ventana «Añadir»: m = comida. */
+function nuAdd(m = nuMealNow()) {
+  let meal = m,
+    q = '';
+  const o = modal(`<div class="nuaddh"><h3>Añadir</h3><button class="ib" data-close aria-label="Cerrar">${I('x')}</button></div>
+    <div class="ckchs numsel">${NU_MEAL.map(([k, l, e]) => `<button class="ckch${k === meal ? ' on' : ''}" data-m="${k}">${e} ${l}</button>`).join('')}</div>
+    <div class="cksrch2">${I('search', 'sm')}<input id="nuq" type="search" placeholder="Buscar alimento" autocomplete="off" aria-label="Buscar alimento"></div>
+    <div class="nuqa">${SCAN_OK ? `<button class="btn ghost sm" data-x="scan">${I('scan-barcode', 'sm')} Escanear</button>` : ''}<button class="btn ghost sm" data-x="rap">${I('flame', 'sm')} Rápido</button><button class="btn ghost sm" data-x="new">${I('plus', 'sm')} Crear alimento</button></div>
+    <div class="nulist"></div>`);
+  o.querySelector('.dlg').classList.add('nudlg');
+  const list = o.querySelector('.nulist'),
+    byId = new Map();
+  const paint = () => {
+    const k = nt(q).trim(),
+      rec = nuRecent(),
+      mis = NU().mis,
+      tab = NU_FOOD.map(nuFromTab);
+    byId.clear();
+    [...rec, ...mis, ...tab].forEach(f => byId.set(f.id, f));
+    const hit = f => nt(f.n).includes(k);
+    if (k) {
+      const seen = new Set(),
+        L = [...rec, ...mis, ...tab].filter(f => hit(f) && !seen.has(nt(f.n)) && seen.add(nt(f.n))).slice(0, 40);
+      list.innerHTML = L.length
+        ? L.map(f => nuRow(f, nuSub(f))).join('')
+        : empty(`No tengo «${esc(q)}». Puedes <button class="link" data-x="new">crearlo</button>, escanearlo o usar «Rápido».`);
+      return;
+    }
+    list.innerHTML =
+      (rec.length
+        ? `<h4 class="ckgh2">${I('clock', 'sm')} Recientes</h4>${rec
+            .slice(0, 8)
+            .map(f => nuRow(f, nuSub(f)))
+            .join('')}`
+        : '') +
+      (mis.length ? `<h4 class="ckgh2">${I('star', 'sm')} Tus alimentos</h4>${mis.map(f => nuRow(f, nuSub(f))).join('')}` : '') +
+      `<h4 class="ckgh2">${I('apple', 'sm')} Alimentos comunes</h4>${tab.map(f => nuRow(f, nuSub(f))).join('')}`;
+  };
+  paint();
+  o.querySelector('#nuq').addEventListener('input', e => {
+    q = e.target.value;
+    paint();
+  });
+  o.addEventListener('click', e => {
+    const mb = e.target.closest('[data-m]');
+    if (mb) {
+      meal = mb.dataset.m;
+      o.querySelectorAll('[data-m]').forEach(b => b.classList.toggle('on', b === mb));
+      return;
+    }
+    const fb = e.target.closest('[data-f]');
+    if (fb) return nuQtyForm(byId.get(fb.dataset.f), meal);
+    const x = (e.target.closest('[data-x]') || {}).dataset?.x;
+    if (x === 'rap') nuQuick(meal);
+    if (x === 'new') nuFoodForm(meal, q);
+    if (x === 'scan') nuScan(meal);
+  });
+}
+
+/* Cantidad: se elige la ración (1 huevo, capa fina, plato pequeño…) o gramos, y cuántas. ed = apunte que se edita. */
+function nuQtyForm(f, meal, ed) {
+  if (!f) return;
+  const P = nuPortions(f),
+    pre = ed || f.last;
+  if (pre && pre.u === 'ud' && pre.un && !P.some(x => x[0] === pre.un)) P.push([pre.un, pre.uw]);
+  // Ración elegida (índice en P, o -1 = gramos) y cantidad: las de la última vez, o 1 ración.
+  let pi =
+    !P.length || (pre && pre.u === 'g')
+      ? -1
+      : pre
+        ? Math.max(
+            0,
+            P.findIndex(x => x[0] === pre.un)
+          )
+        : 0;
+  let qv = pre && (pre.u === 'g' || pre.u === 'ud') ? pre.q : pi < 0 ? 100 : 1;
+  const k1 = g => Math.round((f.b[0] * g) / 100);
+  const o =
+    modal(`<div class="nuqh"><span class="nuqe">${f.e || '🍽️'}</span><div><h3>${esc(f.n)}</h3><span class="mu">${NU_MEAL.find(x => x[0] === meal)[1]}</span></div></div>
+    <h4 class="ckgh2 nuqt">¿Cuánto?</h4>
+    <div class="nupo">${P.map(([un, g], i) => `<button data-p="${i}" class="${i === pi ? 'on' : ''}"><b>${esc(cap(un))}</b><span>${fmtN(g)} g · ${k1(g)} kcal</span></button>`).join('')}<button data-p="-1" class="${pi < 0 ? 'on' : ''}"><b>En gramos</b><span>${k1(100)} kcal / 100 g</span></button></div>
+    <div class="nuqrow"><button class="ib" data-s="-1" aria-label="Menos">${I('minus')}</button><div class="nuqin"><input id="nuqv" class="in" type="number" inputmode="decimal" min="0" step="any" value="${qv}" aria-label="Cantidad"><span class="nuqu"></span></div><button class="ib" data-s="1" aria-label="Más">${I('plus')}</button></div>
+    <div class="nuqres"></div>
+    <div class="acts">${ed ? `<button class="btn ghost" data-x="del" style="color:var(--er)">${I('trash-2', 'sm')} Quitar</button>` : ''}<span class="sp"></span><button class="btn ghost" data-close>Cancelar</button><button class="btn" id="ok">${ed ? 'Guardar' : 'Añadir'}</button></div>`);
+  const inp = o.querySelector('#nuqv'),
+    res = o.querySelector('.nuqres'),
+    lab = o.querySelector('.nuqu');
+  const val = () => Math.max(0, pnum(inp.value) || 0);
+  const cur = () => (pi < 0 ? { u: 'g', un: '', uw: 0 } : { u: 'ud', un: P[pi][0], uw: P[pi][1] });
+  const upd = () => {
+    const n = val(),
+      c = cur(),
+      r = nuCalc(f.b, n, c.u, c.uw);
+    lab.textContent = c.u === 'g' ? 'gramos' : `${nuPl(c.un, n)} · ${fmtN(Math.round(n * c.uw))} g`;
+    res.innerHTML = `<div class="nuqk"><b>${r.kcal}</b> kcal</div><div class="nuqm"><span style="--c:${NU_COL.c}"><b>${fmtN(r.c)} g</b>Carbohidratos</span><span style="--c:${NU_COL.p}"><b>${fmtN(r.p)} g</b>Proteínas</span><span style="--c:${NU_COL.g}"><b>${fmtN(r.g)} g</b>Grasas</span></div>`;
+  };
+  upd();
+  inp.addEventListener('input', upd);
+  o.addEventListener('click', e => {
+    const pb = e.target.closest('[data-p]');
+    if (pb && +pb.dataset.p !== pi) {
+      // Al pasar a gramos se mantiene la misma cantidad de comida; al elegir otra ración, 1.
+      const g = pi < 0 ? val() : val() * P[pi][1];
+      pi = +pb.dataset.p;
+      inp.value = pi < 0 ? Math.round(g) || 100 : 1;
+      o.querySelectorAll('[data-p]').forEach(b => b.classList.toggle('on', b === pb));
+      return upd();
+    }
+    const sb = e.target.closest('[data-s]');
+    if (sb) {
+      const v = val(),
+        st = pi < 0 ? (v < 50 || (v === 50 && sb.dataset.s < 0) ? 5 : 10) : v < 1 || (v === 1 && sb.dataset.s < 0) ? 0.25 : 0.5;
+      inp.value = Math.max(0, Math.round((v + st * sb.dataset.s) * 100) / 100);
+      return upd();
+    }
+    if (e.target.closest('[data-x="del"]')) {
+      o.remove();
+      nuDel(ed.id);
+    }
+  });
+  o.querySelector('#ok').onclick = () => {
+    const n = val();
+    if (!n) return toast('Pon una cantidad');
+    const c = cur(),
+      fid = (ed && ed.fid) || (f.last && f.last.fid) || (/^[tm]-/.test(f.id) ? f.id : ''),
+      x = { id: ed ? ed.id : id(), m: meal, n: f.n, e: f.e || '🍽️', q: n, ...c, b: f.b, ...nuCalc(f.b, n, c.u, c.uw) };
+    if (fid) x.fid = fid;
+    nuPut(x, !ed);
+    document.querySelectorAll('.ov').forEach(v => v.remove());
+  };
+  setTimeout(() => (inp.focus(), inp.select()), 50);
+}
+/* Guarda un apunte en el día que se está viendo (o lo cambia). */
+function nuPut(x, nuevo) {
+  const s = NU(),
+    L = (s.dia[nuDay] = s.dia[nuDay] || []),
+    i = L.findIndex(y => y.id === x.id);
+  i >= 0 ? (L[i] = x) : L.push(x);
+  ch();
+  if (nuevo) toast(`${x.e} ${x.n} · ${x.kcal} kcal`);
+}
+function nuDel(i) {
+  const s = NU(),
+    d = nuDay,
+    L = s.dia[d] || [],
+    x = L.find(y => y.id === i);
+  if (!x) return;
+  s.dia[d] = L.filter(y => y.id !== i);
+  if (!s.dia[d].length) delete s.dia[d];
+  ch();
+  toast(`Quitado: ${x.n}`, () => {
+    (s.dia[d] = s.dia[d] || []).push(x);
+    ch();
+  });
+}
+/* «Rápido»: solo calorías (y, si se quiere, proteínas, hidratos y grasas), sin buscar nada. */
+function nuQuick(meal, ed) {
+  const x = ed || { n: '', kcal: '', p: '', c: '', g: '' };
+  const o = modal(`<h3>${ed ? 'Editar' : 'Añadir rápido'}</h3><div class="fs">
+    <label>Qué era <input id="qn" class="in" value="${esc(x.n)}" placeholder="Por ejemplo: menú del día"></label>
+    <label>Calorías <input id="qk" class="in" type="number" inputmode="numeric" min="0" value="${x.kcal}" placeholder="kcal"></label>
+    <div class="nu3"><label>Proteínas <input id="qp" class="in" type="number" inputmode="decimal" min="0" value="${x.p}" placeholder="g"></label><label>Hidratos <input id="qc" class="in" type="number" inputmode="decimal" min="0" value="${x.c}" placeholder="g"></label><label>Grasas <input id="qg" class="in" type="number" inputmode="decimal" min="0" value="${x.g}" placeholder="g"></label></div>
+    <p class="mu cksm">Proteínas, hidratos y grasas son opcionales.</p></div>
+    <div class="acts">${ed ? `<button class="btn ghost" data-x="del" style="color:var(--er)">${I('trash-2', 'sm')} Quitar</button>` : ''}<span class="sp"></span><button class="btn ghost" data-close>Cancelar</button><button class="btn" id="ok">${ed ? 'Guardar' : 'Añadir'}</button></div>`);
+  const v = s => pnum(o.querySelector(s).value) || 0;
+  o.querySelector('[data-x="del"]')?.addEventListener('click', () => (o.remove(), nuDel(ed.id)));
+  o.querySelector('#ok').onclick = () => {
+    if (!v('#qk')) return toast('Pon las calorías');
+    nuPut(
+      {
+        id: ed ? ed.id : id(),
+        m: ed ? ed.m : meal,
+        n: o.querySelector('#qn').value.trim() || 'Comida rápida',
+        e: '⚡',
+        q: 1,
+        u: 'r',
+        un: 'ración',
+        kcal: Math.round(v('#qk')),
+        p: v('#qp'),
+        c: v('#qc'),
+        g: v('#qg')
+      },
+      !ed
+    );
+    document.querySelectorAll('.ov').forEach(v => v.remove());
+  };
+  setTimeout(() => o.querySelector(ed ? '#qk' : '#qn').focus(), 50);
+}
+/* Crear (o corregir) un alimento tuyo: valores por 100 g, o por ración de tantos gramos (se pasan a 100 g). */
+function nuFoodForm(meal, nom = '', pre) {
+  const x = pre || { n: cap(nom.trim()), e: '', b: ['', '', '', ''], un: '', uw: '' };
+  let por = pre && pre.porR ? 'r' : '100';
+  const o = modal(`<h3>${pre && pre.bc ? 'Producto escaneado' : 'Crear alimento'}</h3><div class="fs">
+    <label>Nombre <input id="fn" class="in" value="${esc(x.n)}" placeholder="Por ejemplo: tortitas de maíz"></label>
+    <div class="seg nuuseg"><button data-p="100" class="${por === '100' ? 'on' : ''}">Por 100 g</button><button data-p="r" class="${por === 'r' ? 'on' : ''}">Por ración</button></div>
+    <div class="nu2 fr"${por === 'r' ? '' : ' hidden'}><label>La ración se llama <input id="fu" class="in" value="${esc(x.un || '')}" placeholder="paquete, galleta…"></label><label>Pesa (g) <input id="fw" class="in" type="number" inputmode="decimal" min="1" value="${x.uw || ''}" placeholder="g"></label></div>
+    <label>Calorías <input id="fk" class="in" type="number" inputmode="decimal" min="0" value="${x.b[0]}" placeholder="kcal"></label>
+    <div class="nu3"><label>Proteínas <input id="fp" class="in" type="number" inputmode="decimal" min="0" value="${x.b[1]}" placeholder="g"></label><label>Hidratos <input id="fc" class="in" type="number" inputmode="decimal" min="0" value="${x.b[2]}" placeholder="g"></label><label>Grasas <input id="fg" class="in" type="number" inputmode="decimal" min="0" value="${x.b[3]}" placeholder="g"></label></div>
+    <p class="mu cksm">Copia los datos de la tabla de información nutricional del envase.</p></div>
+    <div class="acts"><span class="sp"></span><button class="btn ghost" data-close>Cancelar</button><button class="btn" id="ok">Guardar y elegir cantidad</button></div>`);
+  o.addEventListener('click', e => {
+    const pb = e.target.closest('[data-p]');
+    if (!pb) return;
+    por = pb.dataset.p;
+    o.querySelectorAll('[data-p]').forEach(b => b.classList.toggle('on', b === pb));
+    o.querySelector('.fr').hidden = por !== 'r';
+  });
+  const v = s => pnum(o.querySelector(s).value) || 0;
+  o.querySelector('#ok').onclick = () => {
+    const n = o.querySelector('#fn').value.trim();
+    if (!n) return toast('Pon un nombre');
+    if (!v('#fk')) return toast('Pon las calorías');
+    const w = v('#fw');
+    if (por === 'r' && !w) return toast('Pon cuánto pesa la ración');
+    const k = por === 'r' ? 100 / w : 1,
+      f = {
+        id: (pre && pre.id) || 'm-' + id(),
+        n: cap(n),
+        e: x.e || (typeof ckEmoGuess === 'function' ? ckEmoGuess(n, []) : '🍽️'),
+        b: ['#fk', '#fp', '#fc', '#fg'].map(s => +(v(s) * k).toFixed(1)),
+        un: por === 'r' ? o.querySelector('#fu').value.trim() || 'ración' : x.un || '',
+        uw: por === 'r' ? w : x.uw || 0
+      };
+    if (pre && pre.bc) f.bc = pre.bc;
+    const s = NU(),
+      i = s.mis.findIndex(y => y.id === f.id || (f.bc && y.bc === f.bc));
+    i >= 0 ? (s.mis[i] = f) : s.mis.push(f);
+    save();
+    nuQtyForm(f, meal);
+  };
+  setTimeout(() => o.querySelector(x.n ? '#fk' : '#fn').focus(), 50);
+}
+
+/* ---------- Escáner: el código de barras se busca en tus alimentos y si no, en Open Food Facts ---------- */
+async function nuOffLook(code) {
+  const r = await fetch(
+    OFF_API +
+      encodeURIComponent(code) +
+      '.json?fields=product_name,product_name_es,generic_name_es,brands,nutriments,serving_quantity,serving_size'
+  );
+  if (r.status === 404) return null;
+  if (!r.ok) throw new Error('Open Food Facts: HTTP ' + r.status);
+  const j = await r.json();
+  if (j.status !== 1 || !j.product) return null;
+  const p = j.product,
+    nu = p.nutriments || {},
+    kcal = +nu['energy-kcal_100g'] || (+nu['energy_100g'] ? +nu['energy_100g'] / 4.184 : 0);
+  return {
+    n: offName(p),
+    b: [Math.round(kcal), +(+nu.proteins_100g || 0).toFixed(1), +(+nu.carbohydrates_100g || 0).toFixed(1), +(+nu.fat_100g || 0).toFixed(1)],
+    uw: +p.serving_quantity || 0,
+    ok: !!kcal
+  };
+}
+async function nuScan(meal) {
+  const o = document.createElement('div');
+  o.className = 'scan';
+  o.setAttribute('role', 'dialog');
+  o.setAttribute('aria-label', 'Escanear un producto');
+  o.innerHTML = `<video playsinline muted autoplay></video><div class="scfr" aria-hidden="true"><i></i></div>
+    <div class="scbot"><div class="scmsg" aria-live="polite">Abriendo la cámara…</div><div class="scend"><span class="sp"></span><button class="btn ghost" data-x="end">Cancelar</button></div></div>`;
+  document.body.appendChild(o);
+  document.body.classList.add('scanning');
+  const v = o.querySelector('video'),
+    msg = o.querySelector('.scmsg');
+  let stream = null,
+    alive = true;
+  const close = () => {
+    if (!alive) return;
+    alive = false;
+    stream && stream.getTracks().forEach(t => t.stop());
+    o.remove();
+    document.body.classList.remove('scanning');
+  };
+  o.querySelector('[data-x="end"]').onclick = close;
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+    v.srcObject = stream;
+    msg.textContent = 'Apunta al código de barras del envase';
+  } catch (e) {
+    msg.textContent = 'No puedo usar la cámara. Revisa los permisos del panel.';
+    return;
+  }
+  const det = new BarcodeDetector({ formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e'] });
+  while (alive) {
+    await new Promise(r => setTimeout(r, 200));
+    if (!alive || v.readyState < 2) continue;
+    let code = '';
+    try {
+      code = ((await det.detect(v))[0] || {}).rawValue || '';
+    } catch (e) {}
+    if (!bcValid(code)) continue;
+    navigator.vibrate && navigator.vibrate(60);
+    const mine = NU().mis.find(f => f.bc === code);
+    if (mine) return (close(), nuQtyForm(mine, meal));
+    msg.textContent = 'Buscando el producto…';
+    let p = null;
+    try {
+      p = await nuOffLook(code);
+    } catch (e) {
+      close();
+      return (
+        toast('Sin conexión: créalo a mano con los datos del envase'),
+        nuFoodForm(meal, '', { bc: code, n: '', e: '', b: ['', '', '', ''] })
+      );
+    }
+    close();
+    if (p && p.ok) {
+      // Se guarda en «Tus alimentos» para que la próxima vez salga al momento y sin conexión.
+      const f = {
+        id: 'm-' + id(),
+        n: p.n || 'Producto',
+        e: typeof ckEmoGuess === 'function' ? ckEmoGuess(p.n, []) : '🛒',
+        b: p.b,
+        un: p.uw ? 'ración' : '',
+        uw: p.uw,
+        bc: code
+      };
+      NU().mis.push(f);
+      save();
+      return nuQtyForm(f, meal);
+    }
+    toast(p ? 'Este producto no trae calorías: cópialas del envase' : 'No conozco este producto: cópialo del envase');
+    return nuFoodForm(meal, p ? p.n : '', { bc: code, n: p ? p.n : '', e: '', b: ['', '', '', ''] });
+  }
+}
+
+/* ---------- Objetivo ---------- */
+function nuObjForm() {
+  const s = NU(),
+    pf = { sexo: 'm', edad: '', alt: '', peso: '', act: 1.375, meta: 0, rep: 'eq', ...((s.obj && s.obj.perf) || {}) };
+  const chips = (k, L) =>
+    `<div class="nuopt">${L.map(([v, l, d]) => `<button data-k="${k}" data-v="${v}" class="${String(pf[k]) === String(v) ? 'on' : ''}"><b>${l}</b>${d ? `<span class="mu">${d}</span>` : ''}</button>`).join('')}</div>`;
+  const o =
+    modal(`<h3>Tu objetivo</h3><p class="mu cksm">Te calculo las calorías con la fórmula de Mifflin-St Jeor, la que usan la mayoría de apps. Es una estimación: si en unas semanas no ves el cambio que buscas, ajústala.</p><div class="fs">
+    <div class="seg nuuseg"><button data-k="sexo" data-v="m" class="${pf.sexo === 'm' ? 'on' : ''}">Mujer</button><button data-k="sexo" data-v="h" class="${pf.sexo === 'h' ? 'on' : ''}">Hombre</button></div>
+    <div class="nu3"><label>Edad <input id="oe" class="in" type="number" inputmode="numeric" value="${pf.edad}" placeholder="años"></label><label>Altura <input id="oa" class="in" type="number" inputmode="numeric" value="${pf.alt}" placeholder="cm"></label><label>Peso <input id="op" class="in" type="number" inputmode="decimal" value="${pf.peso}" placeholder="kg"></label></div>
+    <h4 class="ckgh2">Actividad</h4>${chips('act', NU_ACT)}
+    <h4 class="ckgh2">Qué quieres</h4>${chips('meta', NU_META)}
+    <h4 class="ckgh2">Reparto</h4>${chips(
+      'rep',
+      NU_REP.map(([k, l, r]) => [k, l, `${r[0]} % prot · ${r[1]} % hidr · ${r[2]} % grasa`])
+    )}
+    <div class="nuobjr"></div>
+    <label>O escribe tú las calorías <input id="ok2" class="in" type="number" inputmode="numeric" placeholder="kcal al día"></label></div>
+    <div class="acts"><span class="sp"></span><button class="btn ghost" data-close>Cancelar</button><button class="btn" id="ok">Guardar</button></div>`);
+  const out = o.querySelector('.nuobjr');
+  const read = () => {
+    pf.edad = pnum(o.querySelector('#oe').value) || '';
+    pf.alt = pnum(o.querySelector('#oa').value) || '';
+    pf.peso = pnum(o.querySelector('#op').value) || '';
+    const man = pnum(o.querySelector('#ok2').value) || 0;
+    if (man) {
+      const rep = (NU_REP.find(r => r[0] === pf.rep) || NU_REP[0])[2];
+      return {
+        kcal: Math.round(man),
+        p: Math.round((man * rep[0]) / 400),
+        c: Math.round((man * rep[1]) / 400),
+        g: Math.round((man * rep[2]) / 900)
+      };
+    }
+    return pf.edad && pf.alt && pf.peso ? nuGoal({ ...pf, act: +pf.act, meta: +pf.meta }) : null;
+  };
+  const upd = () => {
+    const g = read();
+    out.innerHTML = g
+      ? `<div class="nuqk"><b>${g.kcal.toLocaleString('es-ES')}</b> kcal al día</div><div class="nuqm"><span style="--c:${NU_COL.c}"><b>${g.c} g</b>Carbohidratos</span><span style="--c:${NU_COL.p}"><b>${g.p} g</b>Proteínas</span><span style="--c:${NU_COL.g}"><b>${g.g} g</b>Grasas</span></div>`
+      : '<p class="mu cksm">Rellena edad, altura y peso para ver tu objetivo.</p>';
+  };
+  upd();
+  o.addEventListener('input', upd);
+  o.addEventListener('click', e => {
+    const b = e.target.closest('[data-k]');
+    if (!b) return;
+    pf[b.dataset.k] = b.dataset.v;
+    o.querySelectorAll(`[data-k="${b.dataset.k}"]`).forEach(x => x.classList.toggle('on', x === b));
+    upd();
+  });
+  o.querySelector('#ok').onclick = () => {
+    const g = read();
+    if (!g) return toast('Rellena tus datos o escribe las calorías');
+    s.obj = { ...g, perf: { ...pf, act: +pf.act, meta: +pf.meta } };
+    o.remove();
+    ch();
+    toast(`🎯 Objetivo: ${g.kcal.toLocaleString('es-ES')} kcal al día`);
+  };
+}
