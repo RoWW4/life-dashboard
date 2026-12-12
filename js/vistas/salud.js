@@ -81,19 +81,22 @@ function salRing(st, n) {
 let HL = null,
   HLS = null,
   HLE = null, // entrenos del último año (health_exercise), del más reciente al más antiguo
+  HLP = null, // pasos de cada día del último año ({día: pasos}), para saber qué días cuentan como entrenados
   hlT = 0;
 const HL_OLD = 30 * 60 * 1000;
 async function hlLoad() {
   if (!sb || !user) return;
-  const [a, b, c] = await Promise.all([
+  const [a, b, c, p] = await Promise.all([
     sb.from('health_daily').select(HL_COLS).gte('day', addD(TD(), -13)).order('day'),
     sb.from('health_status').select('last_sync,last_error,sync_url').eq('user_id', user.id).maybeSingle(),
     sb
       .from('health_exercise')
       .select('id,day,start_at,end_at,type,name,dur_min,kcal,dist_m,avg_hr,steps,det')
       .gte('day', addD(TD(), -400))
-      .order('start_at', { ascending: false })
+      .order('start_at', { ascending: false }),
+    sb.from('health_daily').select('day,steps').gte('day', addD(TD(), -400))
   ]);
+  if (!p.error) HLP = Object.fromEntries((p.data || []).filter(x => x.steps != null).map(x => [x.day, x.steps]));
   if (!a.error) {
     HL = a.data || [];
     hlDesde = null;
@@ -544,9 +547,12 @@ function fitDia(d) {
         );
 }
 const fitLun = d => addD(d, -((new Date(d + 'T12:00').getDay() + 6) % 7));
-// Un paseo solo cuenta como entreno si dura al menos FOBJ_PASEO minutos (los cortos ya están en los pasos del día).
-const fitVale = e => fitTipo(e).n !== 'Caminar' || (e.dur_min || 0) >= FOBJ_PASEO;
+/* Día entrenado: con algún entreno que no sea caminar (bici, gym, natación…) o, si solo se caminó, llegando al
+   objetivo de pasos. Un paseo cuenta como entreno si dura al menos FOBJ_PASEO minutos y ese día se llegó a los pasos. */
+const fitPasosOK = d => !!HLP && HLP[d] != null && HLP[d] >= hlMeta().pasos;
+const fitVale = e => fitTipo(e).n !== 'Caminar' || ((e.dur_min || 0) >= FOBJ_PASEO && fitPasosOK(e.day));
 const fitEnt = () => (HLE || []).filter(fitVale);
+const fitDiaOK = d => (HLE || []).some(e => e.day === d && fitTipo(e).n !== 'Caminar') || fitPasosOK(d);
 const fitDe = (d, todos) => (todos ? HLE || [] : fitEnt()).filter(e => e.day === d);
 /* Círculo de un día: vacío, o con el icono (y color) del primer entreno del día y, si hubo más, cuántos. */
 function fitDot(d) {
@@ -554,7 +560,9 @@ function fitDot(d) {
     t = L.length ? fitTipo(L[L.length - 1]) : null;
   return t
     ? `<span class="fitdot ok" style="--c:${t.c}">${I(t.ic)}${L.length > 1 ? `<small>${L.length}</small>` : ''}</span>`
-    : '<span class="fitdot"></span>';
+    : fitPasosOK(d)
+      ? `<span class="fitdot ok" style="--c:${HLC.pasos}">${I('footprints')}</span>`
+      : '<span class="fitdot"></span>';
 }
 function fitFila(e) {
   const t = fitTipo(e),
@@ -801,7 +809,9 @@ function fitHTML() {
     .map((l, i) => {
       const d = addD(lun, i),
         L = fitDe(d);
-      const tit = fitDia(d) + (L.length ? ': ' + L.map(e => fitTipo(e).n.toLowerCase()).join(', ') : ': sin entreno');
+      const tit =
+        fitDia(d) +
+        (L.length ? ': ' + L.map(e => fitTipo(e).n.toLowerCase()).join(', ') : fitPasosOK(d) ? ': objetivo de pasos' : ': sin entreno');
       return `<div class="fitday${d === td ? ' on' : ''}${d > td ? ' fut' : ''}" title="${tit}" aria-label="${tit}">${fitDot(d)}<em>${l}</em></div>`;
     })
     .join('');
@@ -847,7 +857,7 @@ function fitMHTML() {
       .map((_, i) => {
         const k = m + '-' + String(i + 1).padStart(2, '0'),
           n = fitDe(k).length;
-        return `<button class="fitc${k === td ? ' hoy' : ''}${k === d ? ' sel' : ''}${k > td ? ' fut' : ''}" ${n ? `data-a="fitmd" data-i="${k}"` : 'disabled'} aria-label="${fitDia(k)}${n ? ': ' + n + (n === 1 ? ' entreno' : ' entrenos') : ''}">${n ? fitDot(k) : `<span class="fitdot"></span>`}<em>${i + 1}</em></button>`;
+        return `<button class="fitc${k === td ? ' hoy' : ''}${k === d ? ' sel' : ''}${k > td ? ' fut' : ''}" ${n ? `data-a="fitmd" data-i="${k}"` : 'disabled'} aria-label="${fitDia(k)}${n ? ': ' + n + (n === 1 ? ' entreno' : ' entrenos') : fitPasosOK(k) ? ': objetivo de pasos' : ''}">${fitDot(k)}<em>${i + 1}</em></button>`;
       })
       .join('');
   const sel = d ? fitDe(d, 1) : [];
@@ -1178,8 +1188,7 @@ let salSec = (() => {
   }
 })();
 /* ---------- Objetivo de la semana (de lunes a domingo) ----------
-   Se marca solo con los entrenos del reloj (health_exercise): cuenta los días con algún entreno, de cualquier tipo
-   (caminar, solo si dura al menos FOBJ_PASEO minutos). La meta se guarda en S.salud.obj.dias (días a la semana). Cada día lleva el color de su actividad.
+   Se marca solo con el reloj: cuenta los días entrenados (fitDiaOK: algún entreno que no sea caminar, o el objetivo de pasos). La meta se guarda en S.salud.obj.dias (días a la semana). Cada día lleva el color de su actividad.
    Debajo, las últimas 8 semanas y la racha de semanas seguidas cumplidas. */
 const FOBJ0 = 4,
   FOBJ_PASEO = 30; // un paseo cuenta como ejercicio si dura al menos estos minutos
@@ -1189,8 +1198,7 @@ const fobjMeta = () => {
 };
 // Días con entreno de la semana que empieza el lunes «lun».
 const fobjDias = lun => {
-  const dom = addD(lun, 6);
-  return new Set((HLE || []).filter(e => e.day >= lun && e.day <= dom && fitVale(e)).map(e => e.day));
+  return new Set([...Array(7)].map((_, i) => addD(lun, i)).filter(fitDiaOK));
 };
 // Racha: semanas seguidas cumpliendo, hasta la semana «lun» (la actual cuenta solo si ya se cumplió).
 function fobjRacha(lun) {
