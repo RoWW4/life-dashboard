@@ -84,7 +84,7 @@ function nuAdd(m = nuMealNow()) {
             ? L.map((p, i) =>
                 nuRow(
                   { id: 'o-' + i, n: p.n, e: nuEmo(p.n) },
-                  `${p.st ? esc(p.st) + ' · ' : ''}${p.b[0]} kcal / 100 g${p.uw ? ` · ración ${fmtN(p.uw)} g` : ''}`
+                  `${p.st ? esc(p.st) + ' · ' : ''}${p.b[0]} kcal / 100 g${p.uw ? ` · ${esc(p.un || 'ración')} ${fmtN(p.uw)} g` : ''}`
                 )
               ).join('')
             : `<p class="mu cksm">No he encontrado «${esc(qq)}» en supermercados. Prueba con otras palabras, escanéalo o <button class="link" data-x="new">créalo</button>.</p>`;
@@ -170,14 +170,15 @@ function nuQtyForm(f, meal, ed) {
     modal(`<div class="nuqh"><span class="nuqe">${f.e || '🍽️'}</span><div><h3>${esc(f.n)}</h3>${ed ? '' : `<span class="mu">${NU_MEAL.find(x => x[0] === meal)[1]}</span>`}</div></div>
     ${ed ? `<h4 class="ckgh2 nuqt">En qué comida</h4>${nuMealChips(meal)}` : ''}
     <h4 class="ckgh2 nuqt">¿Cuánto?</h4>
-    <div class="nupo">${P.map(([un, g], i) => `<button data-p="${i}" class="${i === pi ? 'on' : ''}"><b>${esc(cap(un))}</b><span>${fmtN(g)} g · ${k1(g)} kcal</span></button>`).join('')}<button data-p="-1" class="${pi < 0 ? 'on' : ''}"><b>En gramos</b><span>${k1(100)} kcal / 100 g</span></button></div>
-    ${mf ? `<button class="link nuajr" data-x="ajr">${I('pencil', 'sm')} Ajustar ración (lo que pone el paquete)</button>` : ''}
+    <div class="nupo">${P.map(([un, g, ap], i) => `<button data-p="${i}" class="${i === pi ? 'on' : ''}"><b>${esc(cap(un))}</b><span>${ap ? '≈ ' : ''}${fmtN(g)} g · ${k1(g)} kcal</span></button>`).join('')}<button data-p="-1" class="${pi < 0 ? 'on' : ''}"><b>En gramos</b><span>${k1(100)} kcal / 100 g</span></button></div>
+    <div class="nuapx"></div>${mf ? `<button class="link nuajr" data-x="ajr">${I('pencil', 'sm')} Ajustar ración (lo que pone el paquete)</button>` : ''}
     <div class="nuqrow"><button class="ib" data-s="-1" aria-label="Menos">${I('minus')}</button><div class="nuqin"><input id="nuqv" class="in" type="number" inputmode="decimal" min="0" step="any" value="${qv}" aria-label="Cantidad"><span class="nuqu"></span></div><button class="ib" data-s="1" aria-label="Más">${I('plus')}</button></div>
     <div class="nuqres"></div>
     <div class="acts">${ed ? `<button class="btn ghost" data-x="del" style="color:var(--er)">${I('trash-2', 'sm')} Quitar</button>` : ''}<span class="sp"></span><button class="btn ghost" data-close>Cancelar</button><button class="btn" id="ok">${ed ? 'Guardar' : 'Añadir'}</button></div>`);
   const inp = o.querySelector('#nuqv'),
     res = o.querySelector('.nuqres'),
-    lab = o.querySelector('.nuqu');
+    lab = o.querySelector('.nuqu'),
+    apx = o.querySelector('.nuapx');
   const val = () => Math.max(0, pnum(inp.value) || 0);
   const cur = () => (pi < 0 ? { u: 'g', un: '', uw: 0 } : { u: 'ud', un: P[pi][0], uw: P[pi][1] });
   const upd = () => {
@@ -185,6 +186,12 @@ function nuQtyForm(f, meal, ed) {
       c = cur(),
       r = nuCalc(f.b, n, c.u, c.uw);
     lab.textContent = c.u === 'g' ? 'gramos' : `${nuPl(c.un, n)} · ${fmtN(Math.round(n * c.uw))} g`;
+    // Ración con un peso medio (no del producto): aviso para comprobarlo en el paquete y corregirlo en el momento.
+    const ap = pi >= 0 && P[pi][2];
+    apx.innerHTML = ap
+      ? `${I('info', 'sm')}<span>1 ${esc(P[pi][0])} ≈ ${fmtN(P[pi][1])} g es un peso medio: compruébalo en el paquete.</span>${mf ? `<button class="link" data-x="ajr">Corregir</button>` : ''}`
+      : '';
+    apx.classList.toggle('on', !!ap);
     res.innerHTML = `<div class="nuqk"><b>${r.kcal}</b> kcal</div><div class="nuqm"><span style="--c:${NU_COL.c}"><b>${fmtN(r.c)} g</b>Carbohidratos</span><span style="--c:${NU_COL.p}"><b>${fmtN(r.p)} g</b>Proteínas</span><span style="--c:${NU_COL.g}"><b>${fmtN(r.g)} g</b>Grasas</span></div>${nuXn(f.xn, nuCalc([0, 0, 0, 0], n, c.u, c.uw), n, c)}`;
   };
   upd();
@@ -212,7 +219,9 @@ function nuQtyForm(f, meal, ed) {
       nuDel(ed.id);
     }
     if (e.target.closest('[data-x="ajr"]'))
-      nuRacForm(mf, () => nuQtyForm({ ...f, ...mf, id: f.id, last: null }, meal, ed && { ...ed, un: mf.un, uw: mf.uw, u: 'ud', q: 1 }));
+      nuRacForm(mf, pi >= 0 && P[pi][2] ? P[pi] : null, () =>
+        nuQtyForm({ ...f, ...mf, id: f.id, last: null }, meal, ed && { ...ed, un: mf.un, uw: mf.uw, u: 'ud', q: 1 })
+      );
   });
   o.querySelector('#ok').onclick = () => {
     const n = val();
@@ -227,11 +236,12 @@ function nuQtyForm(f, meal, ed) {
   setTimeout(() => (inp.focus(), inp.select()), 50);
 }
 /* Ajustar la ración de un alimento tuyo: cómo se llama (rebanada, galleta…) y cuánto pesa, según el paquete. */
-function nuRacForm(f, back) {
-  const g0 = f.uw || '';
+function nuRacForm(f, guess, back) {
+  // guess: la ración aproximada que se estaba usando ([nombre, gramos]): su nombre sale ya puesto y el peso, para cambiarlo.
+  const g0 = f.uw || (guess && guess[1]) || '';
   const o =
     modal(`<h3>Ración de ${esc(f.n)}</h3><p class="mu cksm">Mira en el paquete cuánto pesa una unidad o ración (por ejemplo: «1 rebanada = 45 g»).</p><div class="fs">
-    <div class="nu2"><label>Se llama <input id="rn" class="in" value="${esc(f.un && f.un !== 'ración' ? f.un : f.un || '')}" placeholder="rebanada, galleta…"></label><label>Pesa (g) <input id="rw" class="in" type="number" inputmode="decimal" min="1" value="${g0}" placeholder="g"></label></div>
+    <div class="nu2"><label>Se llama <input id="rn" class="in" value="${esc(f.un && f.un !== 'ración' ? f.un : (guess && guess[0]) || f.un || '')}" placeholder="rebanada, galleta…"></label><label>Pesa (g) <input id="rw" class="in" type="number" inputmode="decimal" min="1" value="${g0}" placeholder="g"></label></div>
     <div class="nuqk nurk"></div></div>
     <div class="acts"><span class="sp"></span><button class="btn ghost" data-close>Cancelar</button><button class="btn" id="ok">Guardar</button></div>`);
   const w = () => pnum(o.querySelector('#rw').value) || 0,
@@ -399,7 +409,10 @@ function nuOffProd(p) {
     b: [Math.round(kcal), r1(nu.proteins_100g) || 0, r1(nu.carbohydrates_100g) || 0, r1(nu.fat_100g) || 0],
     xn: [r1(nu.sugars_100g), r1(nu.fiber_100g), r1(nu.salt_100g)],
     // La ración del envase; muchos productos traen «100 g» de relleno, y eso no es una ración de verdad.
-    uw: (v => (v > 0 && v !== 100 && v < 1000 ? v : 0))(+p.serving_quantity || 0),
+    // Si el texto de la ración dice qué es («2 rebanadas (45 g)»), se coge el nombre y el peso de una.
+    ...(r => (r ? { un: r[0], uw: r[1] } : { uw: (v => (v > 0 && v !== 100 && v < 1000 ? v : 0))(+p.serving_quantity || 0) }))(
+      offRacion(p.serving_size)
+    ),
     st:
       (code && typeof bcStore === 'function' && bcStore(code, p.stores)) ||
       String(p.stores || '')
@@ -409,19 +422,62 @@ function nuOffProd(p) {
     ok: !!kcal
   };
 }
+/* Texto de la ración de Open Food Facts → [nombre de una unidad, gramos de una]: «1 rebanada (45 g)» → ['rebanada', 45],
+   «2 galletas (25 g)» → ['galleta', 12.5], «1 slice (30 g)» → ['rebanada', 30]. Sin nombre claro o con 100 g de relleno, null. */
+const OFF_UN = {
+  slice: 'rebanada',
+  slices: 'rebanada',
+  piece: 'pieza',
+  pieces: 'pieza',
+  cookie: 'galleta',
+  cookies: 'galleta',
+  biscuit: 'galleta',
+  biscuits: 'galleta',
+  bar: 'barrita',
+  serving: 'ración',
+  portion: 'ración',
+  porcion: 'ración',
+  porción: 'ración',
+  unit: 'unidad',
+  unidad: 'unidad',
+  unidades: 'unidad',
+  ud: 'unidad',
+  uds: 'unidad',
+  cup: 'taza',
+  glass: 'vaso',
+  can: 'lata',
+  tablespoon: 'cucharada',
+  tbsp: 'cucharada',
+  teaspoon: 'cucharadita',
+  tsp: 'cucharadita'
+};
+function offRacion(t) {
+  const m = String(t || '')
+    .toLowerCase()
+    .match(/^\s*(\d+(?:[.,]\d+)?|una?|medi[oa])?\s*([a-záéíóúñü ]{2,25}?)\s*\(\s*(\d+(?:[.,]\d+)?)\s*(g|gr|ml)\s*\)/);
+  if (!m) return null;
+  const n = !m[1] || /^un/.test(m[1]) ? 1 : /^medi/.test(m[1]) ? 0.5 : parseFloat(m[1].replace(',', '.')),
+    g = parseFloat(m[3].replace(',', '.')) / (n || 1);
+  let un = m[2].trim().replace(/^de /, '');
+  un =
+    OFF_UN[un] ||
+    (n > 1 ? un.replace(/(\w+?)(es|s)\b/, (x, a, b) => (b === 'es' && /[lnrdz]$/.test(a) ? a : a + (b === 'es' ? 'e' : ''))) : un);
+  if (!(g > 0 && g < 1000 && g !== 100) || /^(g|gr|ml|gramos?)$/.test(un)) return null;
+  return [un, Math.round(g * 10) / 10];
+}
 /* Lo encontrado (escaneado o buscado) como alimento tuyo: se guarda para que la próxima vez salga al momento. */
 function nuOffSave(p) {
   const s = NU(),
     old = p.bc && s.mis.find(f => f.bc === p.bc);
   if (old) return old;
-  const f = { id: 'm-' + id(), n: p.n || 'Producto', e: nuEmo(p.n), b: p.b, un: p.uw ? 'ración' : '', uw: p.uw, bc: p.bc };
+  const f = { id: 'm-' + id(), n: p.n || 'Producto', e: nuEmo(p.n), b: p.b, un: p.uw ? p.un || 'ración' : '', uw: p.uw, bc: p.bc };
   if (p.xn && p.xn.some(v => v !== null)) f.xn = p.xn;
   if (p.st) f.st = p.st;
   s.mis.push(f);
   save();
   return f;
 }
-const NU_OFF_F = 'code,product_name,product_name_es,generic_name_es,brands,stores,nutriments,serving_quantity';
+const NU_OFF_F = 'code,product_name,product_name_es,generic_name_es,brands,stores,nutriments,serving_quantity,serving_size';
 async function nuOffLook(code) {
   const r = await fetch(OFF_API + encodeURIComponent(code) + '.json?fields=' + NU_OFF_F);
   if (r.status === 404) return null;

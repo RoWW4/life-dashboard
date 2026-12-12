@@ -285,10 +285,11 @@ const NU_GUESS = [
 ];
 function nuPortions(f) {
   const L = [];
-  const add = ([un, g]) => un && g > 0 && !L.some(x => x[0] === un) && L.push([un, +g]);
+  // Tercer dato: true si es un peso medio adivinado por el nombre (no viene del producto): se avisa de comprobarlo.
+  const add = ([un, g], ap) => un && g > 0 && !L.some(x => x[0] === un) && L.push([un, +g, !!ap]);
   if (f.un && f.uw) add([f.un, f.uw]);
-  (f.po || []).forEach(add);
-  if (!f.id || !String(f.id).startsWith('t-')) (NU_GUESS.find(([r]) => r.test(nt(f.n))) || [0, []])[1].forEach(add);
+  (f.po || []).forEach(x => add(x));
+  if (!f.id || !String(f.id).startsWith('t-')) (NU_GUESS.find(([r]) => r.test(nt(f.n))) || [0, []])[1].forEach(x => add(x, 1));
   return L;
 }
 /* Plural de una ración: «capa fina» → «capas finas», «plato pequeño» → «platos pequeños», «media barra» → «medias barras». */
