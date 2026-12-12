@@ -615,6 +615,11 @@ function yearCard() {
    (S.topeH guarda el tope de cada mes al cambiarlo; un mes sin apunte usa el último anterior).
    Arriba: ahorrado este año, saldo de la cuenta de ahorro con sus intereses y racha de meses dentro del tope.
    Si el panel «Plan de ahorro» (Inversiones) está oculto, no se muestra nada del tope. */
+/* Lo puesto en la categoría «Ahorro» un mes (menos lo que vuelva de ella): aquí cuenta como ahorrado, no como gasto. */
+const ahoM = (m, soloDia) =>
+  TXP()
+    .filter(x => x.cat === AHO && mon(x.date) === m && !(soloDia && isFixTx(x)))
+    .reduce((a, x) => a + gAmt(x), 0);
 const topeOf = m => {
   const k = Object.keys(S.topeH || {})
     .filter(x => x <= m)
@@ -633,9 +638,10 @@ function savHistCard() {
     mv = allT.filter(t => t.kind === 'aporte' || t.kind === 'retirada'),
     R = ms.map(m => {
       const inc = income(m).reduce((a, x) => a + x.amt, 0),
-        sp = spent(m),
+        aho = ahoM(m),
+        sp = Math.max(0, spent(m) - aho),
         tp = planOn ? topeOf(m) : null,
-        sv = spentVar(m),
+        sv = Math.max(0, spentVar(m) - ahoM(m, 1)),
         sent = mv.filter(t => mon(t.d) === m).reduce((a, t) => a + t.amt, 0);
       return { m, inc, sp, sav: inc - sp, tp, sv, ok: tp == null ? null : sv <= tp, sent, cur: m === cm };
     });
@@ -688,13 +694,13 @@ function planData() {
       .reduce((a, f) => a + (f.var ? f.amt : fxOcc(f, m + '-01', m + '-31').length * f.amt), 0),
     inc = Math.max(incReal, incPrev) || income(mAdd(m, -1)).reduce((a, x) => a + x.amt, 0),
     tope = planSim != null ? planSim : S.planTope || 0,
-    sv = spentVar(m),
+    sv = Math.max(0, spentVar(m) - ahoM(m, 1)),
     left = tope - sv,
     daysLeft = dim - day + 1,
     proj = day >= 5 ? (sv / day) * dim : null,
     sav = inc - fx.tot - tope,
     savReal = inc - fx.tot - Math.max(sv, proj != null ? proj : sv),
-    sent = S.tx.filter(x => x.t === 'g' && x.cat === NOCNT && mon(x.date) === m).reduce((a, x) => a + x.amt, 0);
+    sent = S.tx.filter(x => x.t === 'g' && (x.cat === NOCNT || x.cat === AHO) && mon(x.date) === m).reduce((a, x) => a + x.amt, 0);
   return { m, day, dim, fx, inc, incReal, tope, sv, left, daysLeft, proj, sav, savReal, sent };
 }
 function planBody() {

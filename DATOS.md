@@ -49,7 +49,7 @@ update ldb_state set
 - `shop` (lista de la compra): `{id, name, qty, price, done}` · `qty` número (1 por defecto), `price` 0 si no se sabe.
 - `tx` (movimientos de dinero): `{id, t, amt, cat, date, desc}` y, si hace falta, `note`.
   - `t`: "g" gasto | "i" ingreso · `amt` siempre positivo
-  - `cat`: Vivienda, Alimentación, Transporte, Restaurantes, Ocio, Suscripciones, Salud, Mascotas, Compras, Viajes, Préstamos, Otros, Traspasos, Nómina
+  - `cat`: Vivienda, Alimentación, Transporte, Restaurantes, Ocio, Suscripciones, Salud, Mascotas, Compras, Viajes, Préstamos, Ahorro, Otros, Traspasos, Nómina
   - **Traspasos** = dinero entre mis propias cuentas: no cuenta como gasto ni ingreso.
   - Marcas opcionales: `ex: true` (gasto extraordinario, no cuenta en el gasto del mes) y `enc: true` (encargo: compra para otra persona que me paga en mano, no cuenta como gasto mío).
   - Los movimientos del banco entran solos (vía Wallet) y llevan campos propios: no les cambies importe ni fecha. Apunta a mano solo lo que no pasa por el banco (p. ej. efectivo).

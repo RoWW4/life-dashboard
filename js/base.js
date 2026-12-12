@@ -91,11 +91,15 @@ const CATS = [
   'Compras',
   'Viajes',
   'Préstamos',
+  'Ahorro',
   'Otros',
   'Traspasos',
   'Nómina'
 ].sort((a, b) => a.localeCompare(b, 'es')); // en orden alfabético en todos los desplegables
 /* Traspasos: dinero que mueves entre tus propias cuentas. Se ve en la lista pero no cuenta como gasto ni ingreso. */
+/* Ahorro: lo que mandas a tu cuenta de ahorro. Cuenta como gasto del mes (ese dinero ya no está para gastar),
+   pero en «Tu ahorro mes a mes» y en el Plan de ahorro se cuenta como ahorrado, no como gasto del día a día. */
+const AHO = 'Ahorro';
 const NOCNT = 'Traspasos',
   EXMIN = 300,
   DUPD = 3; // EXMIN: desde este importe un gasto ofrece marcarse como extraordinario · DUPD: días entre un gasto a mano y el del banco para avisar de duplicado
@@ -116,6 +120,7 @@ const CI = {
   Compras: 'shopping-bag',
   Viajes: 'plane',
   Préstamos: 'hand-coins',
+  Ahorro: 'piggy-bank',
   Otros: 'package',
   Nómina: 'briefcase'
 };
@@ -133,6 +138,7 @@ const PAL = {
   Compras: '#d946ef',
   Viajes: '#84cc16',
   Préstamos: '#facc15',
+  Ahorro: '#10b981',
   Otros: '#94a3b8',
   Nómina: '#2fcf7a'
 };
