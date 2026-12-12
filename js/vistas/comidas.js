@@ -674,18 +674,18 @@ function ckPaso3() {
   );
 }
 
-/* Pestañas de Menú: las recetas o las calorías del día (vistas/calorias.js). Se recuerda la última en este dispositivo. */
+/* Pestañas de Menú: las calorías del día o las recetas (vistas/calorias.js). Se recuerda la última en este dispositivo. */
 let ckTab = (() => {
   try {
-    return localStorage.getItem('ldb-cktab') === 'kcal' ? 'kcal' : 'rec';
+    return localStorage.getItem('ldb-cktab') === 'rec' ? 'rec' : 'kcal';
   } catch (e) {
-    return 'rec';
+    return 'kcal';
   }
 })();
 const ckTabs = () =>
   `<div class="seg dtabs cktabs" role="tablist" aria-label="Menú">${[
-    ['rec', 'Recetas'],
-    ['kcal', 'Calorías']
+    ['kcal', 'Calorías'],
+    ['rec', 'Recetas']
   ]
     .map(
       ([k, l]) =>
