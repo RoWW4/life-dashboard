@@ -14,19 +14,6 @@ Object.assign(A, {
   },
   nuadd: m => nuAdd(m || undefined),
   nuobj: () => nuObjForm(),
-  /* Interruptor del ejercicio en Calorías: recuerda el modo para volver a él al encenderlo. */
-  nuej: () => {
-    const s = NU(),
-      pf = s.obj && s.obj.perf;
-    if (!pf) return nuObjForm();
-    const m = nuEjMode(s.obj);
-    if (m === 'no') pf.ej = pf.ej0 || 'real';
-    else ((pf.ej0 = m), (pf.ej = 'no'));
-    // Con el ejercicio aparte la base es «poca actividad»: recalcular si el objetivo salió de la fórmula.
-    if (!pf.man && pf.edad && pf.alt && pf.peso) Object.assign(s.obj, nuGoal(pf));
-    ch();
-    toast(pf.ej === 'no' ? 'Ejercicio apagado: objetivo fijo' : '🔥 El ejercicio se suma a tu objetivo');
-  },
   nued: i => {
     const x = nuDayL(nuDay).find(y => y.id === i);
     if (!x) return;

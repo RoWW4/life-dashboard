@@ -440,19 +440,14 @@ function nuHero(T, o0) {
     m = nuEjMode(o0),
     X = nuExDay(nuDay),
     nombres = [...new Set(X.L.map(x => x.name || 'Entreno'))].join(', '),
-    sw = `<input type="checkbox" class="sw" data-a="nuej" aria-label="Sumar el ejercicio a tu objetivo" ${m === 'no' ? '' : 'checked'}>`,
-    // Apagado: una línea fina para poder volver a encenderlo (solo si hay entreno ese día o ya se usó).
-    exTxt = !o0.kcal
-      ? ''
-      : m === 'no'
-        ? X.k || (o0.perf && o0.perf.ej0)
-          ? `<div class="nuex off"><span class="e">🔥</span><span class="g"><span class="mu">Ejercicio del reloj${X.k ? `: ${X.k.toLocaleString('es-ES')} kcal` : ''} · no se suma</span></span>${sw}</div>`
-          : ''
+    exTxt =
+      m === 'no' || !o0.kcal
+        ? ''
         : `<div class="nuex"><span class="e">🔥</span><span class="g">${
             X.k
               ? `<b>Ejercicio +${o.ex.toLocaleString('es-ES')} kcal</b><span class="mu">${m === 'real' ? `De ${X.k.toLocaleString('es-ES')} kcal del reloj, lo realista` : 'Lo que dice el reloj'} · ${esc(nombres)}</span>`
               : `<b>Sin ejercicio${nuDay === TD() ? ' aún' : ''}</b><span class="mu">Lo que entrenes con el reloj se sumará solo a tu objetivo</span>`
-          }</span>${sw}</div>`;
+          }</span></div>`;
   return `<div class="card nuhero"><div class="nuhr">
     <div class="nust"><span class="mu">Comido</span><b>${T.kcal.toLocaleString('es-ES')}</b><span class="mu">kcal</span></div>
     ${nuRing(T.kcal, o.kcal || 0)}
