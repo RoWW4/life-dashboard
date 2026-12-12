@@ -182,6 +182,8 @@ const NU_FOOD = [
   ['cacahuetes', 'Cacahuetes', '🥜', 567, 26, 16, 49, 'puñado', 25],
   ['choconeg', 'Chocolate negro 70 %', '🍫', 600, 8, 46, 43, 'onza', 10],
   ['chocolech', 'Chocolate con leche', '🍫', 535, 7.7, 59, 30, 'onza', 10],
+  ['cacaopuro', 'Cacao puro desgrasado en polvo', '🍫', 355, 22, 15, 11, 'cucharada', 7, [['cucharadita', 3]]],
+  ['cacaosol', 'Cacao soluble (tipo Cola Cao)', '🍫', 380, 5.5, 78, 3.4, 'cucharada', 12, [['cucharadita', 6]]],
   [
     'cremacacao',
     'Crema de cacao',
@@ -229,6 +231,29 @@ const nuFood = fid =>
   fid ? (fid.startsWith('t-') ? (f => f && nuFromTab(f))(NU_FOOD.find(x => 't-' + x[0] === fid)) : NU().mis.find(x => x.id === fid)) : null;
 /* Raciones para elegir de un alimento: la suya, las de la tabla y, para lo escaneado o creado, las que encajan con el nombre. */
 const NU_GUESS = [
+  [
+    /cacao (puro|en polvo|desgrasado|natural)|cacao 100|polvo de cacao/,
+    [
+      ['cucharada', 7],
+      ['cucharadita', 3]
+    ]
+  ],
+  [
+    /cola ?cao|nesquik|cacao soluble|soluble|cacao instantaneo/,
+    [
+      ['cucharada', 12],
+      ['cucharadita', 6]
+    ]
+  ],
+  [/proteina en polvo|whey|proteina de suero/, [['cacito', 30]]],
+  [/harina|maicena/, [['cucharada', 10]]],
+  [
+    /azucar|edulcorante|stevia|eritritol/,
+    [
+      ['cucharadita', 5],
+      ['sobre', 8]
+    ]
+  ],
   [/pan de molde|pan de centeno|pan integral|pan blanco|pan de espelta|rebanad|sandwich|bimbo/, [['rebanada', 35]]],
   [
     /mantequilla|margarina|queso (crema|para untar)|untar|crema de (cacao|cacahuete|avellana)|nocilla|nutella|pate|mermelada|confitura|tahini/,
