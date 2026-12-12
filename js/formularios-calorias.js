@@ -140,7 +140,9 @@ const nuXn = (xn, _, n, c) => {
 function nuQtyForm(f, meal, ed) {
   if (!f) return;
   const P = nuPortions(f),
-    pre = ed || f.last;
+    pre = ed || f.last,
+    // Alimento tuyo (creado o de supermercado): su ración se puede ajustar.
+    mf = [f.id, f.last && f.last.fid, ed && ed.fid].map(i => (/^m-/.test(i || '') ? nuFood(i) : null)).find(Boolean);
   if (pre && pre.u === 'ud' && pre.un && !P.some(x => x[0] === pre.un)) P.push([pre.un, pre.uw]);
   // Ración elegida (índice en P, o -1 = gramos) y cantidad: las de la última vez, o 1 ración.
   let pi =
@@ -158,6 +160,7 @@ function nuQtyForm(f, meal, ed) {
     modal(`<div class="nuqh"><span class="nuqe">${f.e || '🍽️'}</span><div><h3>${esc(f.n)}</h3><span class="mu">${NU_MEAL.find(x => x[0] === meal)[1]}</span></div></div>
     <h4 class="ckgh2 nuqt">¿Cuánto?</h4>
     <div class="nupo">${P.map(([un, g], i) => `<button data-p="${i}" class="${i === pi ? 'on' : ''}"><b>${esc(cap(un))}</b><span>${fmtN(g)} g · ${k1(g)} kcal</span></button>`).join('')}<button data-p="-1" class="${pi < 0 ? 'on' : ''}"><b>En gramos</b><span>${k1(100)} kcal / 100 g</span></button></div>
+    ${mf ? `<button class="link nuajr" data-x="ajr">${I('pencil', 'sm')} Ajustar ración (lo que pone el paquete)</button>` : ''}
     <div class="nuqrow"><button class="ib" data-s="-1" aria-label="Menos">${I('minus')}</button><div class="nuqin"><input id="nuqv" class="in" type="number" inputmode="decimal" min="0" step="any" value="${qv}" aria-label="Cantidad"><span class="nuqu"></span></div><button class="ib" data-s="1" aria-label="Más">${I('plus')}</button></div>
     <div class="nuqres"></div>
     <div class="acts">${ed ? `<button class="btn ghost" data-x="del" style="color:var(--er)">${I('trash-2', 'sm')} Quitar</button>` : ''}<span class="sp"></span><button class="btn ghost" data-close>Cancelar</button><button class="btn" id="ok">${ed ? 'Guardar' : 'Añadir'}</button></div>`);
@@ -196,6 +199,8 @@ function nuQtyForm(f, meal, ed) {
       o.remove();
       nuDel(ed.id);
     }
+    if (e.target.closest('[data-x="ajr"]'))
+      nuRacForm(mf, () => nuQtyForm({ ...f, ...mf, id: f.id, last: null }, meal, ed && { ...ed, un: mf.un, uw: mf.uw, u: 'ud', q: 1 }));
   });
   o.querySelector('#ok').onclick = () => {
     const n = val();
@@ -208,6 +213,33 @@ function nuQtyForm(f, meal, ed) {
     document.querySelectorAll('.ov').forEach(v => v.remove());
   };
   setTimeout(() => (inp.focus(), inp.select()), 50);
+}
+/* Ajustar la ración de un alimento tuyo: cómo se llama (rebanada, galleta…) y cuánto pesa, según el paquete. */
+function nuRacForm(f, back) {
+  const g0 = f.uw || '';
+  const o =
+    modal(`<h3>Ración de ${esc(f.n)}</h3><p class="mu cksm">Mira en el paquete cuánto pesa una unidad o ración (por ejemplo: «1 rebanada = 45 g»).</p><div class="fs">
+    <div class="nu2"><label>Se llama <input id="rn" class="in" value="${esc(f.un && f.un !== 'ración' ? f.un : f.un || '')}" placeholder="rebanada, galleta…"></label><label>Pesa (g) <input id="rw" class="in" type="number" inputmode="decimal" min="1" value="${g0}" placeholder="g"></label></div>
+    <div class="nuqk nurk"></div></div>
+    <div class="acts"><span class="sp"></span><button class="btn ghost" data-close>Cancelar</button><button class="btn" id="ok">Guardar</button></div>`);
+  const w = () => pnum(o.querySelector('#rw').value) || 0,
+    k = o.querySelector('.nurk'),
+    upd = () =>
+      (k.innerHTML = w()
+        ? `1 ${esc(o.querySelector('#rn').value.trim() || 'ración')} = <b>${Math.round((f.b[0] * w()) / 100)}</b> kcal`
+        : '');
+  upd();
+  o.addEventListener('input', upd);
+  o.querySelector('#ok').onclick = () => {
+    if (!w()) return toast('Pon cuánto pesa');
+    f.un = o.querySelector('#rn').value.trim().toLowerCase() || 'ración';
+    f.uw = w();
+    if (/pan/.test(nt(f.n)) && f.e === '🧁') f.e = '🍞';
+    save();
+    toast(`Guardado: 1 ${f.un} = ${fmtN(f.uw)} g`);
+    back();
+  };
+  setTimeout(() => o.querySelector(g0 ? '#rw' : '#rn').focus(), 50);
 }
 /* Guarda un apunte en el día que se está viendo (o lo cambia). */
 function nuPut(x, nuevo) {
@@ -315,7 +347,7 @@ function nuFoodForm(meal, nom = '', pre) {
 const NU_EMO = [
   [/croissant|cruasan|napolitana|bolleria|palmera/, '🥐'],
   [/galleta|cookie/, '🍪'],
-  [/magdalena|muffin|bizcocho|donut|dona/, '🧁'],
+  [/magdalena|muffin|bizcocho|\bdonuts?\b/, '🧁'],
   [/chocolate|bombon|cacao/, '🍫'],
   [/yogur|skyr|kefir|natillas|flan|postre/, '🥣'],
   [/leche|bebida de|batido/, '🥛'],
@@ -325,7 +357,7 @@ const NU_EMO = [
   [/vino/, '🍷'],
   [/queso/, '🧀'],
   [/jamon|pavo|chorizo|salchichon|fuet|embutido|bacon/, '🥓'],
-  [/pan|tostada|biscote|tortita/, '🍞'],
+  [/\bpan\b|tostada|biscote|tortita/, '🍞'],
   [/cereal|muesli|granola|avena/, '🥣'],
   [/patatas fritas|chips|snack/, '🍟'],
   [/pizza/, '🍕'],
@@ -333,7 +365,8 @@ const NU_EMO = [
   [/fruto|almendra|nuez|nueces|cacahuete|pistacho/, '🥜'],
   [/atun|sardina|caballa|bonito/, '🥫']
 ];
-const nuEmo = n => (NU_EMO.find(([r]) => r.test(nt(n))) || [])[1] || (typeof ckEmoGuess === 'function' ? ckEmoGuess(n, []) : '🛒');
+const nuEmo = n =>
+  (NU_EMO.find(([r]) => r.test(nt(String(n).split(' · ')[0]))) || [])[1] || (typeof ckEmoGuess === 'function' ? ckEmoGuess(n, []) : '🛒');
 /* Producto de Open Food Facts como alimento del panel: valores por 100 g, ración del envase, marca y tienda.
    xn: [azúcares, fibra, sal] por 100 g (si el producto los trae). */
 function nuOffProd(p) {
@@ -349,7 +382,8 @@ function nuOffProd(p) {
     n: n && br && !nt(n).includes(nt(br)) ? `${n} · ${br}` : n || br,
     b: [Math.round(kcal), r1(nu.proteins_100g) || 0, r1(nu.carbohydrates_100g) || 0, r1(nu.fat_100g) || 0],
     xn: [r1(nu.sugars_100g), r1(nu.fiber_100g), r1(nu.salt_100g)],
-    uw: +p.serving_quantity || 0,
+    // La ración del envase; muchos productos traen «100 g» de relleno, y eso no es una ración de verdad.
+    uw: (v => (v > 0 && v !== 100 && v < 1000 ? v : 0))(+p.serving_quantity || 0),
     st:
       (code && typeof bcStore === 'function' && bcStore(code, p.stores)) ||
       String(p.stores || '')

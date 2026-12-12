@@ -229,6 +229,7 @@ const nuFood = fid =>
   fid ? (fid.startsWith('t-') ? (f => f && nuFromTab(f))(NU_FOOD.find(x => 't-' + x[0] === fid)) : NU().mis.find(x => x.id === fid)) : null;
 /* Raciones para elegir de un alimento: la suya, las de la tabla y, para lo escaneado o creado, las que encajan con el nombre. */
 const NU_GUESS = [
+  [/pan de molde|pan de centeno|pan integral|pan blanco|pan de espelta|rebanad|sandwich|bimbo/, [['rebanada', 35]]],
   [
     /mantequilla|margarina|queso (crema|para untar)|untar|crema de (cacao|cacahuete|avellana)|nocilla|nutella|pate|mermelada|confitura|tahini/,
     [
@@ -275,6 +276,11 @@ const NU = () => {
   const s = (S.nutri = S.nutri && typeof S.nutri === 'object' && !Array.isArray(S.nutri) ? S.nutri : {});
   if (!s.dia || typeof s.dia !== 'object' || Array.isArray(s.dia)) s.dia = {};
   if (!Array.isArray(s.mis)) s.mis = [];
+  // Productos guardados antes con la ración de relleno de Open Food Facts («ración» = 100 g) o con un dibujo equivocado.
+  s.mis.forEach(f => {
+    if (f.bc && f.un === 'ración' && +f.uw === 100) ((f.un = ''), (f.uw = 0));
+    if (f.bc && f.e === '🧁' && typeof nuEmo === 'function' && !/magdalena|muffin|bizcocho|donut/.test(nt(f.n))) f.e = nuEmo(f.n);
+  });
   return s;
 };
 const nuDayL = d => NU().dia[d] || [];
