@@ -444,14 +444,16 @@ function nuHero(T, o0) {
     m = nuEjMode(o0),
     X = nuExDay(nuDay),
     nombres = [...new Set(X.L.map(x => x.name || 'Entreno'))].join(', '),
+    // Con «Realista» se dice cuánto cuenta de verdad (lo del reloj menos el reposo y un 20 %).
+    cuentan = `El reloj marca ${X.k.toLocaleString('es-ES')} kcal${m === 'real' ? `; cuentan ${(o.raw || 0).toLocaleString('es-ES')}` : ''}`,
     exTxt =
       m === 'no' || !o0.kcal
         ? ''
         : `<div class="nuex"><span class="e">🔥</span><span class="g">${
             X.k
               ? o.ex
-                ? `<b>Ejercicio +${o.ex.toLocaleString('es-ES')} kcal</b><span class="mu">De ${X.k.toLocaleString('es-ES')} kcal del reloj, lo que pasa de tu actividad de siempre · ${esc(nombres)}</span>`
-                : `<b>Ejercicio: ${X.k.toLocaleString('es-ES')} kcal del reloj</b><span class="mu">Ya entra en tu objetivo de siempre · ${esc(nombres)}</span>`
+                ? `<b>Ejercicio +${o.ex.toLocaleString('es-ES')} kcal</b><span class="mu">${cuentan}; se suma lo que pasa de tu actividad de siempre · ${esc(nombres)}</span>`
+                : `<b>Ejercicio: no se suma nada</b><span class="mu">${cuentan}, y eso ya entra en tu actividad de siempre · ${esc(nombres)}</span>`
               : `<b>Sin ejercicio${nuDay === TD() ? ' aún' : ''}</b><span class="mu">Lo que entrenes con el reloj se sumará solo a tu objetivo</span>`
           }</span></div>`;
   return `<div class="card nuhero"><div class="nuhr">
