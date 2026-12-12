@@ -386,7 +386,7 @@ function nuHero(T, o) {
   return `<div class="card nuhero"><div class="nuhr">
     <div class="nust"><span class="mu">Comido</span><b>${T.kcal.toLocaleString('es-ES')}</b><span class="mu">kcal</span></div>
     ${nuRing(T.kcal, o.kcal || 0)}
-    <div class="nust"><span class="mu">Objetivo</span><b>${o.kcal ? o.kcal.toLocaleString('es-ES') : '—'}</b><button class="link" data-a="nuobj">${o.kcal ? 'Cambiar' : 'Poner'}</button></div>
+    <div class="nust"><span class="mu">Objetivo</span><b>${o.kcal ? o.kcal.toLocaleString('es-ES') : '—'}</b><button class="nuobjb" data-a="nuobj">${I('pencil', 'sm')} ${o.kcal ? 'Cambiar' : 'Poner'}</button></div>
   </div><div class="numacs">${nuBar('c', 'Carbohidratos', T.c, o.c)}${nuBar('p', 'Proteínas', T.p, o.p)}${nuBar('g', 'Grasas', T.g, o.g)}</div></div>`;
 }
 function nuMealCard([m, l, e, , col]) {
