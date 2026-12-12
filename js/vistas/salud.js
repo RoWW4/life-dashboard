@@ -83,7 +83,7 @@ let HL = null,
   HLE = null, // entrenos del último año (health_exercise), del más reciente al más antiguo
   HLP = null, // pasos de cada día del último año ({día: pasos}), para saber qué días cuentan como entrenados
   hlT = 0;
-const HL_OLD = 30 * 60 * 1000;
+const HL_OLD = 5 * 60 * 1000; // al abrir Salud se pide sincronizar si lo último tiene más de 5 min
 async function hlLoad() {
   if (!sb || !user) return;
   const [a, b, c, p] = await Promise.all([
@@ -119,7 +119,7 @@ const hlSyncBtn = () => {
   const st = HLS ? (hlSync.on ? 'Sincronizando…' : 'Actualizado ' + ago(HLS.last_sync)) : 'Aún no se ha sincronizado nunca';
   return `<button class="ib hlsb${hlSync.on ? ' spin' : ''}" data-a="hls" aria-label="Sincronizar ahora" title="Sincronizar ahora · ${st}" ${hlSync.on ? 'disabled' : ''}>${I('refresh-cw')}</button>`;
 };
-/* Al abrir Salud: trae los datos (como mucho una vez por minuto) y, si la última sincronización es vieja, pide otra. */
+/* Al abrir Salud: trae los datos (como mucho una vez por minuto) y, si la última sincronización tiene más de 5 min (HL_OLD), pide otra. */
 function hlOpen() {
   if (!sb || !user || Date.now() - hlT < 60000) return;
   hlT = Date.now();
