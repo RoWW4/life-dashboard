@@ -213,7 +213,8 @@ function pulsoDia(desde, hasta) {
    inicio y fin, minutos activos (sin pausas), kcal, metros, pulso medio y pasos (del resumen metricsSummary). */
 const filtroEntrenos = (desde, hasta) => 'exercise.interval.civil_start_time >= "' + desde + '" AND exercise.interval.civil_start_time < "' + hasta + '"';
 const numero = v => (v == null || isNaN(parseFloat(v)) ? null : parseFloat(v)); // «1800s» → 1800
-function entrenos(desde, hasta, detalle) {
+function entrenos(desde, hasta, detalle, previos) {
+  previos = previos || {};
   return lista('exercise', filtroEntrenos(desde, hasta)).map(p => {
     const e = p.exercise || {}, iv = e.interval || {}, m = e.metricsSummary || {}, ini = iv.startTime, fin = iv.endTime;
     if (!ini) return null;
@@ -226,7 +227,9 @@ function entrenos(desde, hasta, detalle) {
       avg_hr: r(numero(m.averageHeartRateBeatsPerMinute)), steps: r(numero(m.steps)),
       // Detalle (solo en la sincronización normal, no en historico()): el resumen entero tal como lo da Google
       // (pulso máximo, desnivel, velocidad, minutos en zona…) y el pulso minuto a minuto, para la ficha del entreno.
-      ...(detalle ? { det: { m: m, hr: fin ? pulsoEntreno(ini, fin) : null, sp: tramosKm(e.splits) } } : {})
+      // El pulso minuto a minuto es lo más lento de leer (muchas páginas por entreno): si ya está guardado y el entreno
+      // acabó hace más de 6 horas, se reutiliza en vez de volver a pedirlo en cada sincronización.
+      ...(detalle ? { det: { m: m, hr: fin ? (previos[String(p.name || ini)] && Date.now() - new Date(fin) > 6 * 3600000 ? previos[String(p.name || ini)] : pulsoEntreno(ini, fin)) : null, sp: tramosKm(e.splits) } } : {})
     };
   }).filter(x => x && (x.dur_min == null || x.dur_min > 0));
 }
@@ -310,6 +313,14 @@ function sesionPanel() {
   return j.access_token;
 }
 const entrar = sesionPanel;
+/* Pulso minuto a minuto de los entrenos ya guardados desde «desde» ({id: [[minuto, ppm]]}), para no volver a pedirlo a Google. */
+function pulsosGuardados(token, desde) {
+  const r = UrlFetchApp.fetch(SB_URL + '/rest/v1/health_exercise?select=id,hr:det->hr&day=gte.' + desde + '&det->hr=not.is.null', {
+    headers: { apikey: SB_KEY, Authorization: 'Bearer ' + token }, muteHttpExceptions: true });
+  const out = {};
+  if (r.getResponseCode() === 200) JSON.parse(r.getContentText() || '[]').forEach(x => { if (Array.isArray(x.hr) && x.hr.length) out[x.id] = x.hr; });
+  return out;
+}
 function guardar(token, tabla, filas, clave) {
   const r = UrlFetchApp.fetch(SB_URL + '/rest/v1/' + tabla + '?on_conflict=' + clave, {
     method: 'post', contentType: 'application/json', muteHttpExceptions: true,
@@ -332,7 +343,7 @@ function leerYGuardar(token, desde, hasta, sinDetalle) {
     'pulso del día': () => pulsoDia(desde, hasta),
   };
   for (const t in tipos) { try { Object.assign(datos, tipos[t]()); } catch (e) { avisos.push(t + ': ' + e.message); } }
-  try { const E = entrenos(desde, hasta, !sinDetalle); if (E.length) guardar(token, 'health_exercise', E.map(x => Object.assign(x, { updated_at: ahora })), 'user_id,id'); }
+  try { const E = entrenos(desde, hasta, !sinDetalle, sinDetalle ? {} : pulsosGuardados(token, desde)); if (E.length) guardar(token, 'health_exercise', E.map(x => Object.assign(x, { updated_at: ahora })), 'user_id,id'); }
   catch (e) { avisos.push('entrenos: ' + e.message); }
   const cols = Object.keys(datos);
   const dias = [...new Set(cols.flatMap(c => Object.keys(datos[c])))].filter(d => d >= desde && d < hasta).sort();

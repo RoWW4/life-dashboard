@@ -127,7 +127,8 @@ function hlOpen() {
     })
     .catch(e => logErr('salud', e));
 }
-/* Avisa al script de Google para que sincronice ya y espera (hasta ~1 min) a que cambie la hora de la última sincronización. */
+/* Avisa al script de Google para que sincronice ya y espera (hasta 3 min) a que cambie la hora de la última sincronización.
+   Mientras espera solo mira health_status (es ligero); los datos se traen una vez al final. */
 async function hlSync(manual) {
   if (hlSync.on) return;
   if (!HLS || !HLS.sync_url) {
@@ -145,11 +146,12 @@ async function hlSync(manual) {
       red = e.message || 'sin conexión';
       logErr('salud', e);
     });
-    for (let i = 0; i < 12 && !red; i++) {
+    for (let i = 0; i < 36 && !red; i++) {
       await new Promise(r => setTimeout(r, 5000));
-      await hlLoad();
-      if (HLS && (HLS.last_sync !== antes || HLS.last_error !== errAntes)) break;
+      const { data, error } = await sb.from('health_status').select('last_sync,last_error,sync_url').eq('user_id', user.id).maybeSingle();
+      if (!error && data && (data.last_sync !== antes || data.last_error !== errAntes)) break;
     }
+    await hlLoad();
     if (manual)
       toast(
         red
@@ -411,7 +413,9 @@ function hlSemana(by, fin, M, tab) {
       N = A.filter(d => (by[d] || {}).sleep_min != null),
       ok = N.filter(d => by[d].sleep_min >= M.sueno).length,
       hm = k => {
-        const v = A.map(d => (by[d] || {})[k]).filter(Boolean).map(hlMin18);
+        const v = A.map(d => (by[d] || {})[k])
+          .filter(Boolean)
+          .map(hlMin18);
         return v.length ? hlHora18(v.reduce((a, x) => a + x, 0) / v.length) : '—';
       };
     filas =
@@ -482,12 +486,10 @@ function hlHTML(tab = salSec === 'sue' ? 'sue' : 'act') {
   const leyenda = `<div class="hldleg">${sue ? `<span style="--c:${HLC.sueno}"><i></i>Horas dormidas · meta ${hlHm(M.sueno)}</span>` : `<span style="--c:${HLC.pasos}"><i></i>Pasos · objetivo ${hlN(M.pasos)}</span>`}<button class="btn ghost sm hlxb" data-a="hlxo" data-i="${sue ? 'sleep_min' : 'steps'}">${I('calendar-days', 'sm')} Histórico</button></div>`;
   const noche = esHoy ? (sleepDay !== td ? 'Noche anterior' : 'Anoche') : 'Noche al ' + hlCorto(sel);
   const dias7 = `<div class="hldias">${cab}<div class="hlweek" role="group" aria-label="${sue ? 'Sueño' : 'Pasos'} de cada día">${semana}</div>${leyenda}</div>`;
-  const err = HLS && HLS.last_error ? `<div class="mu wa" style="margin-top:8px">${I('triangle-alert', 'sm')} ${esc(HLS.last_error)}</div>` : '';
+  const err =
+    HLS && HLS.last_error ? `<div class="mu wa" style="margin-top:8px">${I('triangle-alert', 'sm')} ${esc(HLS.last_error)}</div>` : '';
   if (sue) {
-    const hor =
-      rs.bed_at && rs.wake_at
-        ? `<span class="hlhor">${hlHM(rs.bed_at)}<i class="hlto">→</i>${hlHM(rs.wake_at)}</span>`
-        : '—';
+    const hor = rs.bed_at && rs.wake_at ? `<span class="hlhor">${hlHM(rs.bed_at)}<i class="hlto">→</i>${hlHM(rs.wake_at)}</span>` : '—';
     const cama = rs.bed_at && rs.wake_at ? Math.round((new Date(rs.wake_at) - new Date(rs.bed_at)) / 60000) : null;
     return (
       dias7 +
@@ -1188,9 +1190,7 @@ const fobjMeta = () => {
 // Días con entreno de la semana que empieza el lunes «lun».
 const fobjDias = lun => {
   const dom = addD(lun, 6);
-  return new Set(
-    (HLE || []).filter(e => e.day >= lun && e.day <= dom && fitVale(e)).map(e => e.day)
-  );
+  return new Set((HLE || []).filter(e => e.day >= lun && e.day <= dom && fitVale(e)).map(e => e.day));
 };
 // Racha: semanas seguidas cumpliendo, hasta la semana «lun» (la actual cuenta solo si ya se cumplió).
 function fobjRacha(lun) {
