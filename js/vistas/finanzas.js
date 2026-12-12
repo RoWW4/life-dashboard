@@ -549,7 +549,7 @@ function yearCard() {
     // Comparar solo si hay movimientos desde el principio del periodo del año anterior.
     cmp = first <= Y - 1 + '-01-31' && ptot > 0,
     inc = ms(Y).reduce((a, m) => a + income(m).reduce((b, x) => b + x.amt, 0), 0),
-    sav = inc - tot;
+    sav = inc - tot + ms(Y).reduce((a, m) => a + ahoM(m), 0); // lo apartado en «Ahorro» cuenta como gastado, pero también como ahorrado
   const inY = (x, y) => x.date >= y + '-01-01' && x.date.slice(0, 4) === String(y) && x.date.slice(5) <= md,
     catsOf = y => {
       const o = {};
@@ -611,9 +611,11 @@ function yearCard() {
 
 /* ---------- Tu ahorro mes a mes ----------
    Cada mes: lo que entró, lo que se gastó (fijos + día a día; sin traspasos ni extraordinarios), lo ahorrado (la diferencia),
-   lo que se mandó a la cuenta de ahorro (aportaciones que trae el banco de esa cuenta) y si se cumplió el tope de ese mes
+   lo apartado (movimientos con la categoría «Ahorro») y si se cumplió el tope de ese mes
    (S.topeH guarda el tope de cada mes al cambiarlo; un mes sin apunte usa el último anterior).
-   Arriba: ahorrado este año, saldo de la cuenta de ahorro con sus intereses y racha de meses dentro del tope.
+   Arriba: ahorrado en los últimos 12 meses cerrados (y en el año), apartado en «Ahorro» en esos 12 meses, saldo de la cuenta
+   de ahorro con sus intereses y racha de meses dentro del tope.
+   El ahorro que trae el banco de la cuenta de ahorro no se usa aquí: mezcla dinero movido entre cuentas de ahorro.
    Si el panel «Plan de ahorro» (Inversiones) está oculto, no se muestra nada del tope. */
 /* Lo puesto en la categoría «Ahorro» un mes (menos lo que vuelva de ella): aquí cuenta como ahorrado, no como gasto. */
 const ahoM = (m, soloDia) =>
@@ -635,19 +637,20 @@ function savHistCard() {
     ms = [...Array(12)].map((_, i) => mAdd(cm, i - 11)).filter(m => m >= first),
     planOn = !((S.hidP || {}).inv || []).includes('plan'), // con «Plan de ahorro» (en Inversiones) oculto no se usa el tope
     allT = Object.values(SAVTS).flat(), // todas las cuentas de ahorro juntas
-    mv = allT.filter(t => t.kind === 'aporte' || t.kind === 'retirada'),
     R = ms.map(m => {
       const inc = income(m).reduce((a, x) => a + x.amt, 0),
         aho = ahoM(m),
         sp = Math.max(0, spent(m) - aho),
         tp = planOn ? topeOf(m) : null,
         sv = Math.max(0, spentVar(m) - ahoM(m, 1)),
-        sent = mv.filter(t => mon(t.d) === m).reduce((a, t) => a + t.amt, 0);
+        sent = aho;
       return { m, inc, sp, sav: inc - sp, tp, sv, ok: tp == null ? null : sv <= tp, sent, cur: m === cm };
     });
   const yr = String(now.getFullYear()),
     savY = R.filter(r => r.m.startsWith(yr) && !r.cur).reduce((a, r) => a + r.sav, 0),
-    sentT = mv.reduce((a, t) => a + t.amt, 0),
+    m12 = [...Array(12)].map((_, i) => mAdd(cm, i - 12)).filter(m => m >= first), // últimos 12 meses cerrados
+    sav12 = m12.reduce((a, m) => a + income(m).reduce((b, x) => b + x.amt, 0) - Math.max(0, spent(m) - ahoM(m)), 0),
+    aho12 = m12.reduce((a, m) => a + ahoM(m), 0),
     intT = allT.filter(t => t.kind === 'interes').reduce((a, t) => a + t.amt, 0),
     balL = SAV_ACCS.map(x => savNowOf(x.id)).filter(v => v != null),
     bal = balL.length ? balL.reduce((a, v) => a + v, 0) : null,
@@ -657,7 +660,7 @@ function savHistCard() {
   const mx = Math.max(1, ...R.map(r => Math.abs(r.sav)));
   const bars = R.map(r => {
     const h = ((Math.abs(r.sav) / mx) * 100).toFixed(1),
-      tip = `${cap(mLabel(r.m))}${r.cur ? ' (en curso)' : ''}: ahorrado ${eur(r.sav)}${r.sent ? ` · enviado a la cuenta de ahorro ${eur(r.sent)}` : ''}`;
+      tip = `${cap(mLabel(r.m))}${r.cur ? ' (en curso)' : ''}: ahorrado ${eur(r.sav)}${r.sent ? ` · apartado en «Ahorro» ${eur(r.sent)}` : ''}`;
     return `<div class="ahb${r.cur ? ' on' : ''}${r.sav < 0 ? ' neg' : ''}" title="${tip}" aria-label="${tip}"><div class="tr"><i style="height:${r.sav ? Math.max(3, h) : 0}%"></i></div><em>${MS[+r.m.slice(5)].slice(0, 1).toUpperCase()}</em></div>`;
   }).join('');
   const rows = [...R]
@@ -670,7 +673,7 @@ function savHistCard() {
     'fin',
     'ahist',
     `${I('piggy-bank')} Tu ahorro mes a mes`,
-    `<div class="ahk"><div><span class="mu">Ahorrado en ${yr}</span><b class="${savY < 0 ? 'er' : 'ok'}">${eurR(savY)}</b></div>${bal != null ? `<div><span class="mu">${balL.length > 1 ? 'Cuentas de ahorro' : 'Cuenta de ahorro'}</span><b>${eurR(bal)}</b><small>${intT ? `+${eur(intT)} intereses` : ''}</small></div>` : ''}${!planOn ? '' : T.length ? `<div><span class="mu">Racha en el tope</span><b>${racha} ${racha === 1 ? 'mes' : 'meses'}</b><small>${T.filter(r => r.ok).length}/${T.length} cumplidos</small></div>` : `<div><span class="mu">Racha en el tope</span><b>—</b><small>Desde este mes</small></div>`}</div>
+    `<div class="ahk"><div title="Lo que entró menos lo que gastaste en los últimos 12 meses cerrados"><span class="mu">Ahorrado en 12 meses</span><b class="${sav12 < 0 ? 'er' : 'ok'}">${eurR(sav12)}</b><small>En ${yr}: ${eurR(savY)}</small></div><div title="Movimientos con la categoría «Ahorro» en los últimos 12 meses cerrados"><span class="mu">Apartado en Ahorro</span><b>${eurR(aho12)}</b><small>En 12 meses</small></div>${bal != null ? `<div><span class="mu">${balL.length > 1 ? 'Cuentas de ahorro' : 'Cuenta de ahorro'}</span><b>${eurR(bal)}</b><small>${intT ? `+${eur(intT)} intereses` : ''}</small></div>` : ''}${!planOn ? '' : T.length ? `<div><span class="mu">Racha en el tope</span><b>${racha} ${racha === 1 ? 'mes' : 'meses'}</b><small>${T.filter(r => r.ok).length}/${T.length} cumplidos</small></div>` : `<div><span class="mu">Racha en el tope</span><b>—</b><small>Desde este mes</small></div>`}</div>
     <div class="ahbars" role="img" aria-label="Ahorrado cada mes" style="grid-template-columns:repeat(${R.length},minmax(0,1fr))">${bars}</div>
     <div class="ahrs">${fold('ahr', rows, 3)}</div>`,
     'wide'
