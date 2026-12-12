@@ -520,14 +520,16 @@ async function nuScan(meal) {
 /* ---------- Objetivo ---------- */
 function nuObjForm() {
   const s = NU(),
-    pf = { sexo: 'm', edad: '', alt: '', peso: '', act: 1.375, meta: 0, rep: 'eq', ...((s.obj && s.obj.perf) || {}) };
+    pf = { sexo: 'm', edad: '', alt: '', peso: '', act: 1.375, meta: 0, rep: 'eq', ej: 'no', ...((s.obj && s.obj.perf) || {}) };
   const chips = (k, L) =>
     `<div class="nuopt">${L.map(([v, l, d]) => `<button data-k="${k}" data-v="${v}" class="${String(pf[k]) === String(v) ? 'on' : ''}"><b>${l}</b>${d ? `<span class="mu">${d}</span>` : ''}</button>`).join('')}</div>`;
   const o =
     modal(`<h3>Tu objetivo</h3><p class="mu cksm">Te calculo las calorías con la fórmula de Mifflin-St Jeor, la que usan la mayoría de apps. Es una estimación: si en unas semanas no ves el cambio que buscas, ajústala.</p><div class="fs">
     <div class="seg nuuseg"><button data-k="sexo" data-v="m" class="${pf.sexo === 'm' ? 'on' : ''}">Mujer</button><button data-k="sexo" data-v="h" class="${pf.sexo === 'h' ? 'on' : ''}">Hombre</button></div>
     <div class="nu3"><label>Edad <input id="oe" class="in" type="number" inputmode="numeric" value="${pf.edad}" placeholder="años"></label><label>Altura <input id="oa" class="in" type="number" inputmode="numeric" value="${pf.alt}" placeholder="cm"></label><label>Peso <input id="op" class="in" type="number" inputmode="decimal" value="${pf.peso}" placeholder="kg"></label></div>
-    <h4 class="ckgh2">Actividad</h4>${chips('act', NU_ACT)}
+    <h4 class="ckgh2">Sumar el ejercicio del reloj</h4>${chips('ej', NU_EJ)}
+    <p class="mu cksm nuejn">Se suman las calorías de los entrenos que ves en Salud. Como ya cuentan aparte, tu actividad se calcula como «Poca». En Calorías tienes un interruptor para apagarlo o encenderlo cuando quieras.</p>
+    <div class="nuact"><h4 class="ckgh2">Actividad</h4>${chips('act', NU_ACT)}</div>
     <h4 class="ckgh2">Qué quieres</h4>${chips('meta', NU_META)}
     <h4 class="ckgh2">Reparto</h4>${chips(
       'rep',
@@ -542,6 +544,7 @@ function nuObjForm() {
     pf.alt = pnum(o.querySelector('#oa').value) || '';
     pf.peso = pnum(o.querySelector('#op').value) || '';
     const man = pnum(o.querySelector('#ok2').value) || 0;
+    pf.man = !!man;
     if (man) {
       const rep = (NU_REP.find(r => r[0] === pf.rep) || NU_REP[0])[2];
       return {
@@ -554,9 +557,12 @@ function nuObjForm() {
     return pf.edad && pf.alt && pf.peso ? nuGoal({ ...pf, act: +pf.act, meta: +pf.meta }) : null;
   };
   const upd = () => {
-    const g = read();
+    const g = read(),
+      ej = pf.ej && pf.ej !== 'no';
+    o.querySelector('.nuact').classList.toggle('off', ej);
+    o.querySelector('.nuejn').hidden = !ej;
     out.innerHTML = g
-      ? `<div class="nuqk"><b>${g.kcal.toLocaleString('es-ES')}</b> kcal al día</div><div class="nuqm"><span style="--c:${NU_COL.c}"><b>${g.c} g</b>Carbohidratos</span><span style="--c:${NU_COL.p}"><b>${g.p} g</b>Proteínas</span><span style="--c:${NU_COL.g}"><b>${g.g} g</b>Grasas</span></div>`
+      ? `<div class="nuqk"><b>${g.kcal.toLocaleString('es-ES')}</b> kcal al día${ej ? ' + el ejercicio' : ''}</div><div class="nuqm"><span style="--c:${NU_COL.c}"><b>${g.c} g</b>Carbohidratos</span><span style="--c:${NU_COL.p}"><b>${g.p} g</b>Proteínas</span><span style="--c:${NU_COL.g}"><b>${g.g} g</b>Grasas</span></div>`
       : '<p class="mu cksm">Rellena edad, altura y peso para ver tu objetivo.</p>';
   };
   upd();

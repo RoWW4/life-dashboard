@@ -53,6 +53,8 @@ function nav() {
   document.body.classList.toggle('priv', !showMoney);
 }
 function render() {
+  // Compra está dentro de Menú (pestaña «Compra»): quien vaya a «compra» (Mi día, el menú…) abre esa pestaña.
+  if (view === 'compra') ((view = 'comidas'), (ckTab = 'compra'), (ckW.paso = -1));
   theme();
   bgApply();
   nav();

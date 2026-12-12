@@ -1023,7 +1023,7 @@ function shopAdd(name, qty = 1, price = 0, guess = '') {
   const k = shopKey(name),
     o = S.shopN[k] || { c: 0 },
     p = price || o.p,
-    st = [view === 'compra' && shopTab, o.st, guess].find(x => x && S.stores.includes(x));
+    st = [view === 'comidas' && ckTab === 'compra' && shopTab, o.st, guess].find(x => x && S.stores.includes(x));
   S.shop.push({ id: id(), name, qty, price, done: false, ...(st ? { st } : {}) });
   S.shopN[k] = { n: name, c: o.c + 1, t: TD(), ...(p ? { p } : {}), ...(o.st ? { st: o.st } : {}) };
 }

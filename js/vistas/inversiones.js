@@ -345,7 +345,8 @@ function vInv() {
   SAV_ACCS.forEach(a => (C[a.panel] = savCard(a.id)));
   savUse(savMain()); // «¿Cuánto ganarías?» y sus botones usan la cuenta principal
   C.ganar = ganarCard();
-  VIS.inv = ord('inv', [...SAV_ACCS.map(a => a.panel), 'ganar', 'plan']);
+  C.deseos = wishCard('inv'); // la lista de deseos (antes en Compra), en vistas/compra.js
+  VIS.inv = ord('inv', [...SAV_ACCS.map(a => a.panel), 'ganar', 'plan', 'deseos']);
   return `<div class="hdr"><div><h2>Inversiones</h2><div class="sub help">Tus ahorros y lo que rinden · Los importes se muestran con el ojo</div></div></div>
   <div class="grid">${VIS.inv.map(k => C[k]).join('')}</div>`;
 }

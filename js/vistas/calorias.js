@@ -355,7 +355,9 @@ const NU_REP = [
 ];
 function nuGoal(pf) {
   const base = 10 * pf.peso + 6.25 * pf.alt - 5 * pf.edad + (pf.sexo === 'h' ? 5 : -161),
-    kcal = Math.max(1200, Math.round((base * pf.act + pf.meta) / 10) * 10),
+    // Si se suma el ejercicio del reloj, la base es «poca actividad» para no contarlo dos veces.
+    act = pf.ej && pf.ej !== 'no' ? 1.2 : pf.act,
+    kcal = Math.max(1200, Math.round((base * act + pf.meta) / 10) * 10),
     rep = (NU_REP.find(r => r[0] === pf.rep) || NU_REP[0])[2];
   return {
     kcal,
@@ -364,6 +366,57 @@ function nuGoal(pf) {
     g: Math.round((kcal * rep[2]) / 100 / 9)
   };
 }
+
+/* Ejercicio del reloj: los entrenos de Google Health (tabla health_exercise, los mismos que enseña Salud).
+   Según el objetivo se suman a las calorías del día: «Realista» quita lo que se gastaría igual en reposo
+   durante ese rato y un 20 % más (los relojes suelen exagerar); «Todo» suma lo que diga el reloj. */
+const NU_EJ = [
+  ['no', 'No sumarlo', 'El objetivo es el mismo todos los días'],
+  ['real', 'Realista', 'Recomendado: quita lo que gastarías igual en reposo y lo que el reloj suele exagerar'],
+  ['todo', 'Todo', 'Lo que diga el reloj']
+];
+const nuEx = { L: null, t: 0, on: false };
+function nuExLoad() {
+  if (typeof sb === 'undefined' || !sb || !user || nuEx.on || Date.now() - nuEx.t < 10 * 60000) return;
+  nuEx.on = true;
+  sb.from('health_exercise')
+    .select('day,name,dur_min,kcal')
+    .gte('day', addD(TD(), -14))
+    .then(
+      r => {
+        nuEx.on = false;
+        nuEx.t = Date.now();
+        if (r.error) return logErr('calorias', r.error);
+        nuEx.L = r.data || [];
+        if (view === 'comidas' && ckTab === 'kcal' && !document.querySelector('.ov')) render();
+      },
+      e => ((nuEx.on = false), logErr('calorias', e))
+    );
+}
+const nuExDay = d => {
+  const L = (nuEx.L || (typeof HLE !== 'undefined' && HLE) || []).filter(x => x.day === d);
+  return { L, k: L.reduce((a, x) => a + (+x.kcal || 0), 0) };
+};
+// «mitad» era la opción de antes de «Realista».
+const nuEjMode = o => (m => (m === 'mitad' ? 'real' : m))((o && o.perf && o.perf.ej) || 'no');
+/* Gasto en reposo por minuto (Mifflin-St Jeor del perfil; si falta, uno medio). */
+const nuRestMin = pf =>
+  (pf && pf.peso && pf.alt && pf.edad ? 10 * pf.peso + 6.25 * pf.alt - 5 * pf.edad + (pf.sexo === 'h' ? 5 : -161) : 1400) / 1440;
+const nuExAdd = (d, o) => {
+  const m = nuEjMode(o),
+    X = nuExDay(d);
+  if (m === 'no') return 0;
+  if (m === 'todo') return Math.round(X.k);
+  const r = nuRestMin(o.perf);
+  return Math.round(X.L.reduce((a, x) => a + Math.max(0, (+x.kcal || 0) - r * (+x.dur_min || 0)) * 0.8, 0));
+};
+/* Objetivo de un día: el de siempre más el ejercicio que se suma (los macros crecen en la misma proporción). */
+const nuGoalDay = (d, o) => {
+  if (!o || !o.kcal) return o || {};
+  const ex = nuExAdd(d, o),
+    f = (o.kcal + ex) / o.kcal;
+  return { ...o, kcal: o.kcal + ex, p: Math.round(o.p * f), c: Math.round(o.c * f), g: Math.round(o.g * f), ex };
+};
 
 /* ---------- Pintar ---------- */
 let nuDay = TD();
@@ -382,12 +435,29 @@ const nuBar = (k, l, v, goal) => {
   const f = goal ? Math.min(100, (v / goal) * 100) : 0;
   return `<div class="numac" style="--c:${NU_COL[k]}"><span class="l">${l}</span><span class="t"><i style="width:${f.toFixed(0)}%"></i></span><span class="v"><b>${Math.round(v)}</b>${goal ? ` / ${goal} g` : ' g'}</span></div>`;
 };
-function nuHero(T, o) {
+function nuHero(T, o0) {
+  const o = nuGoalDay(nuDay, o0),
+    m = nuEjMode(o0),
+    X = nuExDay(nuDay),
+    nombres = [...new Set(X.L.map(x => x.name || 'Entreno'))].join(', '),
+    sw = `<input type="checkbox" class="sw" data-a="nuej" aria-label="Sumar el ejercicio a tu objetivo" ${m === 'no' ? '' : 'checked'}>`,
+    // Apagado: una línea fina para poder volver a encenderlo (solo si hay entreno ese día o ya se usó).
+    exTxt = !o0.kcal
+      ? ''
+      : m === 'no'
+        ? X.k || (o0.perf && o0.perf.ej0)
+          ? `<div class="nuex off"><span class="e">🔥</span><span class="g"><span class="mu">Ejercicio del reloj${X.k ? `: ${X.k.toLocaleString('es-ES')} kcal` : ''} · no se suma</span></span>${sw}</div>`
+          : ''
+        : `<div class="nuex"><span class="e">🔥</span><span class="g">${
+            X.k
+              ? `<b>Ejercicio +${o.ex.toLocaleString('es-ES')} kcal</b><span class="mu">${m === 'real' ? `De ${X.k.toLocaleString('es-ES')} kcal del reloj, lo realista` : 'Lo que dice el reloj'} · ${esc(nombres)}</span>`
+              : `<b>Sin ejercicio${nuDay === TD() ? ' aún' : ''}</b><span class="mu">Lo que entrenes con el reloj se sumará solo a tu objetivo</span>`
+          }</span>${sw}</div>`;
   return `<div class="card nuhero"><div class="nuhr">
     <div class="nust"><span class="mu">Comido</span><b>${T.kcal.toLocaleString('es-ES')}</b><span class="mu">kcal</span></div>
     ${nuRing(T.kcal, o.kcal || 0)}
-    <div class="nust"><span class="mu">Objetivo</span><b>${o.kcal ? o.kcal.toLocaleString('es-ES') : '—'}</b><button class="nuobjb" data-a="nuobj">${I('pencil', 'sm')} ${o.kcal ? 'Cambiar' : 'Poner'}</button></div>
-  </div><div class="numacs">${nuBar('c', 'Carbohidratos', T.c, o.c)}${nuBar('p', 'Proteínas', T.p, o.p)}${nuBar('g', 'Grasas', T.g, o.g)}</div></div>`;
+    <div class="nust"><span class="mu">Objetivo</span><b>${o.kcal ? o.kcal.toLocaleString('es-ES') : '—'}</b>${o.ex ? `<span class="mu nuexs">${o0.kcal.toLocaleString('es-ES')} + 🔥${o.ex}</span>` : ''}<button class="nuobjb" data-a="nuobj">${I('pencil', 'sm')} ${o.kcal ? 'Cambiar' : 'Poner'}</button></div>
+  </div>${exTxt}<div class="numacs">${nuBar('c', 'Carbohidratos', T.c, o.c)}${nuBar('p', 'Proteínas', T.p, o.p)}${nuBar('g', 'Grasas', T.g, o.g)}</div></div>`;
 }
 function nuMealCard([m, l, e, , col]) {
   const L = nuDayL(nuDay).filter(x => x.m === m),
@@ -418,11 +488,12 @@ function nuWeek(o) {
   return `<div class="card nuweek"><div class="nuwh"><b>Últimos 7 días</b><span class="mu">${avg ? `Media ${avg.toLocaleString('es-ES')} kcal` : 'Aún sin datos'}</span></div>
   <div class="nubars">${o.kcal ? `<i class="nugl" style="bottom:calc(20px + (100% - 20px) * ${(o.kcal / mx).toFixed(3)})"></i>` : ''}${D.map(
     (d, i) =>
-      `<button class="nub${d === nuDay ? ' on' : ''}${o.kcal && V[i] > o.kcal * 1.05 ? ' over' : ''}" data-a="nuday" data-i="${d}" aria-label="${fd(d)}: ${V[i]} kcal"><span class="c"><i style="height:${((V[i] / mx) * 100).toFixed(1)}%"></i></span><span class="d">${WD[new Date(d + 'T00:00').getDay()]}</span></button>`
+      `<button class="nub${d === nuDay ? ' on' : ''}${o.kcal && V[i] > nuGoalDay(d, o).kcal * 1.05 ? ' over' : ''}" data-a="nuday" data-i="${d}" aria-label="${fd(d)}: ${V[i]} kcal"><span class="c"><i style="height:${((V[i] / mx) * 100).toFixed(1)}%"></i></span><span class="d">${WD[new Date(d + 'T00:00').getDay()]}</span></button>`
   ).join('')}</div></div>`;
 }
 const nuDayTxt = d => (d === TD() ? 'Hoy' : d === addD(TD(), -1) ? 'Ayer' : fdc(d));
 function vCalorias() {
+  nuExLoad();
   const o = NU().obj || {},
     T = nuSum(nuDayL(nuDay));
   return `<div class="nudnav"><button class="ib" data-a="nuday" data-i="${addD(nuDay, -1)}" aria-label="Día anterior">${I('chevron-left')}</button><b>${nuDayTxt(nuDay)}</b><button class="ib" data-a="nuday" data-i="${addD(nuDay, 1)}" aria-label="Día siguiente" ${nuDay >= TD() ? 'disabled' : ''}>${I('chevron-right')}</button></div>

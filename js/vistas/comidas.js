@@ -674,10 +674,11 @@ function ckPaso3() {
   );
 }
 
-/* Pestañas de Menú: las calorías del día o las recetas (vistas/calorias.js). Se recuerda la última en este dispositivo. */
+/* Pestañas de Menú: las calorías del día (vistas/calorias.js), las recetas o la lista de la compra (vistas/compra.js).
+   Se recuerda la última en este dispositivo. */
 let ckTab = (() => {
   try {
-    return localStorage.getItem('ldb-cktab') === 'rec' ? 'rec' : 'kcal';
+    return (t => (t === 'rec' || t === 'compra' ? t : 'kcal'))(localStorage.getItem('ldb-cktab'));
   } catch (e) {
     return 'kcal';
   }
@@ -685,17 +686,18 @@ let ckTab = (() => {
 const ckTabs = () =>
   `<div class="seg dtabs cktabs" role="tablist" aria-label="Menú">${[
     ['kcal', 'Calorías'],
-    ['rec', 'Recetas']
+    ['rec', 'Recetas'],
+    ['compra', 'Compra', S.shop.filter(x => !x.done).length]
   ]
     .map(
-      ([k, l]) =>
-        `<button role="tab" class="${ckTab === k ? 'on' : ''}" aria-selected="${ckTab === k}" data-a="cktab" data-i="${k}">${l}</button>`
+      ([k, l, n]) =>
+        `<button role="tab" class="${ckTab === k ? 'on' : ''}" aria-selected="${ckTab === k}" data-a="cktab" data-i="${k}">${l}${n ? ` <span class="cnt">${n}</span>` : ''}</button>`
     )
     .join('')}</div>`;
 function vComidas() {
   VIS.comidas = [];
   if (ckW.paso < 0)
-    return `<div class="hdr dinh"><div><h2>Menú</h2></div></div>${ckTabs()}${ckTab === 'kcal' ? `<div class="nuwrap">${vCalorias()}</div>` : `<div class="ckwiz">${ckHome()}</div>`}`;
+    return `<div class="hdr dinh"><div><h2>Menú</h2></div></div>${ckTabs()}${ckTab === 'compra' ? (h => ((VIS.comidas = VIS.compra || []), h))(vCompra()) : ckTab === 'kcal' ? `<div class="nuwrap">${vCalorias()}</div>` : `<div class="ckwiz">${ckHome()}</div>`}`;
   const body = [ckPaso0, ckPaso1, ckPaso2, ckPaso3][ckW.paso] || ckPaso0;
   return `<div class="hdr dinh"><div><h2>¿Qué cocino hoy?</h2></div></div><div class="ckwiz">${ckTop()}<div class="ckstep2">${body()}</div></div>`;
 }

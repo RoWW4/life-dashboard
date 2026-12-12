@@ -51,14 +51,6 @@ const shopIco = n => pickIco(SHOP_IC, n, [0, 'shopping-basket', '#34c77b']);
 let shopQEdit = false; // «Quitar» en las más usadas: tocar una la borra de la lista de sugerencias (no se guarda)
 /* Tiendas: pestaña abierta ('' = todas; no se guarda) y color de cada una (las conocidas, el suyo; las demás, de una paleta). */
 let shopTab = '';
-/* Pestañas de Compra: «Lista de la compra» o «Deseos» (se recuerda en este dispositivo). */
-let shopSec = (() => {
-  try {
-    return localStorage.getItem('ldb-shopsec') === 'deseos' ? 'deseos' : 'lista';
-  } catch (e) {
-    return 'lista';
-  }
-})();
 const STC = {
     mercadona: '#e5392f',
     lidl: '#f5c400',
@@ -146,20 +138,6 @@ function vCompra() {
       )
       .join('');
   const tabs = `<div class="stbar"><div class="sttabs" role="tablist" aria-label="Tienda"><button class="sttab${shopTab ? '' : ' on'}" role="tab" aria-selected="${!shopTab}" data-a="stt" data-i="">Todas</button>${S.stores.map(n => `<button class="sttab${shopTab === n ? ' on' : ''}" role="tab" aria-selected="${shopTab === n}" style="${stVar(n)}" data-a="stt" data-i="${esc(n)}">${esc(n)}${(c => (c ? ` <b>${c}</b>` : ''))(P0.filter(x => x.st === n).length)}</button>`).join('')}</div><button class="sttab ed" data-a="shv" aria-label="${S.shopView === 'mos' ? 'Ver en lista' : 'Ver en cuadrados'}" title="${S.shopView === 'mos' ? 'Ver en lista' : 'Ver en cuadrados'}">${I(S.shopView === 'mos' ? 'list' : 'layout-grid', 'sm')}</button><button class="sttab ed" data-a="stm" aria-label="Añadir o quitar tiendas" title="Añadir o quitar tiendas">${I('settings', 'sm')}</button></div>`;
-  const nW = S.wish.filter(w => !w.done).length,
-    secTabs = `<div class="seg dtabs" role="tablist" aria-label="Compra">${[
-      ['lista', 'Lista de la compra', P0.length],
-      ['deseos', 'Lista de deseados', nW]
-    ]
-      .map(
-        ([k, l, n]) =>
-          `<button role="tab" class="${shopSec === k ? 'on' : ''}" aria-selected="${shopSec === k}" data-a="shs" data-i="${k}">${l}${n ? ` <span class="cnt">${n}</span>` : ''}</button>`
-      )
-      .join('')}</div>`;
-  if (shopSec === 'deseos') {
-    VIS.compra = ['deseos'];
-    return `<div class="hdr dinh"><div><h2>Compra</h2></div></div>${secTabs}<div class="grid2">${wishCard().replace('class="card ', 'class="card wide ')}</div>`;
-  }
   // Recientes (como en Bring!): lo comprado (un toque lo vuelve a poner en la lista) y, después, lo que más se añade
   // y no está ya en la lista (un toque lo añade). «Quitar» borra productos de los que más se añaden.
   const pend = new Set(P0.map(x => shopKey(x.name))),
@@ -177,7 +155,8 @@ function vCompra() {
           ? `<div class="shgh">Lo que más compras<button class="link shvac" data-a="sqe">${shopQEdit ? 'Hecho' : 'Quitar'}</button></div><div class="shgrid">${Q.map(([k, o]) => (([, ic, c]) => `<div class="shtile mini${shopQEdit ? ' del' : ''}" style="--c:${c}"><button class="shtb" data-a="sq" data-i="${esc(k)}" aria-label="${shopQEdit ? 'Quitar' : 'Añadir'} ${esc(o.n)}"><span class="shti">${I(shopQEdit ? 'x' : ic)}</span><span class="shtn">${esc(o.n)}</span></button></div>`)(shopIco(o.n))).join('')}</div>`
           : '')
       : empty('Aquí saldrá lo que compres, para volver a añadirlo con un toque.');
-  return `<div class="hdr dinh"><div><h2>Compra</h2></div></div>${secTabs}${est || real ? `<div class="sub shsub">Estimado pendiente ${eur(est)} · Comprado ${eur(real)}</div>` : ''}
+  // Va dentro de Menú, en su pestaña «Compra» (vistas/comidas.js pone el título y las pestañas).
+  return `${est || real ? `<div class="sub shsub">Estimado pendiente ${eur(est)} · Comprado ${eur(real)}</div>` : ''}
   <div class="card"><div class="f shf"><span class="shin"><input id="s1" placeholder="Producto…" aria-label="Producto"><button class="inb" data-a="vs" aria-label="Dictar" title="Dictar">${I('mic')}</button></span><input id="s2" type="number" min="1" value="1" aria-label="Cantidad"><input id="s3" type="number" step="0.01" min="0" placeholder="Precio/ud (opcional)" aria-label="Precio por unidad"><button class="btn" data-a="as">Añadir</button></div>${SCAN_OK ? `<button class="btn shscan" data-a="scan">${I('scan-barcode')} Escanear productos</button>` : ''}</div>
   ${(() => {
     const C = {
@@ -665,7 +644,8 @@ const wHost = u => {
   }
 };
 const wUrl = u => (/^https?:\/\//i.test(u) ? u : '');
-function wishCard() {
+/* Lista de deseos: es un panel de Finanzas → Inversiones (v = sección donde se pinta, para moverlo y ordenarlo allí). */
+function wishCard(v = 'inv') {
   const L = S.wish.filter(w => !w.done),
     D = S.wish.filter(w => w.done).sort((a, b) => b.done.localeCompare(a.done)),
     tot = L.reduce((a, w) => a + (+w.p || 0), 0),
@@ -692,7 +672,7 @@ function wishCard() {
       `<div class="row wdn"><span class="g"><span class="tt">${esc(w.n)}</span><span class="mu">Comprado el ${fd(w.done)}</span></span><span class="amt">${w.p ? eur(+w.p) : ''}</span><button class="ib" data-a="wu" data-i="${w.id}" title="Volver a la lista" aria-label="Volver a la lista">${I('refresh-cw')}</button></div>`
   );
   return panel(
-    'compra',
+    v,
     'deseos',
     `${I('heart')} Lista de deseos <span class="cnt">· ${L.length}</span>`,
     `<div class="f wadd"><input id="w1" placeholder="¿Qué te gustaría?" aria-label="Deseo"><input id="w2" inputmode="decimal" placeholder="Precio" aria-label="Precio"><button class="btn" data-a="wa">${I('plus', 'sm')} Añadir</button></div>` +
