@@ -136,6 +136,16 @@ const nuXn = (xn, _, n, c) => {
     .map(([l, v]) => `<span>${l} <b>${fmtN((v * g) / 100)} g</b></span>`)
     .join('')}</div>`;
 };
+/* Comidas para elegir (o mover un alimento a otra) dentro de una ventana. */
+const nuMealChips = meal =>
+  `<div class="ckchs numsel numv">${NU_MEAL.map(([k, l, e]) => `<button class="ckch${k === meal ? ' on' : ''}" data-m="${k}" aria-pressed="${k === meal}">${e} ${l}</button>`).join('')}</div>`;
+const nuMealPick = (o, e, set) => {
+  const mb = e.target.closest('[data-m]');
+  if (!mb) return false;
+  set(mb.dataset.m);
+  o.querySelectorAll('[data-m]').forEach(b => (b.classList.toggle('on', b === mb), b.setAttribute('aria-pressed', b === mb)));
+  return true;
+};
 /* Cantidad: se elige la ración (1 huevo, capa fina, plato pequeño…) o gramos, y cuántas. ed = apunte que se edita. */
 function nuQtyForm(f, meal, ed) {
   if (!f) return;
@@ -157,7 +167,8 @@ function nuQtyForm(f, meal, ed) {
   let qv = pre && (pre.u === 'g' || pre.u === 'ud') ? pre.q : pi < 0 ? 100 : 1;
   const k1 = g => Math.round((f.b[0] * g) / 100);
   const o =
-    modal(`<div class="nuqh"><span class="nuqe">${f.e || '🍽️'}</span><div><h3>${esc(f.n)}</h3><span class="mu">${NU_MEAL.find(x => x[0] === meal)[1]}</span></div></div>
+    modal(`<div class="nuqh"><span class="nuqe">${f.e || '🍽️'}</span><div><h3>${esc(f.n)}</h3>${ed ? '' : `<span class="mu">${NU_MEAL.find(x => x[0] === meal)[1]}</span>`}</div></div>
+    ${ed ? `<h4 class="ckgh2 nuqt">En qué comida</h4>${nuMealChips(meal)}` : ''}
     <h4 class="ckgh2 nuqt">¿Cuánto?</h4>
     <div class="nupo">${P.map(([un, g], i) => `<button data-p="${i}" class="${i === pi ? 'on' : ''}"><b>${esc(cap(un))}</b><span>${fmtN(g)} g · ${k1(g)} kcal</span></button>`).join('')}<button data-p="-1" class="${pi < 0 ? 'on' : ''}"><b>En gramos</b><span>${k1(100)} kcal / 100 g</span></button></div>
     ${mf ? `<button class="link nuajr" data-x="ajr">${I('pencil', 'sm')} Ajustar ración (lo que pone el paquete)</button>` : ''}
@@ -179,6 +190,7 @@ function nuQtyForm(f, meal, ed) {
   upd();
   inp.addEventListener('input', upd);
   o.addEventListener('click', e => {
+    if (nuMealPick(o, e, v => (meal = v))) return;
     const pb = e.target.closest('[data-p]');
     if (pb && +pb.dataset.p !== pi) {
       // Al pasar a gramos se mantiene la misma cantidad de comida; al elegir otra ración, 1.
@@ -246,9 +258,11 @@ function nuPut(x, nuevo) {
   const s = NU(),
     L = (s.dia[nuDay] = s.dia[nuDay] || []),
     i = L.findIndex(y => y.id === x.id);
+  const antes = i >= 0 ? L[i].m : '';
   i >= 0 ? (L[i] = x) : L.push(x);
   ch();
   if (nuevo) toast(`${x.e} ${x.n} · ${x.kcal} kcal`);
+  else if (antes && antes !== x.m) toast(`${x.e} ${x.n} · pasado a ${NU_MEAL.find(m => m[0] === x.m)[1]}`);
 }
 function nuDel(i) {
   const s = NU(),
@@ -267,7 +281,8 @@ function nuDel(i) {
 /* «Rápido»: solo calorías (y, si se quiere, proteínas, hidratos y grasas), sin buscar nada. */
 function nuQuick(meal, ed) {
   const x = ed || { n: '', kcal: '', p: '', c: '', g: '' };
-  const o = modal(`<h3>${ed ? 'Editar' : 'Añadir rápido'}</h3><div class="fs">
+  let m2 = ed ? ed.m : meal;
+  const o = modal(`<h3>${ed ? 'Editar' : 'Añadir rápido'}</h3>${ed ? nuMealChips(m2) : ''}<div class="fs">
     <label>Qué era <input id="qn" class="in" value="${esc(x.n)}" placeholder="Por ejemplo: menú del día"></label>
     <label>Calorías <input id="qk" class="in" type="number" inputmode="numeric" min="0" value="${x.kcal}" placeholder="kcal"></label>
     <div class="nu3"><label>Proteínas <input id="qp" class="in" type="number" inputmode="decimal" min="0" value="${x.p}" placeholder="g"></label><label>Hidratos <input id="qc" class="in" type="number" inputmode="decimal" min="0" value="${x.c}" placeholder="g"></label><label>Grasas <input id="qg" class="in" type="number" inputmode="decimal" min="0" value="${x.g}" placeholder="g"></label></div>
@@ -275,12 +290,13 @@ function nuQuick(meal, ed) {
     <div class="acts">${ed ? `<button class="btn ghost" data-x="del" style="color:var(--er)">${I('trash-2', 'sm')} Quitar</button>` : ''}<span class="sp"></span><button class="btn ghost" data-close>Cancelar</button><button class="btn" id="ok">${ed ? 'Guardar' : 'Añadir'}</button></div>`);
   const v = s => pnum(o.querySelector(s).value) || 0;
   o.querySelector('[data-x="del"]')?.addEventListener('click', () => (o.remove(), nuDel(ed.id)));
+  o.addEventListener('click', e => nuMealPick(o, e, v => (m2 = v)));
   o.querySelector('#ok').onclick = () => {
     if (!v('#qk')) return toast('Pon las calorías');
     nuPut(
       {
         id: ed ? ed.id : id(),
-        m: ed ? ed.m : meal,
+        m: m2,
         n: o.querySelector('#qn').value.trim() || 'Comida rápida',
         e: '⚡',
         q: 1,
