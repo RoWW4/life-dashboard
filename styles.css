@@ -460,6 +460,7 @@ input[type=checkbox].ck:focus-visible{outline:2px solid var(--ac);outline-offset
 .cal .dots{align-items:center;height:10px}.cal .dots .i.bd{width:11px;height:11px;color:var(--bday);stroke-width:2.5}
 .cal button.bdy{background:color-mix(in srgb,var(--bday) 18%,transparent)}
 .cal button.sel .dots .i.bd{color:#fff}
+.cal .dots .i.cr,.calk .i.cr{width:11px;height:11px;color:var(--c,#22c3b4);stroke-width:2.5}.cal button.sel .dots .i.cr{color:#fff}
 .cal button.vac{background:var(--oks)}
 .cal button.hol{color:var(--er);font-weight:650;background:var(--ers)}
 .cal button.sal{background:var(--roses);color:var(--rose);font-weight:650}

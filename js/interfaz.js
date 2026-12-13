@@ -714,6 +714,8 @@ const perRow = p =>
 const holRow = h =>
   `<div class="row">${tile('sparkles', '#ff5d5d')}<span class="g">${esc(h.n)}<span class="meta"><span class="mu">${S.localHol.some(x => x.d === h.d && x.n === h.n) ? 'Festivo local' : 'Festivo'}</span></span></span><span class="when">${cap(rel(h.d))}</span>${S.localHol.some(x => x.d === h.d && x.n === h.n) ? `<button class="ib" data-a="dlhc" data-i="${h.d}" aria-label="Eliminar el festivo «${esc(h.n)}»" title="Eliminar">${I('x')}</button>` : ''}</div>`;
 
+const xRow = (o, x) =>
+  `<div class="row">${tile(o.ic, o.col)}<span class="g">${esc(x.n)}<span class="meta"><span class="mu">${esc(x.sub)}</span></span></span><button class="ib" data-a="go" data-i="${o.v}" aria-label="Ver «${esc(x.n)}» en ${o.v === 'coche' ? 'Coche' : 'Mascotas'}" title="Ver">${I('chevron-right')}</button></div>`;
 function calHTML() {
   const y = cm.getFullYear(),
     mo = cm.getMonth(),
@@ -721,7 +723,15 @@ function calHTML() {
     n = new Date(y, mo + 1, 0).getDate(),
     sd = selD || TD();
   const sm = salDays(),
-    sTip = k => (sm.has(k) ? (sm.get(k) ? 'Salud (previsto)' : 'Salud') : '');
+    sTip = k => (sm.has(k) ? (sm.get(k) ? 'Salud (previsto)' : 'Salud') : ''),
+    cd = carDays(),
+    // Fechas de otras secciones (Coche, Mascotas): icono en el día y línea al tocarlo.
+    XS = [
+      ['coche', 'car', '#22c3b4', k => cd.get(k) || []],
+      ['mascotas', 'paw-print', PETC, petDay]
+    ],
+    xOn = k => XS.map(([v, ic, col, f]) => ({ v, ic, col, L: f(k) })).filter(o => o.L.length);
+  let xAny = new Set();
   let c = ['L', 'M', 'X', 'J', 'V', 'S', 'D'].map(d => `<div class="wd">${d}</div>`).join('') + '<div></div>'.repeat(off);
   for (let d = 1; d <= n; d++) {
     const k = y + '-' + p2(mo + 1) + '-' + p2(d),
@@ -729,19 +739,40 @@ function calHTML() {
       cb = dt.filter(t => t.area === 'Cumpleaños').length,
       q = dt.length - cb,
       h = holOn(k),
-      v = perOn(k);
-    const tip = [...dt.filter(t => t.area === 'Cumpleaños').map(t => t.title), ...h.map(x => x.n), ...v.map(x => x.name), sTip(k)]
+      v = perOn(k),
+      xs = xOn(k);
+    xs.forEach(o => xAny.add(o.v));
+    const tip = [
+      ...dt.filter(t => t.area === 'Cumpleaños').map(t => t.title),
+      ...h.map(x => x.n),
+      ...v.map(x => x.name),
+      sTip(k),
+      ...xs.flatMap(o => o.L.map(x => x.n))
+    ]
       .filter(Boolean)
       .join(' · ');
-    c += `<button class="${k === TD() ? 't' : ''} ${k === sd ? 'sel' : ''} ${h.length ? 'hol' : ''} ${v.length ? 'vac' : ''} ${cb ? 'bdy' : ''} ${sm.has(k) ? (sm.get(k) ? 'sal salp' : 'sal') : ''}" data-a="sd" data-i="${k}" aria-label="${fd(k)}${tip ? ' · ' + esc(tip) : ''}" ${tip ? `title="${esc(tip)}"` : ''}>${d}<span class="dots">${cb ? I('cake', 'bd') : ''}${'<i></i>'.repeat(Math.min(q, cb ? 2 : 3))}</span></button>`;
+    c += `<button class="${k === TD() ? 't' : ''} ${k === sd ? 'sel' : ''} ${h.length ? 'hol' : ''} ${v.length ? 'vac' : ''} ${cb ? 'bdy' : ''} ${sm.has(k) ? (sm.get(k) ? 'sal salp' : 'sal') : ''}" data-a="sd" data-i="${k}" aria-label="${fd(k)}${tip ? ' · ' + esc(tip) : ''}" ${tip ? `title="${esc(tip)}"` : ''}>${d}<span class="dots">${cb ? I('cake', 'bd') : ''}${xs.map(o => I(o.ic, 'cr" style="--c:' + o.col)).join('')}${'<i></i>'.repeat(Math.max(0, Math.min(q, 3 - (cb ? 1 : 0) - xs.length)))}</span></button>`;
   }
   const isT = sd === TD(),
     dl = isT ? [] : S.tasks.filter(t => t.due === sd && !oldDone(t)).sort((a, b) => (a.tm || '').localeCompare(b.tm || '')),
     hl = holOn(sd),
     vl = perOn(sd);
   const sl = sm.has(sd) ? `<div class="row">${tile('heart-pulse', 'var(--rose)')}<span class="g">${sTip(sd)}</span></div>` : '';
-  const day = hl.map(holRow).join('') + sl + vl.map(perRow).join('') + dl.map(t => taskRow(t)).join('');
-  return `<div class="calh"><button class="ib" data-a="pm" data-i="-1" aria-label="Mes anterior">${I('chevron-left')}</button><b>${cap(new Intl.DateTimeFormat('es-ES', { month: 'long', year: 'numeric' }).format(cm))}</b><button class="ib" data-a="pm" data-i="1" aria-label="Mes siguiente">${I('chevron-right')}</button></div><div class="cal">${c}</div><div class="calk"><span><i class="kh"></i>Festivo</span><span><i class="kv"></i>Vacaciones</span>${sm.size ? '<span><i class="ksp"></i>Salud</span>' : ''}<span><i class="kt"></i>Tareas</span><span><i class="kbd"></i>Cumpleaños</span></div><div class="dh dhx"><span>${isT ? 'Hoy' : rel(sd)} · ${fd(sd)}</span><button class="btn ghost sm" data-a="dm" data-i="${sd}">${I('plus', 'sm')} Añadir</button></div>${day || (isT ? '' : empty('Nada este día.'))}`;
+  const day =
+    hl.map(holRow).join('') +
+    sl +
+    vl.map(perRow).join('') +
+    xOn(sd)
+      .flatMap(o => o.L.map(x => xRow(o, x)))
+      .join('') +
+    dl.map(t => taskRow(t)).join('');
+  return `<div class="calh"><button class="ib" data-a="pm" data-i="-1" aria-label="Mes anterior">${I('chevron-left')}</button><b>${cap(new Intl.DateTimeFormat('es-ES', { month: 'long', year: 'numeric' }).format(cm))}</b><button class="ib" data-a="pm" data-i="1" aria-label="Mes siguiente">${I('chevron-right')}</button></div><div class="cal">${c}</div><div class="calk"><span><i class="kh"></i>Festivo</span><span><i class="kv"></i>Vacaciones</span>${sm.size ? '<span><i class="ksp"></i>Salud</span>' : ''}<span><i class="kt"></i>Tareas</span><span><i class="kbd"></i>Cumpleaños</span>${XS.filter(
+    ([v]) => xAny.has(v)
+  )
+    .map(([v, ic, col]) => `<span>${I(ic, 'cr" style="--c:' + col)}${v === 'coche' ? 'Coche' : 'Mascotas'}</span>`)
+    .join(
+      ''
+    )}</div><div class="dh dhx"><span>${isT ? 'Hoy' : rel(sd)} · ${fd(sd)}</span><button class="btn ghost sm" data-a="dm" data-i="${sd}">${I('plus', 'sm')} Añadir</button></div>${day || (isT ? '' : empty('Nada este día.'))}`;
 }
 function bankAlerts() {
   const a = [];

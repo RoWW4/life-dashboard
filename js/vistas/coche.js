@@ -251,6 +251,18 @@ function carNext(c = carR(), K = carKm(c)) {
   ];
   return L.sort((a, b) => LV[a.lvl] - LV[b.lvl] || a.d.localeCompare(b.d));
 }
+/* Calendario: fechas del coche por día (mantenimientos con fecha: ITV, pre-ITV…; no las estimadas por km). */
+function carDays() {
+  const M = new Map();
+  if (!S.car) return M;
+  const c = carR(),
+    K = carKm(c);
+  c.mt.forEach(x => {
+    const d = carMt(x, K).nd;
+    if (d) M.set(d, [...(M.get(d) || []), { n: carMtName(x), sub: 'Coche' }]);
+  });
+  return M;
+}
 /* Avisos para Mi día: los mantenimientos en rojo y el depósito bajo. */
 const carWarn = () => (S.car ? carNext().filter(o => (o.k === 'mt' || o.k === 'kia') && o.lvl === 'er') : []);
 /* Gastos: los movimientos con categoría Coche (también las partes de un gasto dividido; las devoluciones restan). */

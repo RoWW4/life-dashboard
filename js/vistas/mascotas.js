@@ -116,6 +116,22 @@ const petWarn = () =>
       return b && b.n <= 1 ? [{ d: b.d, ic: 'cake', t: 'Cumple ' + (p.n || 'tu mascota') + ' (' + b.age + ')' }] : [];
     })()
   ]);
+/* Calendario: de cada mascota, la próxima dosis de cada vacuna, el cumpleaños (el del año que se mira) y las visitas al
+   veterinario de hoy en adelante. Devuelve los de un día. */
+function petDay(k) {
+  return petsR().flatMap(p => {
+    const nm = p.n || 'Mascota',
+      L = petVac(p)
+        .filter(o => o.v.nx === k)
+        .map(o => ({ n: o.v.n, sub: nm + ' · Vacuna' }));
+    if (/^\d{4}-\d{2}-\d{2}$/.test(p.born || '') && p.born < k && (p.born.slice(5) === '02-29' ? '02-28' : p.born.slice(5)) === k.slice(5))
+      L.push({ n: 'Cumple ' + nm + ' (' + (+k.slice(0, 4) - +p.born.slice(0, 4)) + ')', sub: 'Mascotas' });
+    (p.med || [])
+      .filter(v => v.d === k && k >= TD())
+      .forEach(v => L.push({ n: v.what || 'Visita al veterinario', sub: nm + ' · Veterinario' }));
+    return L;
+  });
+}
 /* Icono y color de cada cosa del historial médico, según lo que fue. */
 const PET_MT = [
   [/fractur|hueso|pata|golpe|caida|herida/, 'triangle-alert', '#ff6b6b'],
