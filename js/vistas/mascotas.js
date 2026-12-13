@@ -121,8 +121,10 @@ const petWarn = () =>
 function petDay(k) {
   return petsR().flatMap(p => {
     const nm = p.n || 'Mascota',
+      // Si ya hay una tarea de vacunación de esta mascota ese día, la tarea basta (no se repite).
+      tk = S.tasks.some(t => t.due === k && /vacun|desparasit/.test(nt(t.title)) && nt(t.title).includes(nt(nm))),
       L = petVac(p)
-        .filter(o => o.v.nx === k)
+        .filter(o => o.v.nx === k && !tk)
         .map(o => ({ n: o.v.n, sub: nm + ' · Vacuna' }));
     if (/^\d{4}-\d{2}-\d{2}$/.test(p.born || '') && p.born < k && (p.born.slice(5) === '02-29' ? '02-28' : p.born.slice(5)) === k.slice(5))
       L.push({ n: 'Cumple ' + nm + ' (' + (+k.slice(0, 4) - +p.born.slice(0, 4)) + ')', sub: 'Mascotas' });
