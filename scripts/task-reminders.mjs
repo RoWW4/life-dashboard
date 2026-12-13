@@ -163,15 +163,18 @@ const itvNext = (reg, after) => {
   while (after && d <= addDay(after, 30)) { y += y >= 10 ? 1 : 2; d = addM(r, y * 12); }
   return d;
 };
+// Si ya hay cita (una «última vez» futura o una fecha fija posterior a la última vez), manda la cita.
+const cita = x => (ISO.test(x.ld || '') && x.ld > today ? x.ld : ISO.test(x.nd || '') && (!x.ld || x.nd > x.ld) ? x.nd : '');
 const itvDate = x => {
   if (!carReg || !/\bitv\b/i.test(x.n)) return '';
+  if (cita(x)) return cita(x);
   if (!/pre-?\s?itv/i.test(x.n)) return itvNext(carReg, x.ld);
   const itv = carMt.find(m => m !== x && /\bitv\b/i.test(m.n) && !/pre-?\s?itv/i.test(m.n)),
-    n = itvNext(carReg, itv && itv.ld), pre = addDay(n, -30);
+    n = (itv && cita(itv)) || itvNext(carReg, itv && itv.ld), pre = addDay(n, -30);
   return x.ld && x.ld >= addDay(n, -90) ? addDay(itvNext(carReg, n), -30) : pre;
 };
 if (+P.hour >= 9) for (const x of carMt) {
-  const nd = itvDate(x) || (ISO.test(x.nd || '') ? x.nd : ISO.test(x.ld || '') && +x.m > 0 ? addM(x.ld, +x.m) : '');
+  const nd = itvDate(x) || (ISO.test(x.ld || '') && x.ld > today ? x.ld : '') || (ISO.test(x.nd || '') ? x.nd : ISO.test(x.ld || '') && +x.m > 0 ? addM(x.ld, +x.m) : '');
   if (!nd) continue;
   const left = Math.round((Date.parse(nd) - Date.parse(today)) / DAY);
   if (left < 0) continue;

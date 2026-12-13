@@ -120,7 +120,9 @@ function carKm(c = carR()) {
    los 10 años, cada año. carItvNext da la siguiente después de «after» (la última pasada; sin ella, la primera); una ITV
    pasada hasta 30 días antes de su fecha cuenta para esa fecha. La revisión pre-ITV va 30 días antes de la ITV que toca;
    hecha en los 3 meses antes de esa ITV, ya cuenta para ella. Con matrícula, estas fechas salen solas (no del periodo).
-   El robot de avisos (scripts/task-reminders.mjs) hace la misma cuenta. */
+   Si ya hay cita, manda la cita: una «Última vez» futura (la cita apuntada ahí) o la «Próxima fecha fija» posterior a la
+   última vez. El robot de avisos (scripts/task-reminders.mjs) hace la misma cuenta. */
+const carCita = x => (x.ld && x.ld > TD() ? x.ld : x.nd && (!x.ld || x.nd > x.ld) ? x.nd : '');
 const CAR_PRE = /pre-?\s?itv/i,
   CAR_ITV = /\bitv\b/i;
 function carItvNext(reg, after) {
@@ -138,16 +140,17 @@ function carItvDate(x) {
   const c = S.car || {},
     reg = (c.info || {}).reg;
   if (!reg || !CAR_ITV.test(x.n || '')) return '';
+  if (carCita(x)) return carCita(x);
   if (!CAR_PRE.test(x.n)) return carItvNext(reg, x.ld);
   const itv = (c.mt || []).find(m => m !== x && CAR_ITV.test(m.n || '') && !CAR_PRE.test(m.n)),
-    n = carItvNext(reg, itv && itv.ld),
+    n = (itv && carCita(itv)) || carItvNext(reg, itv && itv.ld),
     pre = addD(n, -30);
   return x.ld && x.ld >= addD(n, -90) ? addD(carItvNext(reg, n), -30) : pre;
 }
 /* Nombre en la lista: «Primera ITV» pasa a «ITV» cuando ya se ha pasado la primera. */
 const carMtName = x => (x.ld && /^primera itv$/i.test((x.n || '').trim()) ? 'ITV' : x.n);
 function carMt(x, K) {
-  const nd = carItvDate(x) || x.nd || (x.ld && +x.m ? addM(x.ld, +x.m) : ''),
+  const nd = carItvDate(x) || (x.ld > TD() ? x.ld : '') || x.nd || (x.ld && +x.m ? addM(x.ld, +x.m) : ''),
     nk = hasN(x.lk) && +x.km ? +x.lk + +x.km : null,
     dL = nd ? dayDiff(nd) : null,
     kL = nk !== null && K.cur !== null ? nk - K.cur : null,
