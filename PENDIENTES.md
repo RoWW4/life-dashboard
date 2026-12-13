@@ -8,3 +8,6 @@ Solo lo importante que queda por decidir o hacer. **No hacerlo hasta que la due�
 
 ## Coche
 - «Cambiar de coche» (cuando haga falta): botón en la Ficha que guarde el coche actual en «Coches anteriores» (ficha, historial, km y conducción; solo para consultar, sin avisos) y empiece uno nuevo con su matriculación, para que ITV, pre-ITV y mantenimientos se calculen con la edad del coche nuevo. Revisar entonces el robot de Kia Connect (`scripts/kia-km.py`): elegir el coche si la cuenta tiene más de uno, o dejar de usarlo si es de otra marca.
+
+## Supabase
+- 13/12/2026: las fotos de las recetas propias (Menú) van dentro de los datos del panel, así que se repiten en cada copia automática (`ldb_state_hist`) y son la mayor parte del espacio. Idea: guardarlas en Supabase Storage (mismo proyecto, límite aparte) y que la receta guarde solo el enlace; pasar allí las fotos que ya hay. A tener en cuenta: las fotos necesitarían internet para verse y la copia diaria de Drive no las incluiría.
