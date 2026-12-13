@@ -89,6 +89,23 @@ test('coche: avisa 7 días antes de una fecha de «Lo próximo» y no si falta m
   if (h >= 9) assert.match(msg.body.text, /Prueba ITV/);
 });
 
+test('mascotas: avisa 7 días antes de la próxima vacuna (en un solo mensaje) y no si ya hay tarea ese día', async () => {
+  const d = n => new Date(Date.now() + n * 864e5).toLocaleDateString('en-CA', { timeZone: 'Europe/Madrid' });
+  const pets = [
+    { id: 'p1', n: 'Prueba', vac: [{ n: 'Vacuna A', d: d(-360), nx: d(5) }, { n: 'Vacuna B', d: d(-360), nx: d(5) }, { n: 'Vacuna A', d: d(-725), nx: d(-360) }] },
+    { id: 'p2', n: 'Otra', vac: [{ n: 'Vacuna A', d: d(-360), nx: d(5) }] }
+  ];
+  const tasks = [{ id: 't1', title: 'Vacunación OTRA', due: d(5), done: false }];
+  const { code, calls } = await run(tasks, () => [200, { ok: true, result: { message_id: 9 } }], { pets });
+  assert.equal(code, 0);
+  const h = +new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Madrid', hour: '2-digit', hourCycle: 'h23' }).format(new Date());
+  const k = marks(calls).filter(x => x.startsWith('pet:'));
+  if (h >= 9) assert.deepEqual(k, [`pet:p1:${d(5)}:7`], 'un aviso para la primera; la segunda ya tiene tarea');
+  else assert.deepEqual(k, [], 'antes de las 9:00 no avisa');
+  const msg = calls.find(c => c.u.startsWith('/botTEST/sendMessage') && /💉/.test(c.body.text));
+  if (h >= 9) assert.match(msg.body.text, /Prueba: Vacuna A y Vacuna B toca el/);
+});
+
 test('batería del reloj: avisa una vez al bajar del 25 % y vuelve a avisar tras cargarlo', async () => {
   const ok = () => [200, { ok: true, result: { message_id: 3 } }];
   const h = +new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Madrid', hour: '2-digit', hourCycle: 'h23' }).format(new Date());

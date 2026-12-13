@@ -187,6 +187,30 @@ if (+P.hour >= 9) for (const x of carMt) {
   await send(key, left === 0 ? `🚗 Coche: hoy toca «${nm}».` : `🚗 Coche: «${nm}» toca el ${fecha} (en ${left} día${left === 1 ? '' : 's'}).`, 'Aviso del coche');
 }
 
+// 5b) Mascotas: próxima dosis de cada vacuna (la última dosis de cada tipo manda, como en js/vistas/mascotas.js): aviso
+//     30 días antes, 7 días antes y el mismo día (desde las 9:00). Las de una mascota el mismo día van en un solo mensaje.
+//     Si ya hay una tarea de vacunación de esa mascota ese día, no se avisa aquí (ya avisa la tarea).
+const ntx = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+const allTasks = (row && row.data && row.data.tasks) || [];
+if (+P.hour >= 9) for (const p of ((row && row.data && row.data.pets) || []).filter(p => p && p.id)) {
+  const nm = p.n || 'Mascota', G = {};
+  for (const v of p.vac || []) { const k = ntx(v.n).trim(); if (!G[k] || (v.d || '') > (G[k].d || '')) G[k] = v; }
+  const byD = {};
+  for (const v of Object.values(G)) if (ISO.test(v.nx || '')) (byD[v.nx] = byD[v.nx] || []).push(v.n || 'Vacuna');
+  for (const [nd, L] of Object.entries(byD)) {
+    const left = Math.round((Date.parse(nd) - Date.parse(today)) / DAY);
+    if (left < 0) continue;
+    const st = [30, 7, 0].filter(t => left <= t).pop();
+    if (st === undefined) continue;
+    if (allTasks.some(t => t && !t.done && t.due === nd && /vacun|desparasit/.test(ntx(t.title)) && ntx(t.title).includes(ntx(nm)))) continue;
+    const key = `pet:${p.id}:${nd}:${st}`;
+    if (sent.has(key)) continue;
+    const fecha = `${DOW[new Date(nd).getUTCDay()]} ${nd.split('-').reverse().join('/')}`,
+      que = L.length > 1 ? L.slice(0, -1).join(', ') + ' y ' + L[L.length - 1] : L[0];
+    await send(key, left === 0 ? `💉 ${nm}: hoy toca ${que}.` : `💉 ${nm}: ${que} toca el ${fecha} (en ${left} día${left === 1 ? '' : 's'}).`, 'Aviso de vacuna');
+  }
+}
+
 // 6) Batería del reloj (la deja el script de Google Health en health_status): aviso al llegar al 25 % o menos, una sola vez
 //    por descarga (de 8:00 a 23:00). Al cargarlo (más del 25 %) se borra el apunte para volver a avisar en la siguiente.
 const BAT = 25;
