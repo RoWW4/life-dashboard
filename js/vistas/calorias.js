@@ -234,6 +234,9 @@ const nuFood = fid =>
   fid ? (fid.startsWith('t-') ? (f => f && nuFromTab(f))(NU_FOOD.find(x => 't-' + x[0] === fid)) : NU().mis.find(x => x.id === fid)) : null;
 /* Raciones para elegir de un alimento: la suya, las de la tabla y, para lo escaneado o creado, las que encajan con el nombre. */
 const NU_GUESS = [
+  // Primero lo que es el producto (un yogur con azúcar es un yogur, no azúcar).
+  [/yogur|skyr/, [['yogur', 125]]],
+  [/postre|natillas|flan/, [['unidad', 125]]],
   [
     /cacao (puro|en polvo|desgrasado|natural)|cacao 100|polvo de cacao/,
     [
@@ -273,7 +276,6 @@ const NU_GUESS = [
       ['taza', 200]
     ]
   ],
-  [/yogur|skyr|postre|natillas|flan/, [['unidad', 125]]],
   [/galleta|biscote|tostada|tortita/, [['unidad', 10]]],
   [
     /aceite/,
