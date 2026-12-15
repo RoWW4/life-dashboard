@@ -1993,3 +1993,17 @@ body.locked{overflow:hidden}body.locked .app,body.locked .fabs{visibility:hidden
 .numsel.numv{margin:0 0 14px;flex-wrap:wrap;overflow:visible}
 .nuex{display:flex;align-items:center;gap:10px;margin:14px 0 0;padding:10px 12px;border-radius:14px;background:color-mix(in srgb,#fb923c 13%,var(--card2))}.nuex .e{font-size:20px}.nuex .g{display:flex;flex-direction:column;gap:1px;min-width:0;font-size:13.5px}.nuex .mu{font-size:12px}
 .nuexs{font-size:11.5px;white-space:nowrap}
+.nupeso{padding:14px 16px;overflow:hidden}.nupeso .nuwh{align-items:center}.nupeso .nuobjb{margin:0}
+.nupr1{display:flex;justify-content:space-between;align-items:center;gap:10px}.nupn{display:flex;align-items:baseline;gap:6px;min-width:0}.nupn b{font-size:34px;letter-spacing:-.03em;line-height:1.1}.nupn .mu{font-size:12px}
+.nupd{display:flex;flex-direction:column;align-items:flex-end;gap:3px;flex:none}.nupd .mu{font-size:11px}
+.nupill{font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;background:var(--card2);color:var(--mu)}.nupill.bien{background:var(--oks);color:var(--ok)}.nupill.mal{background:var(--ers);color:var(--er)}
+.nupp{margin-top:14px}.nupt{position:relative;height:10px;border-radius:99px;background:var(--card2)}.nupt i{position:absolute;inset:0 auto 0 0;border-radius:99px;background:linear-gradient(90deg,#7dd3fc,#38bdf8)}
+.nupt em{position:absolute;top:50%;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;background:#38bdf8;border:3px solid var(--card);box-shadow:0 1px 4px rgba(0,0,0,.3)}
+.nupl{display:flex;justify-content:space-between;gap:6px;font-size:11.5px;color:var(--mu);margin-top:8px}.nupl b{color:var(--tx)}.nupl .c{color:#38bdf8;font-weight:700}
+.nupi{display:flex;flex-direction:column;gap:6px;margin-top:12px;padding:10px 12px;border-radius:12px;background:var(--card2);font-size:13px}
+.nupset{all:unset;cursor:pointer;display:flex;align-items:center;gap:10px;margin-top:12px;padding:10px 12px;border-radius:12px;background:var(--card2);font-size:18px}.nupset>span{flex:1;display:flex;flex-direction:column;font-size:13px}.nupset .mu{font-size:11.5px}
+.nupu{all:unset;cursor:pointer;display:flex;align-items:center;gap:4px;margin-top:10px;font-size:12px;color:var(--mu)}.nupu b{color:var(--tx2)}.nupu .i{width:13px;height:13px}
+.nupg{display:block;width:calc(100% + 32px);height:56px;margin:10px -16px -14px}.nupg .l{fill:none;stroke:#38bdf8;stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke}
+.nup2{grid-template-columns:1fr 1fr}.nuwd .nupeso,.nuwm .nupeso{margin-top:12px}
+.nupls{display:flex;flex-direction:column;gap:12px;max-height:60vh;overflow:auto}.nuplh{display:flex;justify-content:space-between;align-items:baseline;font-size:13px;margin-bottom:2px}.nuplh .mu{font-size:12px}
+.nuplr{all:unset;cursor:pointer;display:flex;align-items:center;gap:8px;width:100%;box-sizing:border-box;padding:8px 2px;border-top:1px solid var(--sep);font-size:13.5px}.nuplr span{flex:1}.nuplr .i{width:14px;height:14px;color:var(--mu)}

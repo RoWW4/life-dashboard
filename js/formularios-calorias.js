@@ -583,6 +583,7 @@ function nuObjForm() {
     modal(`<h3>Tu objetivo</h3><p class="mu cksm">Te calculo las calorías con la fórmula de Mifflin-St Jeor, la que usan la mayoría de apps. Es una estimación: si en unas semanas no ves el cambio que buscas, ajústala.</p><div class="fs">
     <div class="seg nuuseg"><button data-k="sexo" data-v="m" class="${pf.sexo === 'm' ? 'on' : ''}">Mujer</button><button data-k="sexo" data-v="h" class="${pf.sexo === 'h' ? 'on' : ''}">Hombre</button></div>
     <div class="nu3"><label>Edad <input id="oe" class="in" type="number" inputmode="numeric" value="${pf.edad}" placeholder="años"></label><label>Altura <input id="oa" class="in" type="number" inputmode="numeric" value="${pf.alt}" placeholder="cm"></label><label>Peso <input id="op" class="in" type="number" inputmode="decimal" value="${pf.peso}" placeholder="kg"></label></div>
+    <label>Peso objetivo <input id="opm" class="in" type="number" inputmode="decimal" step="0.1" value="${pf.pesoMeta || ''}" placeholder="kg (opcional)"></label>
     <h4 class="ckgh2">Sumar el ejercicio del reloj</h4>${chips('ej', NU_EJ)}
     <p class="mu cksm nuejn">Tu objetivo se calcula con la actividad que elijas abajo. Los días que te muevas más de eso (todos tus pasos y tus entrenos del reloj, los que ves en Salud), se suma solo lo que pase de ahí.</p>
     <div class="nuact"><h4 class="ckgh2">Actividad</h4>${chips('act', NU_ACT)}</div>
@@ -599,6 +600,7 @@ function nuObjForm() {
     pf.edad = pnum(o.querySelector('#oe').value) || '';
     pf.alt = pnum(o.querySelector('#oa').value) || '';
     pf.peso = pnum(o.querySelector('#op').value) || '';
+    pf.pesoMeta = Math.round((pnum(o.querySelector('#opm').value) || 0) * 10) / 10 || '';
     const man = pnum(o.querySelector('#ok2').value) || 0;
     pf.man = !!man;
     if (man) {
@@ -637,4 +639,66 @@ function nuObjForm() {
     ch();
     toast(`🎯 Objetivo: ${g.kcal.toLocaleString('es-ES')} kcal ${pf.ej && pf.ej !== 'no' ? 'al día como mínimo' : 'al día'}`);
   };
+}
+
+/* ---------- Peso ---------- */
+/* Apuntar una pesada (o cambiar/borrar la de x). Una por día: si ese día ya tenía, se cambia.
+   Si es la más reciente, pasa a ser el peso del perfil y el objetivo se recalcula (si no está escrito a mano). */
+function nuPesoForm(x) {
+  const s = NU(),
+    o = modal(`<h3>${x ? 'Cambiar pesada' : 'Apuntar peso'}</h3><div class="fs">
+    <div class="nu3 nup2"><label>Peso <input id="pk" class="in" type="number" inputmode="decimal" step="0.1" value="${x ? x.kg : ''}" placeholder="kg"></label><label>Día <input id="pd" class="in" type="date" value="${x ? x.d : TD()}" max="${TD()}"></label></div>
+    <p class="mu cksm">Para comparar bien, pésate siempre a la misma hora: por la mañana, en ayunas y después de ir al baño.</p></div>
+    <div class="acts">${x ? '<button class="btn ghost" id="pb">Borrar</button>' : ''}<span class="sp"></span><button class="btn ghost" data-close>Cancelar</button><button class="btn" id="ok">Guardar</button></div>`);
+  setTimeout(() => o.querySelector('#pk').focus(), 50);
+  const after = msg => {
+    const L = (s.peso || []).filter(y => y && y.d && +y.kg > 0).sort((a, b) => (a.d < b.d ? -1 : 1)),
+      ult = L[L.length - 1],
+      pf = s.obj && s.obj.perf;
+    if (ult && pf && +pf.peso !== +ult.kg) {
+      pf.peso = +ult.kg;
+      if (!pf.man && pf.edad && pf.alt) s.obj = { ...nuGoal({ ...pf, act: +pf.act, meta: +pf.meta }), perf: pf };
+    }
+    o.remove();
+    ch();
+    toast(msg);
+  };
+  if (x)
+    o.querySelector('#pb').onclick = () => {
+      s.peso = (s.peso || []).filter(y => y.id !== x.id);
+      after('Pesada borrada');
+    };
+  o.querySelector('#ok').onclick = () => {
+    const kg = Math.round((pnum(o.querySelector('#pk').value) || 0) * 10) / 10,
+      d = o.querySelector('#pd').value || TD();
+    if (!(kg > 20 && kg < 400)) return toast('Revisa el peso');
+    if (d > TD()) return toast('Ese día aún no ha llegado');
+    if (!Array.isArray(s.peso)) s.peso = [];
+    // Si ese día ya había otra pesada, se queda solo esta.
+    s.peso = s.peso.filter(y => y.d !== d || (x && y.id === x.id));
+    const y = x && s.peso.find(z => z.id === x.id);
+    y ? Object.assign(y, { d, kg }) : s.peso.push({ id: id(), d, kg });
+    after(`⚖️ ${fmtKg(kg)} kg apuntados`);
+  };
+}
+
+/* Todas las pesadas, por semanas (la más reciente arriba), con la media de cada semana. Tocar una para cambiarla o borrarla. */
+function nuPesoLista() {
+  const W = nuSemanas().reverse();
+  const o = modal(`<h3>Tus pesadas</h3><div class="nupls">${W.map(
+    s =>
+      `<div class="nuplw"><div class="nuplh"><b>${nuSemTxt(s.l)}</b><span class="mu">media ${fmtKg(s.m)} kg</span></div>${s.L.slice()
+        .reverse()
+        .map(
+          x =>
+            `<button class="nuplr" data-i="${x.id}"><span>${nuDayTxt(x.d)}</span><b>${fmtKg(+x.kg)} kg</b>${I('chevron-right', 'sm')}</button>`
+        )
+        .join('')}</div>`
+  ).join('')}</div>
+    <div class="acts"><span class="sp"></span><button class="btn ghost" data-close>Cerrar</button><button class="btn" id="pn">Apuntar</button></div>`);
+  o.querySelector('#pn').onclick = () => nuPesoForm();
+  o.addEventListener('click', e => {
+    const b = e.target.closest('.nuplr');
+    if (b) nuPesoForm((NU().peso || []).find(x => x.id === b.dataset.i));
+  });
 }

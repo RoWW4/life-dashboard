@@ -544,6 +544,81 @@ function nuWeek(o) {
   ).join('')}</div></div>`;
 }
 const nuDayTxt = d => (d === TD() ? 'Hoy' : d === addD(TD(), -1) ? 'Ayer' : fdc(d));
+/* ---------- Peso ---------- */
+/* Pesadas en S.nutri.peso = [{id, d: 'AAAA-MM-DD', kg}], una por día. El progreso va por semanas (de lunes a domingo):
+   la media de las pesadas de cada semana, que varía menos que una pesada suelta. */
+const nuPesos = () => (Array.isArray(NU().peso) ? NU().peso.filter(x => x && x.d && +x.kg > 0) : []);
+const nuLun = d => addD(d, -((new Date(d + 'T00:00').getDay() + 6) % 7));
+const fmtKg = n => n.toLocaleString('es-ES', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const nuKgDif = n => (Math.abs(n) < 0.05 ? '= 0,0' : (n > 0 ? '+' : '−') + fmtKg(Math.abs(n))) + ' kg';
+function nuSemanas() {
+  const W = {};
+  nuPesos().forEach(x => (W[nuLun(x.d)] = W[nuLun(x.d)] || []).push(x));
+  return Object.keys(W)
+    .sort()
+    .map(l => ({ l, L: W[l].sort((a, b) => (a.d < b.d ? -1 : 1)), m: W[l].reduce((a, x) => a + +x.kg, 0) / W[l].length }));
+}
+// «8–14 dic» (o «29 dic–4 ene» si cambia de mes).
+const nuSemTxt = l => {
+  const f = addD(l, 6);
+  return l.slice(0, 7) === f.slice(0, 7) ? `${+l.slice(8)}–${fdc(f)}` : `${fdc(l)}–${fdc(f)}`;
+};
+/* Curva de las medias semanales (las 12 últimas semanas con pesadas), con relleno, de borde a borde de la tarjeta. */
+function nuPesoGraf(N) {
+  const w = 320,
+    h = 56,
+    py = 8,
+    V = N.map(x => x.m),
+    lo = Math.min(...V) - 0.5,
+    hi = Math.max(...V) + 0.3,
+    span = Math.max(1, dd(N[N.length - 1].l, N[0].l)),
+    P = N.map(s => [(w * dd(s.l, N[0].l)) / span, py + ((h - 2 * py) * (hi - s.m)) / (hi - lo)]),
+    d = P.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' '),
+    // La tarjeta se pinta dos veces (una oculta): cada degradado con su propio id, o el visible se queda sin relleno.
+    g = 'nupgf' + (nuPesoGraf.n = (nuPesoGraf.n || 0) + 1);
+  return `<svg class="nupg" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="${g}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#38bdf8" stop-opacity=".35"/><stop offset="1" stop-color="#38bdf8" stop-opacity="0"/></linearGradient></defs><path d="${d} L${w} ${h} L0 ${h} Z" fill="url(#${g})"/><path d="${d}" class="l"/></svg>`;
+}
+/* Tarjeta de Peso: la media de esta semana, el cambio frente a la anterior, la barra desde el peso del principio hasta
+   el peso objetivo (perf.pesoMeta, en «Tu objetivo»), lo que falta y en cuántas semanas a este ritmo, y la curva. */
+function nuPeso() {
+  const W = nuSemanas(),
+    pf = (NU().obj || {}).perf || {},
+    meta = +pf.pesoMeta || 0,
+    ini = W.length ? W[0].m : 0,
+    // Hacia dónde es bueno ir: hacia el peso objetivo; sin él, según «Qué quieres» (perder o ganar).
+    dir = meta && ini ? Math.sign(meta - ini) : Math.sign(+pf.meta || 0),
+    tono = n => (!dir || Math.abs(n) < 0.05 ? '' : Math.sign(n) === dir ? ' bien' : ' mal'),
+    head = `<div class="nuwh"><b>⚖️ Peso</b><button class="nuobjb" data-a="nupeso">${I('plus', 'sm')} Apuntar</button></div>`;
+  if (!W.length)
+    return `<div class="card nupeso">${head}<p class="mu cksm">Apunta tu peso (mejor por la mañana y en ayunas) y aquí verás cómo cambia semana a semana.</p></div>`;
+  const cur = W[W.length - 1],
+    prev = W[W.length - 2],
+    ult = cur.L[cur.L.length - 1],
+    esta = cur.l === nuLun(TD());
+  let prog = '';
+  if (meta) {
+    const tot = ini - meta,
+      f = tot ? Math.max(0, Math.min(1, (ini - cur.m) / tot)) : 1,
+      falta = Math.abs(cur.m - meta),
+      sems = dd(cur.l, W[0].l) / 7,
+      ritmo = sems ? ((cur.m - ini) / sems) * Math.sign(meta - ini || 1) : 0, // kg por semana hacia la meta
+      n = ritmo > 0 ? Math.ceil(falta / ritmo) : 0,
+      llegada = f >= 1 || falta < 0.05;
+    prog = `<div class="nupp"><div class="nupt"><i style="width:${(f * 100).toFixed(0)}%"></i><em style="left:${(f * 100).toFixed(0)}%"></em></div>
+    <div class="nupl"><span><b>${fmtKg(ini)}</b> inicio</span><span class="c">${Math.round(f * 100)} % del camino</span><span><b>${fmtKg(meta)}</b> meta 🎯</span></div></div>
+    <div class="nupi">${
+      llegada
+        ? '<span>🎉 <b>¡Has llegado a tu meta!</b></span>'
+        : `<span>${meta < cur.m ? '📉' : '📈'} Te faltan <b>${fmtKg(falta)} kg</b></span><span>⏱️ ${n ? `A este ritmo, unas <b>${n} semana${n === 1 ? '' : 's'}</b>` : W.length < 2 ? 'Con unas semanas más de pesadas te digo cuánto tardarás' : 'Aún no vas hacia tu meta: sigue apuntando'}</span>`
+    }</div>`;
+  } else
+    prog = `<button class="nupset" data-a="nuobj">🎯 <span><b>Pon tu peso objetivo</b><span class="mu">y te enseño cuánto te falta y cuánto tardarás</span></span>${I('chevron-right')}</button>`;
+  return `<div class="card nupeso">${head}
+  <div class="nupr1"><div class="nupn"><b>${fmtKg(cur.m)}</b><span class="mu">kg ${esta ? 'esta semana' : 'la última semana'}</span></div>${prev ? `<div class="nupd"><span class="nupill${tono(cur.m - prev.m)}">${nuKgDif(cur.m - prev.m)}</span><span class="mu">frente a la anterior</span></div>` : ''}</div>
+  ${prog}
+  <button class="nupu" data-a="nupesos">Última pesada: <b>${fmtKg(+ult.kg)} kg</b> ${ult.d === TD() ? 'hoy' : ult.d === addD(TD(), -1) ? 'ayer' : 'el ' + fdc(ult.d)} · Ver todas ${I('chevron-right', 'sm')}</button>
+  ${W.length > 1 ? nuPesoGraf(W.slice(-12)) : ''}</div>`;
+}
 function vCalorias() {
   nuExLoad();
   const o = NU().obj || {},
@@ -552,7 +627,7 @@ function vCalorias() {
   // La semana se pinta dos veces (nuwd a la izquierda en el ordenador, nuwm debajo de las comidas en el móvil) y el CSS enseña una.
   return `<div class="nucols"><div class="nudnav"><button class="ib" data-a="nuday" data-i="${addD(nuDay, -1)}" aria-label="Día anterior">${I('chevron-left')}</button><b>${nuDayTxt(nuDay)}</b><button class="ib" data-a="nuday" data-i="${addD(nuDay, 1)}" aria-label="Día siguiente" ${nuDay >= TD() ? 'disabled' : ''}>${I('chevron-right')}</button></div><div class="nul">
   ${o.kcal ? '' : `<button class="card nuset" data-a="nuobj"><span class="e">🎯</span><span class="g"><b>Pon tu objetivo de calorías</b><span class="mu">Con tu edad, altura, peso y actividad te calculo cuánto comer y el reparto de proteínas, hidratos y grasas.</span></span>${I('chevron-right')}</button>`}
-  ${nuHero(T, o)}<div class="nuwd">${nuWeek(o)}</div></div>
+  ${nuHero(T, o)}<div class="nuwd">${nuWeek(o)}${nuPeso()}</div></div>
   <div class="nur"><div class="numeals">${NU_MEAL.map(nuMealCard).join('')}</div>
-  <div class="nuwm">${nuWeek(o)}</div></div></div>`;
+  <div class="nuwm">${nuWeek(o)}${nuPeso()}</div></div></div>`;
 }

@@ -14,6 +14,8 @@ Object.assign(A, {
   },
   nuadd: m => nuAdd(m || undefined),
   nuobj: () => nuObjForm(),
+  nupesos: () => nuPesoLista(),
+  nupeso: i => nuPesoForm(i ? (NU().peso || []).find(x => x.id === i) : null),
   nued: i => {
     const x = nuDayL(nuDay).find(y => y.id === i);
     if (!x) return;
