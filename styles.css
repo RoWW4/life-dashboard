@@ -2007,3 +2007,4 @@ body.locked{overflow:hidden}body.locked .app,body.locked .fabs{visibility:hidden
 .nup2{grid-template-columns:1fr 1fr}.nuwd .nupeso,.nuwm .nupeso{margin-top:12px}
 .nupls{display:flex;flex-direction:column;gap:12px;max-height:60vh;overflow:auto}.nuplh{display:flex;justify-content:space-between;align-items:baseline;font-size:13px;margin-bottom:2px}.nuplh .mu{font-size:12px}
 .nuplr{all:unset;cursor:pointer;display:flex;align-items:center;gap:8px;width:100%;box-sizing:border-box;padding:8px 2px;border-top:1px solid var(--sep);font-size:13.5px}.nuplr span{flex:1}.nuplr .i{width:14px;height:14px;color:var(--mu)}
+.nupt1{display:flex;align-items:center;gap:9px;font-size:17px;letter-spacing:-.01em}.nupt1 span{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;font-size:19px;background:color-mix(in srgb,#38bdf8 15%,transparent)}

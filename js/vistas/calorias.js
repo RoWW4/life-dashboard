@@ -588,7 +588,7 @@ function nuPeso() {
     // Hacia dónde es bueno ir: hacia el peso objetivo; sin él, según «Qué quieres» (perder o ganar).
     dir = meta && ini ? Math.sign(meta - ini) : Math.sign(+pf.meta || 0),
     tono = n => (!dir || Math.abs(n) < 0.05 ? '' : Math.sign(n) === dir ? ' bien' : ' mal'),
-    head = `<div class="nuwh"><b>⚖️ Peso</b><button class="nuobjb" data-a="nupeso">${I('plus', 'sm')} Apuntar</button></div>`;
+    head = `<div class="nuwh"><b class="nupt1"><span>⚖️</span>Peso</b><button class="nuobjb" data-a="nupeso">${I('plus', 'sm')} Apuntar</button></div>`;
   if (!W.length)
     return `<div class="card nupeso">${head}<p class="mu cksm">Apunta tu peso (mejor por la mañana y en ayunas) y aquí verás cómo cambia semana a semana.</p></div>`;
   const cur = W[W.length - 1],
