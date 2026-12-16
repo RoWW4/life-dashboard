@@ -685,6 +685,21 @@ function nuPesoForm(x) {
   };
 }
 
+/* Cada cuánto toca pesarse (para la fecha de la próxima pesada). */
+function nuPesoCadaForm() {
+  const o = modal(`<h3>Próxima pesada</h3><div class="fs">
+    <label>Cada cuánto <select id="pc" class="in">${NU_CADA.map(([n, l]) => `<option value="${n}"${n === nuPesoCada() ? ' selected' : ''}>${l}</option>`).join('')}</select></label>
+    <p class="mu cksm">La fecha se cuenta desde tu última pesada y cambia sola al apuntar otra.</p></div>
+    <div class="acts"><span class="sp"></span><button class="btn ghost" data-close>Cancelar</button><button class="btn" id="ok">Guardar</button></div>`);
+  o.querySelector('#ok').onclick = () => {
+    NU().pesoCada = +o.querySelector('#pc').value;
+    const p = nuPesoProx();
+    o.remove();
+    ch();
+    toast(p ? `🗓️ Próxima pesada: ${fdc(p)}` : 'Fecha quitada');
+  };
+}
+
 /* Todas las pesadas, por semanas (la más reciente arriba), con la media de cada semana. Tocar una para cambiarla o borrarla. */
 function nuPesoLista() {
   const W = nuSemanas().reverse();

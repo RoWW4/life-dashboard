@@ -564,6 +564,20 @@ function nuPesoGraf(N) {
     g = 'nupgf' + (nuPesoGraf.n = (nuPesoGraf.n || 0) + 1);
   return `<svg class="nupg" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="${g}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#38bdf8" stop-opacity=".35"/><stop offset="1" stop-color="#38bdf8" stop-opacity="0"/></linearGradient></defs><path d="${d} L${w} ${h} L0 ${h} Z" fill="url(#${g})"/><path d="${d}" class="l"/></svg>`;
 }
+/* Fecha de la próxima pesada, solo a la vista en la tarjeta (no manda avisos): S.nutri.pesoCada = días entre pesadas
+   (sin elegir, 14; 0 = no enseñarla), contados desde la última. */
+const NU_CADA = [
+  [7, 'Cada semana'],
+  [14, 'Cada 2 semanas'],
+  [28, 'Cada 4 semanas'],
+  [0, 'No mostrar la fecha']
+];
+const nuPesoCada = () => (NU_CADA.some(x => x[0] === NU().pesoCada) ? NU().pesoCada : 14);
+const nuPesoProx = () => {
+  const u = nuPesos().reduce((a, x) => (x.d > a ? x.d : a), ''),
+    n = nuPesoCada();
+  return u && n ? addD(u, n) : '';
+};
 /* Fecha aproximada de llegar a la meta: n semanas desde la última pesada (así no se mueve hasta apuntar otra). Con el año si
    queda casi un año o más; vacía si ya ha pasado o si quedan más de dos años (a ese ritmo no dice nada útil). */
 const nuLlegada = (d, n) => {
@@ -586,7 +600,8 @@ function nuPeso() {
   const cur = W[W.length - 1],
     prev = W[W.length - 2],
     ult = cur.L[cur.L.length - 1],
-    esta = cur.l === nuLun(TD());
+    esta = cur.l === nuLun(TD()),
+    prox = nuPesoProx();
   let prog = '';
   if (meta) {
     const tot = ini - meta,
@@ -610,6 +625,7 @@ function nuPeso() {
   <div class="nupr1"><div class="nupn"><b>${fmtKg(cur.m)}</b><span class="mu">kg ${esta ? 'esta semana' : 'la última semana'}</span></div>${prev ? `<div class="nupd"><span class="nupill${tono(cur.m - prev.m)}">${nuKgDif(cur.m - prev.m)}</span><span class="mu">frente a la anterior</span></div>` : ''}</div>
   ${prog}
   <button class="nupu" data-a="nupesos">Última pesada: <b>${fmtKg(+ult.kg)} kg</b> ${ult.d === TD() ? 'hoy' : ult.d === addD(TD(), -1) ? 'ayer' : 'el ' + fdc(ult.d)} · Ver todas ${I('chevron-right', 'sm')}</button>
+  <button class="nupu" data-a="nupesoc">${prox ? `🗓️ Próxima pesada: <b>${prox < TD() ? `tocaba el ${fdc(prox)}` : prox === TD() ? 'hoy' : `${new Intl.DateTimeFormat('es-ES', { weekday: 'long' }).format(new Date(prox + 'T00:00'))} ${fdc(prox)}`}</b> · ${NU_CADA.find(x => x[0] === nuPesoCada())[1].toLowerCase()}` : '🗓️ Poner fecha de la próxima pesada'} ${I('chevron-right', 'sm')}</button>
   ${W.length > 1 ? nuPesoGraf(W.slice(-12)) : ''}</div>`;
 }
 function vCalorias() {
