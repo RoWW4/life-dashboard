@@ -564,8 +564,14 @@ function nuPesoGraf(N) {
     g = 'nupgf' + (nuPesoGraf.n = (nuPesoGraf.n || 0) + 1);
   return `<svg class="nupg" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="${g}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#38bdf8" stop-opacity=".35"/><stop offset="1" stop-color="#38bdf8" stop-opacity="0"/></linearGradient></defs><path d="${d} L${w} ${h} L0 ${h} Z" fill="url(#${g})"/><path d="${d}" class="l"/></svg>`;
 }
+/* Fecha aproximada de llegar a la meta: n semanas desde la última pesada (así no se mueve hasta apuntar otra). Con el año si
+   queda casi un año o más; vacía si ya ha pasado o si quedan más de dos años (a ese ritmo no dice nada útil). */
+const nuLlegada = (d, n) => {
+  const f = addD(d, n * 7);
+  return !n || n > 104 || f <= TD() ? '' : `${+f.slice(8)} de ${MESES[+f.slice(5, 7) - 1]}${n >= 48 ? ' de ' + f.slice(0, 4) : ''}`;
+};
 /* Tarjeta de Peso: la media de esta semana, el cambio frente a la anterior, la barra desde el peso del principio hasta
-   el peso objetivo (perf.pesoMeta, en «Tu objetivo»), lo que falta y en cuántas semanas a este ritmo, y la curva. */
+   el peso objetivo (perf.pesoMeta, en «Tu objetivo»), lo que falta, en cuántas semanas a este ritmo y la fecha aproximada, y la curva. */
 function nuPeso() {
   const W = nuSemanas(),
     pf = (NU().obj || {}).perf || {},
@@ -589,13 +595,14 @@ function nuPeso() {
       sems = dd(cur.l, W[0].l) / 7,
       ritmo = sems ? ((cur.m - ini) / sems) * Math.sign(meta - ini || 1) : 0, // kg por semana hacia la meta
       n = ritmo > 0 ? Math.ceil(falta / ritmo) : 0,
+      fecha = nuLlegada(ult.d, n),
       llegada = f >= 1 || falta < 0.05;
     prog = `<div class="nupp"><div class="nupt"><i style="width:${(f * 100).toFixed(0)}%"></i><em style="left:${(f * 100).toFixed(0)}%"></em></div>
     <div class="nupl"><span><b>${fmtKg(ini)}</b> inicio</span><span class="c">${Math.round(f * 100)} % del camino</span><span><b>${fmtKg(meta)}</b> meta 🎯</span></div></div>
     <div class="nupi">${
       llegada
         ? '<span>🎉 <b>¡Has llegado a tu meta!</b></span>'
-        : `<span>${meta < cur.m ? '📉' : '📈'} Te faltan <b>${fmtKg(falta)} kg</b></span><span>⏱️ ${n ? `A este ritmo, unas <b>${n} semana${n === 1 ? '' : 's'}</b>` : W.length < 2 ? 'Con unas semanas más de pesadas te digo cuánto tardarás' : 'Aún no vas hacia tu meta: sigue apuntando'}</span>`
+        : `<span>${meta < cur.m ? '📉' : '📈'} Te faltan <b>${fmtKg(falta)} kg</b></span><span>⏱️ ${n ? `A este ritmo, unas <b>${n} semana${n === 1 ? '' : 's'}</b>` : W.length < 2 ? 'Con unas semanas más de pesadas te digo cuánto tardarás' : 'Aún no vas hacia tu meta: sigue apuntando'}</span>${fecha ? `<span>📅 Llegarías hacia el <b>${fecha}</b></span>` : ''}`
     }</div>`;
   } else
     prog = `<button class="nupset" data-a="nuobj">🎯 <span><b>Pon tu peso objetivo</b><span class="mu">y te enseño cuánto te falta y cuánto tardarás</span></span>${I('chevron-right')}</button>`;
