@@ -1,6 +1,6 @@
 'use strict';
 /* Sección «Facturas»: pagos e ingresos que se repiten. */
-/* Una fila de Facturas: estado del último cobro y acciones. Etiquetas: pagado/cobrado (verde) · próximo (aún no toca; naranja si es un pago de esta semana) ·
+/* Una fila de Facturas: estado del último cobro y acciones. Etiquetas: pagado/cobrado (verde) · próximo (aún no toca; naranja si es de este mes, azul si es más adelante) ·
    pendiente (pasó la fecha hace ≤5 días: el banco suele tardar) · vencido (más de 5 días) · terminado (ya no hay más cobros). */
 /* Pago con fecha de fin. Con mes de inicio: en qué plazo vas y cuándo es el último («Pago 2 de 3 · último el 28 nov»).
    Sin mes de inicio: hasta qué mes y cuántos cobros quedan desde el próximo. */
@@ -67,7 +67,7 @@ const fxItem = f => {
     : s.paid
       ? `<span class="chip ok">${f.t === 'i' ? 'Cobrado' : 'Pagado'} ${fdc(s.paid.date)}</span>`
       : s.next
-        ? `<span class="chip${f.t === 'g' && dayDiff(s.next) <= 7 ? ' wa' : ''}">Próximo ${fdc(s.next)}</span>`
+        ? `<span class="chip ${s.next.slice(0, 7) === TD().slice(0, 7) ? 'wa' : 'ac'}">Próximo ${fdc(s.next)}</span>`
         : '<span class="chip">Terminado</span>';
   return fxRow(f, fxSub(f, s), chip, eur(f.amt));
 };
