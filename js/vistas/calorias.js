@@ -549,20 +549,32 @@ const nuSemTxt = l => {
   const f = addD(l, 6);
   return l.slice(0, 7) === f.slice(0, 7) ? `${+l.slice(8)}–${fdc(f)}` : `${fdc(l)}–${fdc(f)}`;
 };
-/* Curva de las medias semanales (las 12 últimas semanas con pesadas), con relleno, de borde a borde de la tarjeta. */
-function nuPesoGraf(N) {
-  const w = 320,
-    h = 56,
-    py = 8,
-    V = N.map(x => x.m),
-    lo = Math.min(...V) - 0.5,
-    hi = Math.max(...V) + 0.3,
-    span = Math.max(1, dd(N[N.length - 1].l, N[0].l)),
-    P = N.map(s => [(w * dd(s.l, N[0].l)) / span, py + ((h - 2 * py) * (hi - s.m)) / (hi - lo)]),
-    d = P.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' '),
-    // La tarjeta se pinta dos veces (una oculta): cada degradado con su propio id, o el visible se queda sin relleno.
-    g = 'nupgf' + (nuPesoGraf.n = (nuPesoGraf.n || 0) + 1);
-  return `<svg class="nupg" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="${g}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#38bdf8" stop-opacity=".35"/><stop offset="1" stop-color="#38bdf8" stop-opacity="0"/></linearGradient></defs><path d="${d} L${w} ${h} L0 ${h} Z" fill="url(#${g})"/><path d="${d}" class="l"/></svg>`;
+/* Curva de las 6 últimas pesadas: kilos en cada punto, fecha debajo, cambio frente a la anterior (verde si va hacia la meta,
+   rojo si no, gris sin meta; tono lo decide) y la meta en línea discontinua. Los puntos van a la misma distancia entre sí
+   (la fecha está escrita), para que los números no se monten si hay pesadas muy seguidas. */
+function nuPesoGraf(meta, dir, tono) {
+  const A = nuPesos()
+      .map(x => ({ d: x.d, kg: +x.kg }))
+      .sort((a, b) => (a.d < b.d ? -1 : 1)),
+    P = A.map((x, i) => ({ ...x, c: i ? x.kg - A[i - 1].kg : null })).slice(-6),
+    V = P.map(x => x.kg).concat(meta || []),
+    lo = Math.min(...V),
+    hi = Math.max(...V),
+    // Al subir de peso los kilos van debajo del punto, para no pisar la línea de la meta, que queda arriba.
+    abajo = dir > 0,
+    y0 = abajo ? 22 : 30,
+    y1 = abajo ? 94 : 110,
+    x = i => 28 + (264 * i) / (P.length - 1),
+    y = v => (hi === lo ? (y0 + y1) / 2 : y0 + ((y1 - y0) * (hi - v)) / Math.max(1, hi - lo)),
+    f = n => n.toFixed(1);
+  return `<svg class="nupg" viewBox="0 0 320 168" role="img" aria-label="Tus últimas pesadas: ${P.map(z => `${fdc(z.d)}, ${fmtKg(z.kg)} kg`).join('; ')}${meta ? `. Meta: ${fmtKg(meta)} kg` : ''}">
+  ${meta ? `<line class="m" x1="4" x2="316" y1="${f(y(meta))}" y2="${f(y(meta))}"/><text class="mt" x="4" y="${f(y(meta) - 7)}">meta ${fmtKg(meta)} kg</text>` : ''}
+  <path class="l" d="${P.map((z, i) => (i ? 'L' : 'M') + f(x(i)) + ' ' + f(y(z.kg))).join(' ')}"/>
+  ${P.map((z, i) => {
+    const X = f(x(i)),
+      Y = y(z.kg);
+    return `<circle cx="${X}" cy="${f(Y)}" r="${i === P.length - 1 ? 5.5 : 4}"/><text class="k" x="${X}" y="${f(Y + (abajo ? 19 : -11))}">${fmtKg(z.kg)}</text><text class="d" x="${X}" y="134">${fdc(z.d).split(' ').slice(0, 2).join(' ')}</text>${z.c === null ? '' : `<g class="c${tono(z.c)}"><rect x="${f(x(i) - 20)}" y="143" width="40" height="19" rx="9.5"/><text x="${X}" y="156.5">${nuKgDif(z.c).replace(' kg', '')}</text></g>`}`;
+  }).join('')}</svg>`;
 }
 /* Fecha de la próxima pesada, solo a la vista en la tarjeta (no manda avisos): S.nutri.pesoCada = días entre pesadas
    (sin elegir, 14; 0 = no enseñarla), contados desde la última. */
@@ -626,7 +638,7 @@ function nuPeso() {
   ${prog}
   <button class="nupu" data-a="nupesos">Última pesada: <b>${fmtKg(+ult.kg)} kg</b> ${ult.d === TD() ? 'hoy' : ult.d === addD(TD(), -1) ? 'ayer' : 'el ' + fdc(ult.d)} · Ver todas ${I('chevron-right', 'sm')}</button>
   <button class="nupu" data-a="nupesoc">${prox ? `🗓️ Próxima pesada: <b>${prox < TD() ? `tocaba el ${fdc(prox)}` : prox === TD() ? 'hoy' : `${new Intl.DateTimeFormat('es-ES', { weekday: 'long' }).format(new Date(prox + 'T00:00'))} ${fdc(prox)}`}</b> · ${NU_CADA.find(x => x[0] === nuPesoCada())[1].toLowerCase()}` : '🗓️ Poner fecha de la próxima pesada'} ${I('chevron-right', 'sm')}</button>
-  ${W.length > 1 ? nuPesoGraf(W.slice(-12)) : ''}</div>`;
+  ${nuPesos().length > 1 ? nuPesoGraf(meta, dir, tono) : ''}</div>`;
 }
 function vCalorias() {
   nuExLoad();
