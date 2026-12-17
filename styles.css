@@ -845,7 +845,7 @@ input[type=checkbox].ck:focus-visible{outline:2px solid var(--ac);outline-offset
 .hwc>span{position:relative;height:92px;text-align:center}
 .hwc>span b{position:absolute;left:0;right:0;top:calc(var(--y)*22px);font-size:12px;font-weight:600;font-variant-numeric:tabular-nums;line-height:1}
 .hwc>span i{position:absolute;left:50%;top:calc(24px + var(--y)*22px);width:20px;height:20px;margin:-10px 0 0 -10px;display:grid;place-items:center;border-radius:50%;background:var(--hero);color:var(--hero-tx)}
-.hwc>span i{cursor:pointer}.hwc>span i .i{width:15px;height:15px}
+.hwc>span{cursor:pointer;border-radius:10px}.hwc>span:focus-visible{outline:2px solid var(--ac);outline-offset:2px}.hwc>span i .i{width:15px;height:15px}
 .hwc>span:first-child i{color:var(--ac);filter:drop-shadow(0 0 6px var(--ac))}
 .bg-on .hwc>span i,.bg-all .hwc>span i{background:rgba(5,10,24,.55)}
 .hwc>span em{position:absolute;left:0;right:0;bottom:0;font-style:normal;font-size:10px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;line-height:1;color:var(--hero-mu)}
@@ -853,6 +853,67 @@ input[type=checkbox].ck:focus-visible{outline:2px solid var(--ac);outline-offset
 .hwc>span:first-child em{color:var(--hero-tx)}
 .hwxadd{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:6px;margin:12px 0 4px;font-size:13px;color:var(--hero-mu);border-bottom:1px dashed currentColor}
 .hwxadd:hover{color:var(--hero-tx)}
+/* Ficha del tiempo por horas (tiempo.js): en el móvil sube desde abajo; en el ordenador, ventana ancha con las fichas de 4 en 4. */
+.dlg.wxdlg{max-width:860px;padding:0 0 18px;overflow-x:hidden;touch-action:pan-y}
+.wxtop{position:relative;padding:16px 20px 18px;color:#fff;background:linear-gradient(rgba(0,0,0,.22),rgba(0,0,0,.22)),var(--sky);margin-bottom:14px}
+.wxhd{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.wxhd small{display:flex;align-items:center;gap:5px;font-size:11px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:rgba(255,255,255,.78);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wxx{all:unset;cursor:pointer;flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.14);color:#fff}.wxx:focus-visible{outline:2px solid #fff}
+.wxnow{display:flex;align-items:center;gap:14px;margin:12px 0 14px}
+.wxnow>b{font-size:56px;font-weight:300;letter-spacing:-.06em;line-height:.9;font-variant-numeric:tabular-nums;text-shadow:0 2px 18px rgba(0,0,0,.25)}
+.wxnt{display:flex;flex-direction:column;gap:3px;min-width:0}.wxnt span{display:flex;align-items:center;gap:6px;font-weight:600;font-size:16px}.wxnt small{font-size:13px;color:rgba(255,255,255,.78)}
+.wxhr{margin-left:auto;text-align:right;flex:none}.wxhr small{display:block;font-size:10.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:rgba(255,255,255,.72)}.wxhr b{font-size:22px;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.wxdays{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.wxdays button{all:unset;cursor:pointer;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 0 6px;border-radius:14px;font-size:12px;color:rgba(255,255,255,.7)}
+.wxdays button em{font-style:normal;font-size:10.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase}
+.wxdays button .i{width:20px;height:20px;color:#fff;margin:2px 0}.wxdays button b{font-size:13.5px;font-weight:600;color:#fff}
+.wxdays button small{font-size:10.5px;font-weight:600;color:#8fd0ff;min-height:14px}
+.wxdays button.on{background:rgba(255,255,255,.18);box-shadow:inset 0 0 0 1px rgba(255,255,255,.22)}
+.wxdays button:focus-visible{outline:2px solid #fff}
+.wxvac{padding:40px 20px;text-align:center}.wxdlg>.wxx{position:absolute;right:14px;top:14px;color:var(--tx);background:var(--hov)}
+.wxbox{margin:0 16px;background:var(--card);border:1px solid var(--bd);border-radius:18px;padding:10px 10px 8px}
+.wxseg{display:flex;margin-bottom:8px}.wxseg button{flex:1;justify-content:center;display:flex;align-items:center;gap:5px}
+.wxch{position:relative;touch-action:none;cursor:ew-resize;min-height:160px;border-radius:8px}.wxch:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.wxch svg{display:block;overflow:visible}
+.wxics{position:relative;height:22px}.wxics span{position:absolute;top:0;transform:translateX(-50%);color:var(--tx2)}.wxics .i{width:15px;height:15px}
+.wxch .nx{fill:color-mix(in srgb,var(--tx) 5%,transparent)}.wxch .gl{stroke:color-mix(in srgb,var(--tx) 7%,transparent)}
+.wxch .ln{fill:none;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}.wxch .ln.t{stroke:url(#wxgt)}.wxch .ln.w{stroke:#5fcfb4}
+.wxch .ln.rach{stroke:#5fcfb4;stroke-width:1.5;stroke-dasharray:3 4;opacity:.7}
+.wxch .wxbr{fill:color-mix(in srgb,#2f9bff 55%,transparent)}.wxch .wxbr.on{fill:#6cc3ff}
+.wxch .cur{stroke:var(--tx);stroke-width:1.5}.wxch .dot{fill:#fff;stroke:rgba(0,0,0,.35);stroke-width:2}
+.wxch .mn{fill:var(--card);stroke:#4fb3ff;stroke-width:2}
+.wxch text{font:600 10px Inter,system-ui,sans-serif;fill:var(--mu)}.wxch text.lb{font-size:10.5px;fill:var(--tx2)}.wxch text.sol{font-size:9.5px;fill:#d9a84a}
+.wxhint{margin:4px 0 0!important;font-size:11.5px;color:var(--mu);display:flex;justify-content:center;align-items:center;gap:5px}
+.dlg h4.wxh4{margin:18px 20px 8px;display:flex;justify-content:space-between}.wxh4 span{text-transform:none;letter-spacing:0;color:var(--tx2);font-weight:500}
+.wxtiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 16px}
+.wxtl{position:relative;background:var(--card);border:1px solid var(--bd);border-radius:18px;padding:12px 13px;min-height:122px;display:flex;flex-direction:column;min-width:0;overflow:hidden}
+.wxtl>small{display:flex;align-items:center;gap:5px;font-size:10.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--mu)}
+.wxtl>b{font-size:30px;font-weight:500;letter-spacing:-.03em;line-height:1.15;margin-top:6px;font-variant-numeric:tabular-nums}
+.wxtl>b sub{font-size:14px;vertical-align:baseline;font-weight:600;margin-left:2px;color:var(--tx2)}
+.dlg .wxtl>p{margin:auto 0 0;padding-top:6px;font-size:12px;color:var(--tx2);line-height:1.35}
+.wxcmp{position:absolute;right:10px;top:10px;width:50px;height:50px;color:var(--tx)}.wxcmp text{font:600 8px Inter,sans-serif;fill:var(--mu)}
+.wxbar{order:3;height:6px;border-radius:3px;background:var(--card2);margin:8px 0 0;overflow:hidden}.wxbar i{display:block;height:100%;background:#4fb3ff;border-radius:3px}
+.wxuv{order:3;position:relative;height:5px;border-radius:3px;margin:8px 0 0;background:linear-gradient(90deg,#4cd964,#ffcc00,#ff9500,#ff3b30,#af52de)}
+.wxuv i{position:absolute;top:-2px;width:9px;height:9px;margin-left:-4px;border-radius:50%;background:#fff;border:2px solid var(--card)}
+.wxtl>p{order:4}
+.wxluna>b{display:flex;align-items:center;gap:9px}.wxluna>b span{font-size:17px;font-weight:600;letter-spacing:-.01em}.wxmoon{width:30px;height:30px;flex:none}
+.wxsol{grid-column:1/-1;min-height:0}.wxsol svg{width:100%;height:54px;margin-top:6px}
+.wxsol>svg line{stroke:color-mix(in srgb,var(--tx) 18%,transparent)}.wxsol>svg path{fill:none;stroke:rgba(217,168,74,.55);stroke-width:2;vector-effect:non-scaling-stroke}
+.wxsol>svg circle{fill:color-mix(in srgb,var(--tx) 35%,var(--card));stroke:var(--card);stroke-width:2;vector-effect:non-scaling-stroke}.wxsol>svg circle.de{fill:#f3c56b}
+.wxsol>div{display:flex;justify-content:space-between;gap:6px;font-size:12px;color:var(--tx2);margin-top:4px}.wxsol>div span{display:flex;align-items:center;gap:4px}
+.dlg .wxsrc{font-size:11px;color:var(--mu);text-align:center;margin:16px 16px 0}
+@media(min-width:900px){
+  .wxtop{display:grid;grid-template-columns:1fr auto;grid-template-areas:'hd hd' 'now days';align-items:center;column-gap:28px;padding:18px 24px 20px}
+  .wxhd{grid-area:hd}.wxnow{grid-area:now;margin:10px 0 0}.wxhr{margin-left:24px}.wxdays{grid-area:days;grid-template-columns:repeat(4,92px);margin-top:10px}
+  .wxbox,.wxtiles{margin:0 22px}.dlg h4.wxh4{margin:20px 24px 10px}
+  .wxtiles{grid-template-columns:repeat(4,1fr)}.wxsol{grid-column:span 2}
+}
+@media(max-width:760px){
+  .ov:has(.wxdlg){align-items:end;padding:0}
+  .dlg.wxdlg{border-radius:22px 22px 0 0;max-height:94dvh;border-bottom:0;animation:wxup .22s ease}
+  .wxnow>b{font-size:50px}
+}
+@keyframes wxup{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}}
 /* Cielo de estrellas hecho con CSS (sin imágenes): estrellas en mosaicos de distintos tamaños, nebulosas y el borde de un planeta */
 :root{
   --stars:radial-gradient(1.2px 1.2px at 20% 30%,rgba(255,255,255,.95),transparent),radial-gradient(1px 1px at 70% 80%,rgba(255,255,255,.75),transparent),

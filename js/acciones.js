@@ -788,9 +788,14 @@ const A = {
     S.theme = i;
     ch();
   },
-  wxd: i => {
-    const t = wxDia(i);
-    if (t) toast(t);
+  wxd: i => wxOpen(i), // ficha del tiempo por horas (tiempo.js)
+  wxk: i => {
+    wxK = +i;
+    wxPaint();
+  },
+  wxm: i => {
+    wxM = i;
+    wxPaint();
   },
   // Ajustes → Menú: b = en la barra del móvil, m = en «Más», o = oculta; s = se ve (con la barra de todos los iconos).
   nvo: i => {
