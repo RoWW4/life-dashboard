@@ -1,7 +1,8 @@
 'use strict';
 /* Sección «Menú»: ¿qué cocino hoy? Por pasos: para cuántas personas, qué apetece y qué ingredientes hay o gustan;
    con eso propone recetas de entre las que se han guardado (de TikTok, YouTube, webs o escritas a mano).
-   Se guarda poco en S.cocina: {pers (personas de la última vez), fav: [ids de recetas favoritas]}.
+   Datos en S.cocina: {pers (personas de la última vez), fav: [ids de recetas favoritas], recetas propias y fotos}. Las fotos
+   van dentro de los datos del panel y son la mayor parte de lo que ocupan (y de cada copia automática).
    La ficha de la receta y el modo cocina están en formularios-comidas.js; los botones, en acciones-comidas.js. */
 
 /* Ingredientes que se pueden elegir: [id, nombre, dibujo, grupo]. */

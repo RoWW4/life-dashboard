@@ -58,7 +58,41 @@ function wxHTML() {
       return `<span style="--y:${y(v).toFixed(2)}" title="${dt}" role="button" tabindex="0" data-a="wxd" data-i="${j}" aria-label="${dt}: ver el tiempo por horas"><b>${v}°</b><i>${I(di)}</i><small>${r(d.daily.temperature_2m_min[j])}°</small><em>${j ? wd.format(new Date(d.daily.time[j] + 'T12:00')).replace('.', '') : 'hoy'}</em></span>`;
     })
     .join('');
-  return `<div class="hwx" title="Tiempo en ${esc(S.wx.n)} (Open-Meteo)"><div class="hwn"><b>${r(d.current.temperature_2m)}°</b><span class="hwt"><span>${I(ic, 'sm')}${t}</span><small>${esc(S.wx.n)} · ${r(d.daily.temperature_2m_min[0])}° mín</small></span></div><div class="hwc"><svg viewBox="0 -.08 4 1.16" preserveAspectRatio="none" aria-hidden="true"><polyline points="${pts}" vector-effect="non-scaling-stroke"/></svg>${cols}</div></div>`;
+  return `<div class="hwx" title="Tiempo en ${esc(S.wx.n)} (Open-Meteo)"><div class="hwn"><b>${r(d.current.temperature_2m)}°</b><span class="hwt"><span>${I(ic, 'sm')}${t}</span><small>${esc(S.wx.n)} · ${r(d.daily.temperature_2m_min[0])}° mín</small></span></div><div class="hwc"><svg viewBox="0 -.08 4 1.16" preserveAspectRatio="none" aria-hidden="true"><polyline points="${pts}" vector-effect="non-scaling-stroke"/></svg>${cols}</div>${wxLluvia(d)}</div>`;
+}
+/* Aviso de lluvia (o nieve o tormenta) para lo que queda de hoy, con las horas de la ciudad (Open-Meteo): «Lloverá a partir
+   de las 16:00» o, si ya llueve, hasta qué hora. Una hora cuenta si su cielo es de lluvia y la probabilidad es del 40 % o más
+   (o, sin probabilidad, si caen 0,2 mm o más). Al tocarlo se abre la ficha de hoy. */
+function wxLluvia(d) {
+  const h = d.hourly,
+    ahora = d.current && d.current.time;
+  if (!h || !h.time || !ahora) return '';
+  const hoy = ahora.slice(0, 10),
+    h0 = +ahora.slice(11, 13),
+    moja = i => {
+      const c = h.weather_code[i],
+        p = (h.precipitation_probability || [])[i],
+        mm = (h.precipitation || [])[i];
+      return c >= 51 && (p != null ? p >= 40 : mm >= 0.2);
+    };
+  const hs = h.time.map((t, i) => [t, i]).filter(([t]) => t.slice(0, 10) === hoy && +t.slice(11, 13) >= h0);
+  const ini = hs.find(([, i]) => moja(i));
+  if (!ini) return '';
+  const c = h.weather_code[ini[1]],
+    nieve = (c >= 71 && c <= 77) || c === 85 || c === 86,
+    [v1, v2, ic] =
+      c >= 95
+        ? ['Tormenta', 'Habrá tormenta', 'cloud-lightning']
+        : nieve
+          ? ['Nevando', 'Nevará', 'cloud-snow']
+          : ['Lloviendo', 'Lloverá', 'cloud-rain'],
+    hh = t => t.slice(11, 16);
+  let txt;
+  if (+ini[0].slice(11, 13) === h0) {
+    const fin = hs.find(([t, i]) => t > ini[0] && !moja(i));
+    txt = v1 + ' ahora · ' + (fin ? 'hasta las ' + hh(fin[0]) : 'el resto del día');
+  } else txt = v2 + ' a partir de las ' + hh(ini[0]) + (ic === 'cloud-rain' ? ' · coge paraguas' : '');
+  return `<div class="hwrw"><button class="hwrain" data-a="wxd" data-i="0">${I(ic, 'sm')}${txt}</button></div>`;
 }
 // Modelo europeo ECMWF (forzado con models=).
 function wxLoad() {
