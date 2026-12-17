@@ -700,7 +700,7 @@ function fitFicha(e) {
     zonas = Z
       ? `<div class="fitfs"><b>Zonas de pulso</b><div class="fitzz">${fitDonut(Z, enZona, 'min en zona')}<div class="fitzl">${Z.map(z => `<div><i style="background:${z.c}"></i><span>${z.n}</span><b>${Math.round(z.min)} min</b></div>`).join('')}</div></div></div>`
       : '';
-  return `<div class="fithero" style="--c:${t.c}"><div class="fitht"><span class="fitic">${I(t.ic)}</span><div><b>${t.n}</b><small>${fitDia(e.day)} · ${hlHM(e.start_at)}${fin}</small></div></div>
+  return `<div class="fithero" style="--c:${t.c}"><div class="fitht"><span class="fitic">${I(t.ic)}</span><div><b>${t.n}</b><small>${fitDia(e.day)} · ${hlHM(e.start_at)}${fin}</small></div><button class="fitx" data-close aria-label="Cerrar">${I('x')}</button></div>
     <div class="fitbig">${big}</div><div class="fit3">${abajo}</div></div>
     ${log.length ? `<div class="fitlog">${log.map(([ic, tx, c]) => `<span style="--c:${c}">${I(ic, 'sm')}${tx}</span>`).join('')}</div>` : ''}
     ${pills.length ? `<div class="fitpil">${pills.map(([ic, tx]) => `<span>${I(ic, 'sm')}${tx}</span>`).join('')}</div>` : ''}
