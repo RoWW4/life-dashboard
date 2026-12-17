@@ -74,24 +74,75 @@ const WXFONDO = {
   nieve: '#4b5d78 0%,#6b7f9b 60%,#93a5bd 100%',
   tormenta: '#1c1a2c 0%,#332b48 60%,#4a3f5e 100%'
 };
-function wxCielo(c) {
-  const k =
-    c == null
-      ? 'nublado'
-      : c >= 95
-        ? 'tormenta'
-        : (c >= 71 && c <= 77) || c === 85 || c === 86
-          ? 'nieve'
-          : c >= 51
-            ? 'lluvia'
-            : c >= 45
-              ? 'niebla'
-              : c === 3
-                ? 'nublado'
-                : c === 2
-                  ? 'nubes'
-                  : 'sol';
-  return 'linear-gradient(180deg,' + WXFONDO[k] + ')';
+const wxTipo = c =>
+  c == null
+    ? 'nublado'
+    : c >= 95
+      ? 'tormenta'
+      : (c >= 71 && c <= 77) || c === 85 || c === 86
+        ? 'nieve'
+        : c >= 51
+          ? 'lluvia'
+          : c >= 45
+            ? 'niebla'
+            : c === 3
+              ? 'nublado'
+              : c === 2
+                ? 'nubes'
+                : 'sol';
+// De noche, el cielo despejado o poco nuboso va en azul noche (con estrellas en la animación).
+const wxCielo = (c, dia) => {
+  const k = wxTipo(c);
+  return 'linear-gradient(180deg,' + (!dia && (k === 'sol' || k === 'nubes') ? '#0d1a36 0%,#172c56 60%,#25406c 100%' : WXFONDO[k]) + ')';
+};
+/* Animación del fondo (solo CSS, sin imágenes): gotas que caen, copos, niebla que se desplaza, nubes que pasan, el sol
+   brillando (o estrellas de noche) y relámpagos en las tormentas. Cada gota va siempre en el mismo sitio y su retraso sale
+   del reloj, así al deslizar por las horas la animación sigue sin saltos aunque se repinte la ficha. */
+function wxFx(c, dia) {
+  const k = wxTipo(c),
+    t = performance.now() / 1000,
+    rn = i => (((Math.sin(i * 12.9898 + 4.1) * 43758.5453) % 1) + 1) % 1,
+    n = (m, f) => Array.from({ length: m }, (_, i) => f(i)).join(''),
+    an = (d, o) => `animation-duration:${d.toFixed(2)}s;animation-delay:${(-((t + o * d) % d)).toFixed(2)}s`;
+  const gotas = (m, fina) =>
+    n(m, i => {
+      const d = fina ? 1.1 + rn(i + 7) * 0.6 : 0.5 + rn(i + 7) * 0.35;
+      return `<i class="dr${fina ? ' fn' : ''}" style="left:${(rn(i) * 115 - 10).toFixed(1)}%;--l:${(fina ? 8 : 14) + rn(i + 3) * (fina ? 6 : 14)}px;opacity:${(0.35 + rn(i + 5) * 0.5).toFixed(2)};${an(d, rn(i + 9))}"></i>`;
+    });
+  const nubes = (m, o, osc) =>
+    n(m, i => {
+      const d = 45 + rn(i + 20) * 35;
+      return `<i class="cl${osc ? ' os' : ''}" style="top:${(rn(i + 11) * 55 - 8).toFixed(0)}%;--sc:${(0.8 + rn(i + 13) * 0.9).toFixed(2)};--o:${o};${an(d, rn(i + 17))}"></i>`;
+    });
+  const estrellas = m =>
+    n(
+      m,
+      i =>
+        `<i class="st" style="left:${(rn(i + 30) * 100).toFixed(1)}%;top:${(rn(i + 31) * 70).toFixed(1)}%;${an(2 + rn(i + 32) * 3, rn(i + 33))}"></i>`
+    );
+  const sol = dia ? `<b class="sun"><i></i></b>` : `<b class="lun"></b>${estrellas(28)}`;
+  const fx =
+    k === 'sol'
+      ? sol
+      : k === 'nubes'
+        ? sol + nubes(3, 0.22)
+        : k === 'nublado'
+          ? nubes(5, 0.17)
+          : k === 'niebla'
+            ? n(4, i => `<i class="fg" style="top:${(i * 24 - 6).toFixed(0)}%;${an(18 + rn(i + 40) * 14, rn(i + 41))}"></i>`)
+            : k === 'nieve'
+              ? nubes(2, 0.2) +
+                n(
+                  45,
+                  i =>
+                    `<i class="sn" style="left:${(rn(i + 50) * 100).toFixed(1)}%;--s:${(2 + rn(i + 51) * 4).toFixed(1)}px;opacity:${(0.5 + rn(i + 52) * 0.5).toFixed(2)};${an(6 + rn(i + 53) * 6, rn(i + 54))}"></i>`
+                )
+              : k === 'tormenta'
+                ? nubes(3, 0.16, 1) +
+                  gotas(70) +
+                  `<b class="fl"></b><svg class="bolt" viewBox="0 0 40 120"><path d="M26 0 L10 52 L22 52 L8 120 L34 40 L21 40 L30 0Z"/></svg>`
+                : nubes(2, 0.16, 1) + gotas(c >= 80 || c === 65 || c === 63 ? 70 : c >= 61 ? 50 : 30, c < 61);
+  return `<div class="wxfx wxfx-${k}" aria-hidden="true">${fx}</div>`;
 }
 function wxFicha() {
   const c = wxCache();
@@ -127,7 +178,7 @@ function wxFicha() {
   ]
     .filter(Boolean)
     .join(' · ');
-  const top = `<div class="wxtop" style="--sky:${wxCielo(x.wc)}"><div class="wxhd"><small>${I('map-pin', 'sm')}${esc(S.wx.n)}</small>${cab}</div><div class="wxnow"><b>${x.t != null ? r(x.t) + '°' : '—'}</b><div class="wxnt"><span>${I(wi, 'sm')}${wt}</span><small>${sub}</small></div><div class="wxhr"><small>${nomD}</small><b>${hh}</b></div></div><div class="wxdays">${dias}</div></div>`;
+  const top = `<div class="wxtop" style="--sky:${wxCielo(x.wc, x.day == null ? 1 : x.day)}">${wxFx(x.wc, x.day == null ? 1 : x.day)}<div class="wxhd"><small>${I('map-pin', 'sm')}${esc(S.wx.n)}</small>${cab}</div><div class="wxnow"><b>${x.t != null ? r(x.t) + '°' : '—'}</b><div class="wxnt"><span>${I(wi, 'sm')}${wt}</span><small>${sub}</small></div><div class="wxhr"><small>${nomD}</small><b>${hh}</b></div></div><div class="wxdays">${dias}</div></div>`;
   // Pestañas de la gráfica: sale Lluvia o Viento solo si hay datos.
   const hay = k => hs.some(y => y[k] != null);
   const tabs = [

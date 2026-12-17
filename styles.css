@@ -855,7 +855,7 @@ input[type=checkbox].ck:focus-visible{outline:2px solid var(--ac);outline-offset
 .hwxadd:hover{color:var(--hero-tx)}
 /* Ficha del tiempo por horas (tiempo.js): en el móvil sube desde abajo; en el ordenador, ventana ancha con las fichas de 4 en 4. */
 .dlg.wxdlg{max-width:860px;padding:0 0 18px;overflow-x:hidden;touch-action:pan-y}
-.wxtop{position:relative;padding:16px 20px 18px;color:#fff;background:linear-gradient(rgba(0,0,0,.22),rgba(0,0,0,.22)),var(--sky);margin-bottom:14px}
+.wxtop{position:relative;overflow:hidden;padding:16px 20px 18px;color:#fff;background:linear-gradient(rgba(0,0,0,.22),rgba(0,0,0,.22)),var(--sky);margin-bottom:14px}
 .wxhd{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .wxhd small{display:flex;align-items:center;gap:5px;font-size:11px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:rgba(255,255,255,.78);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .wxx{all:unset;cursor:pointer;flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.14);color:#fff}.wxx:focus-visible{outline:2px solid #fff}
@@ -913,6 +913,31 @@ input[type=checkbox].ck:focus-visible{outline:2px solid var(--ac);outline-offset
   .dlg.wxdlg{border-radius:22px 22px 0 0;max-height:94dvh;border-bottom:0;animation:wxup .22s ease}
   .wxnow>b{font-size:50px}
 }
+/* Animación del fondo de la ficha del tiempo (wxFx): lluvia, nieve, niebla, nubes, sol o estrellas y relámpagos. */
+.wxtop>:not(.wxfx){position:relative;z-index:1}
+.wxfx{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:0}
+.wxfx i,.wxfx b{position:absolute;display:block;animation-iteration-count:infinite;animation-timing-function:linear}
+.wxfx .dr{top:-30px;width:1.5px;height:var(--l);border-radius:1px;background:linear-gradient(rgba(200,225,255,0),rgba(215,232,255,.9));transform:rotate(14deg);animation-name:wxdr}
+.wxfx .dr.fn{width:1.2px}
+@keyframes wxdr{to{transform:translate(-90px,380px) rotate(14deg)}}
+.wxfx .sn{top:-10px;width:var(--s);height:var(--s);border-radius:50%;background:#fff;filter:blur(.4px);animation-name:wxsn}
+@keyframes wxsn{25%{transform:translate(14px,90px)}50%{transform:translate(-10px,180px)}75%{transform:translate(12px,270px)}100%{transform:translate(0,370px)}}
+.wxfx .fg{left:-60%;width:220%;height:46%;background:radial-gradient(ellipse at center,rgba(235,240,245,.5),rgba(235,240,245,0) 68%);filter:blur(6px);animation-name:wxfg;animation-timing-function:ease-in-out;animation-direction:alternate}
+@keyframes wxfg{from{transform:translateX(-14%)}to{transform:translateX(14%)}}
+.wxfx .cl{left:0;width:90px;height:90px;border-radius:50%;background:rgba(255,255,255,var(--o));box-shadow:62px 14px 0 -8px rgba(255,255,255,var(--o)),-58px 18px 0 -14px rgba(255,255,255,var(--o)),28px -22px 0 -12px rgba(255,255,255,var(--o));filter:blur(7px);animation-name:wxcl}
+.wxfx .cl.os{background:rgba(20,28,40,var(--o));box-shadow:62px 14px 0 -8px rgba(20,28,40,var(--o)),-58px 18px 0 -14px rgba(20,28,40,var(--o)),28px -22px 0 -12px rgba(20,28,40,var(--o))}
+@keyframes wxcl{from{transform:translateX(-160px) scale(var(--sc))}to{transform:translateX(min(110vw,1000px)) scale(var(--sc))}}
+.wxfx .sun{right:-70px;top:-80px;width:240px;height:240px;border-radius:50%;background:radial-gradient(circle,rgba(255,244,200,.75) 0 14%,rgba(255,220,140,.32) 28%,rgba(255,210,120,0) 62%);animation:wxsun 5s ease-in-out infinite alternate}
+.wxfx .sun i{inset:0;border-radius:50%;background:repeating-conic-gradient(rgba(255,240,200,.13) 0 6deg,rgba(255,240,200,0) 6deg 18deg);-webkit-mask:radial-gradient(circle,#000 18%,transparent 66%);mask:radial-gradient(circle,#000 18%,transparent 66%);animation:wxrot 60s linear infinite}
+@keyframes wxsun{from{transform:scale(.94);opacity:.85}to{transform:scale(1.06);opacity:1}}
+@keyframes wxrot{to{transform:rotate(360deg)}}
+.wxfx .lun{right:-40px;top:-50px;width:170px;height:170px;border-radius:50%;background:radial-gradient(circle,rgba(235,240,255,.35) 0 12%,rgba(200,215,255,.12) 30%,rgba(200,215,255,0) 62%);animation:none}
+.wxfx .st{width:2px;height:2px;border-radius:50%;background:#fff;animation-name:wxst;animation-timing-function:ease-in-out;animation-direction:alternate}
+@keyframes wxst{from{opacity:.15}to{opacity:.9}}
+.wxfx .fl{inset:0;background:rgba(225,230,255,.5);opacity:0;animation:wxfl 7s infinite}
+.wxfx .bolt{position:absolute;right:22%;top:-6px;width:34px;height:110px;fill:rgba(255,250,220,.95);filter:drop-shadow(0 0 8px rgba(255,250,220,.9));opacity:0;animation:wxfl 7s infinite}
+@keyframes wxfl{0%,86%{opacity:0}87%{opacity:1}88.5%{opacity:.1}90%{opacity:.8}93%,100%{opacity:0}}
+@media(prefers-reduced-motion:reduce){.wxfx i,.wxfx b,.wxfx .bolt{animation:none!important}.wxfx .dr{top:auto;bottom:calc(var(--l)*3)}}
 @keyframes wxup{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}}
 /* Cielo de estrellas hecho con CSS (sin imágenes): estrellas en mosaicos de distintos tamaños, nebulosas y el borde de un planeta */
 :root{
