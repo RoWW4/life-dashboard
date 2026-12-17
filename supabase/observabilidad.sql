@@ -29,7 +29,7 @@ create index if not exists ops_log_ts on public.ops_log (ts desc);
 create index if not exists ops_log_source_ts on public.ops_log (source, ts desc);
 alter table public.ops_log enable row level security;
 drop policy if exists "ops_log leer propio" on public.ops_log;
-create policy "ops_log leer propio" on public.ops_log for select using (auth.uid() = user_id);
+create policy "ops_log leer propio" on public.ops_log for select using ((select auth.uid()) = user_id);
 grant select on public.ops_log to authenticated;
 grant all on public.ops_log to service_role;
 
@@ -48,7 +48,7 @@ create table if not exists public.job_health (
 );
 alter table public.job_health enable row level security;
 drop policy if exists "job_health leer propio" on public.job_health;
-create policy "job_health leer propio" on public.job_health for select using (auth.uid() = user_id);
+create policy "job_health leer propio" on public.job_health for select using ((select auth.uid()) = user_id);
 grant select on public.job_health to authenticated;
 grant all on public.job_health to service_role;
 
@@ -66,7 +66,7 @@ create table if not exists public.ops_alerts (
 );
 alter table public.ops_alerts enable row level security;
 drop policy if exists "ops_alerts leer propio" on public.ops_alerts;
-create policy "ops_alerts leer propio" on public.ops_alerts for select using (auth.uid() = user_id);
+create policy "ops_alerts leer propio" on public.ops_alerts for select using ((select auth.uid()) = user_id);
 grant select on public.ops_alerts to authenticated;
 grant all on public.ops_alerts to service_role;
 

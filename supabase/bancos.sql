@@ -29,7 +29,7 @@ create table if not exists public.bank_connections (
 );
 alter table public.bank_connections enable row level security;
 drop policy if exists "bank_connections leer propio" on public.bank_connections;
-create policy "bank_connections leer propio" on public.bank_connections for select using (auth.uid() = user_id);
+create policy "bank_connections leer propio" on public.bank_connections for select using ((select auth.uid()) = user_id);
 revoke all on public.bank_connections from anon, authenticated;
 grant select on public.bank_connections to authenticated;
 grant all on public.bank_connections to service_role;
@@ -50,7 +50,7 @@ create table if not exists public.savings_daily (
 );
 alter table public.savings_daily enable row level security;
 drop policy if exists "savings_daily leer propio" on public.savings_daily;
-create policy "savings_daily leer propio" on public.savings_daily for select using (auth.uid() = user_id);
+create policy "savings_daily leer propio" on public.savings_daily for select using ((select auth.uid()) = user_id);
 revoke all on public.savings_daily from anon, authenticated;
 grant select on public.savings_daily to authenticated;
 grant all on public.savings_daily to service_role;
@@ -68,7 +68,7 @@ create table if not exists public.savings_tx (
 create index if not exists savings_tx_user_conn_date on public.savings_tx (user_id, conn, booking_date);
 alter table public.savings_tx enable row level security;
 drop policy if exists "savings_tx leer propio" on public.savings_tx;
-create policy "savings_tx leer propio" on public.savings_tx for select using (auth.uid() = user_id);
+create policy "savings_tx leer propio" on public.savings_tx for select using ((select auth.uid()) = user_id);
 revoke all on public.savings_tx from anon, authenticated;
 grant select on public.savings_tx to authenticated;
 grant all on public.savings_tx to service_role;
@@ -76,8 +76,8 @@ grant all on public.savings_tx to service_role;
 alter table public.bank_tx add column if not exists conn text not null default 'openbank';
 alter table public.bank_pending add column if not exists conn text not null default 'openbank';
 
--- bank_status (la tabla de antes) se guardó como bank_status_old y ahora es una vista de solo lectura de la fila
--- openbank, para las versiones antiguas de la app (10/11/2026). Solo se crea si bank_status no existe ya.
+-- bank_status (la tabla de antes) es ahora una vista de solo lectura de la fila openbank, para las versiones antiguas
+-- de la app (10/11/2026). Su copia bank_status_old se borró el 17/12/2026. Solo se crea si bank_status no existe ya.
 do $$ begin
   if to_regclass('public.bank_status') is null then
     create view public.bank_status with (security_invoker = true) as
