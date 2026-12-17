@@ -64,22 +64,34 @@ function wxLunaSVG(p) {
     s2 = cre ? (p < 0.25 ? 0 : 1) : p > 0.75 ? 1 : 0; // la sombra se curva hacia la luz (creciente/menguante) o hacia fuera (gibosa)
   return `<svg viewBox="-12 -12 24 24" class="wxmoon" aria-hidden="true"><circle r="${r}" fill="color-mix(in srgb,var(--tx) 14%,transparent)"/><path d="M0 -${r} A${r} ${r} 0 0 ${s1} 0 ${r} A${rx.toFixed(2)} ${r} 0 0 ${s2} 0 -${r}Z" fill="#ece8d8"/></svg>`;
 }
-/* Color del cielo de arriba según la hora elegida (amanecer, día, tarde, atardecer o noche, como el fondo «Cielo»); gris si llueve. */
-function wxCielo(x, sr, ss) {
-  if (x && x.wc != null && x.wc >= 51) return 'linear-gradient(180deg,#2c3442 0%,#3c4556 60%,#4a5262 100%)';
-  const m = wxH * 60 + 30;
-  if (sr == null || ss == null) return SKY.noche;
-  return SKY[
-    m >= sr - 30 && m < sr + 75
-      ? 'amanecer'
-      : m >= sr + 75 && m < ss - 150
-        ? 'dia'
-        : m >= ss - 150 && m < ss - 30
-          ? 'tarde'
-          : m >= ss - 30 && m < ss + 45
-            ? 'atardecer'
-            : 'noche'
-  ];
+/* Fondo de arriba según el tiempo de la hora elegida (no según la hora del día): solo cambia si cambia el tiempo. */
+const WXFONDO = {
+  sol: '#1f5fae 0%,#3f86cf 60%,#6aa6dc 100%',
+  nubes: '#2f5f96 0%,#52789f 60%,#7890aa 100%',
+  nublado: '#3a4656 0%,#4f5b6b 60%,#677282 100%',
+  niebla: '#596069 0%,#717880 60%,#8a8f96 100%',
+  lluvia: '#1f3049 0%,#2d4461 60%,#40577a 100%',
+  nieve: '#4b5d78 0%,#6b7f9b 60%,#93a5bd 100%',
+  tormenta: '#1c1a2c 0%,#332b48 60%,#4a3f5e 100%'
+};
+function wxCielo(c) {
+  const k =
+    c == null
+      ? 'nublado'
+      : c >= 95
+        ? 'tormenta'
+        : (c >= 71 && c <= 77) || c === 85 || c === 86
+          ? 'nieve'
+          : c >= 51
+            ? 'lluvia'
+            : c >= 45
+              ? 'niebla'
+              : c === 3
+                ? 'nublado'
+                : c === 2
+                  ? 'nubes'
+                  : 'sol';
+  return 'linear-gradient(180deg,' + WXFONDO[k] + ')';
 }
 function wxFicha() {
   const c = wxCache();
@@ -115,7 +127,7 @@ function wxFicha() {
   ]
     .filter(Boolean)
     .join(' · ');
-  const top = `<div class="wxtop" style="--sky:${wxCielo(x, sr, ss)}"><div class="wxhd"><small>${I('map-pin', 'sm')}${esc(S.wx.n)}</small>${cab}</div><div class="wxnow"><b>${x.t != null ? r(x.t) + '°' : '—'}</b><div class="wxnt"><span>${I(wi, 'sm')}${wt}</span><small>${sub}</small></div><div class="wxhr"><small>${nomD}</small><b>${hh}</b></div></div><div class="wxdays">${dias}</div></div>`;
+  const top = `<div class="wxtop" style="--sky:${wxCielo(x.wc)}"><div class="wxhd"><small>${I('map-pin', 'sm')}${esc(S.wx.n)}</small>${cab}</div><div class="wxnow"><b>${x.t != null ? r(x.t) + '°' : '—'}</b><div class="wxnt"><span>${I(wi, 'sm')}${wt}</span><small>${sub}</small></div><div class="wxhr"><small>${nomD}</small><b>${hh}</b></div></div><div class="wxdays">${dias}</div></div>`;
   // Pestañas de la gráfica: sale Lluvia o Viento solo si hay datos.
   const hay = k => hs.some(y => y[k] != null);
   const tabs = [
