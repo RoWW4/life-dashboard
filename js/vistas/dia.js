@@ -65,10 +65,21 @@ function wxLoad() {
   const c = wxCache();
   if (!S.wx || S.wxOff || (c && c.d.hourly && c.d.daily.sunrise && Date.now() - c.t < WXMIN) || wxLoad.on) return;
   wxLoad.on = 1;
-  fetch(
-    `https://api.open-meteo.com/v1/forecast?latitude=${S.wx.lat}&longitude=${S.wx.lon}&current=temperature_2m,weather_code,is_day&hourly=temperature_2m,apparent_temperature,precipitation_probability,precipitation,weather_code,is_day,wind_speed_10m,wind_gusts_10m,wind_direction_10m,relative_humidity_2m,uv_index&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum,sunrise,sunset&timezone=auto&forecast_days=4&models=ecmwf_ifs025`
-  )
-    .then(r => (r.ok ? r.json() : Promise.reject(new Error('Open-Meteo → ' + r.status))))
+  const q = `https://api.open-meteo.com/v1/forecast?latitude=${S.wx.lat}&longitude=${S.wx.lon}&timezone=auto&forecast_days=4`;
+  // El modelo europeo no da el índice UV: se pide aparte al modelo general y se junta (si falla, la ficha de UV no sale).
+  Promise.all([
+    fetch(
+      q +
+        '&current=temperature_2m,weather_code,is_day&hourly=temperature_2m,apparent_temperature,precipitation_probability,precipitation,weather_code,is_day,wind_speed_10m,wind_gusts_10m,wind_direction_10m,relative_humidity_2m&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum,sunrise,sunset&models=ecmwf_ifs025'
+    ).then(r => (r.ok ? r.json() : Promise.reject(new Error('Open-Meteo → ' + r.status)))),
+    fetch(q + '&hourly=uv_index')
+      .then(r => (r.ok ? r.json() : null))
+      .catch(() => null)
+  ])
+    .then(([d, u]) => {
+      if (u && u.hourly && d.hourly && u.hourly.time.join() === d.hourly.time.join()) d.hourly.uv_index = u.hourly.uv_index;
+      return d;
+    })
     .then(d => {
       try {
         localStorage.setItem(WX, JSON.stringify({ k: S.wx.lat + ',' + S.wx.lon, t: Date.now(), d }));
