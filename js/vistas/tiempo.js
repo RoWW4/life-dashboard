@@ -178,7 +178,7 @@ function wxFicha() {
   ]
     .filter(Boolean)
     .join(' · ');
-  const top = `<div class="wxtop" style="--sky:${wxCielo(x.wc, x.day == null ? 1 : x.day)}">${wxFx(x.wc, x.day == null ? 1 : x.day)}<div class="wxhd"><small>${I('map-pin', 'sm')}${esc(S.wx.n)}</small>${cab}</div><div class="wxnow"><b>${x.t != null ? r(x.t) + '°' : '—'}</b><div class="wxnt"><span>${I(wi, 'sm')}${wt}</span><small>${sub}</small></div><div class="wxhr"><small>${nomD}</small><b>${hh}</b></div></div><div class="wxdays">${dias}</div></div>`;
+  const top = `<div class="wxtop" style="--sky:${wxCielo(x.wc, x.day == null ? 1 : x.day)}">${wxFx(x.wc, x.day == null ? 1 : x.day)}<div class="wxhd"><small>${I('map-pin', 'sm')}${esc(wxLoc().n)}</small>${cab}</div><div class="wxnow"><b>${x.t != null ? r(x.t) + '°' : '—'}</b><div class="wxnt"><span>${I(wi, 'sm')}${wt}</span><small>${sub}</small></div><div class="wxhr"><small>${nomD}</small><b>${hh}</b></div></div><div class="wxdays">${dias}</div></div>`;
   // Pestañas de la gráfica: sale Lluvia o Viento solo si hay datos.
   const hay = k => hs.some(y => y[k] != null);
   const tabs = [
@@ -423,7 +423,7 @@ function wxHora(e) {
   }
 }
 function wxOpen(j) {
-  if (!S.wx) return;
+  if (!wxLoc()) return;
   wxK = +j || 0;
   wxH = new Date().getHours();
   const o = modal('');

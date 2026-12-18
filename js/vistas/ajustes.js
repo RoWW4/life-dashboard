@@ -50,14 +50,23 @@ function vAjus() {
         'ajus',
         'midia',
         `${I('house')} Mi día`,
-        `<div class="row"><span class="g">Tu nombre (para el saludo)</span><button class="btn sm ghost" data-a="nm">${esc(S.name || '—')} ${I('pencil', 'sm')}</button></div><div class="row"><span class="g">Tiempo<em class="mu">De la ciudad que elijas (no usa tu ubicación)</em></span><div class="seg">${[
+        `<div class="row"><span class="g">Tu nombre (para el saludo)</span><button class="btn sm ghost" data-a="nm">${esc(S.name || '—')} ${I('pencil', 'sm')}</button></div><div class="row"><span class="g">Tiempo<em class="mu">De donde estés o de la ciudad que elijas</em></span><div class="seg">${[
           [0, 'Sí'],
           [1, 'No']
         ]
           .map(([k, n]) => `<button class="${+!!S.wxOff === k ? 'on' : ''}" data-a="wxo" data-i="${k}">${n}</button>`)
-          .join(
-            ''
-          )}</div></div>${S.wxOff ? '' : `<div class="row"><span class="g">Ciudad del tiempo</span><button class="btn sm ghost" data-a="wxc">${S.wx ? esc(S.wx.n) : 'Elegir ciudad'} ${I('pencil', 'sm')}</button></div>`}`
+          .join('')}</div></div>${
+          S.wxOff
+            ? ''
+            : `<div class="row"><span class="g">Lugar del tiempo<em class="mu">${S.wxAuto ? (wxGeoGet() ? 'Ahora en ' + esc(wxGeoGet().n) : 'Cambia según dónde estés') : 'Siempre la misma ciudad'}</em></span><div class="seg">${[
+                [1, 'Mi ubicación'],
+                [0, 'Una ciudad']
+              ]
+                .map(([k, n]) => `<button class="${+!!S.wxAuto === k ? 'on' : ''}" data-a="wxa" data-i="${k}">${n}</button>`)
+                .join(
+                  ''
+                )}</div></div><div class="row"><span class="g">${S.wxAuto ? 'Ciudad si no se sabe dónde estás' : 'Ciudad del tiempo'}</span><button class="btn sm ghost" data-a="wxc">${S.wx ? esc(S.wx.n) : 'Elegir ciudad'} ${I('pencil', 'sm')}</button></div>`
+        }`
       ),
       menu: panel(
         'ajus',

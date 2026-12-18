@@ -6,11 +6,71 @@ let gOff = 0; // meses hacia atrás en «Gasto del mes» (acción 'gm'; no se gu
 /* Tiempo de la portada (Open-Meteo, gratis y sin clave) de la ciudad elegida en Ajustes (S.wx = {n, lat, lon}, va con tus datos).
    Se guarda 30 minutos en este dispositivo; al llegar uno nuevo se cambia solo ese trozo, sin repintar la sección. */
 const WX = 'ldb-wx',
+  WXLOC = 'ldb-wxloc',
   WXMIN = 30 * 60 * 1000;
+/* Con «Mi ubicación» (S.wxAuto) el tiempo es el de donde está este dispositivo: se guarda solo aquí (ldb-wxloc = {n, lat, lon, t},
+   redondeada a ~1 km) para que el móvil y el ordenador no se pisen. Si aún no se sabe o no hay permiso, la ciudad elegida (S.wx). */
+const wxGeoGet = () => {
+  try {
+    const l = JSON.parse(localStorage.getItem(WXLOC));
+    return l && l.lat != null ? l : null;
+  } catch (e) {
+    return null;
+  }
+};
+const wxLoc = () => (S.wxAuto && wxGeoGet()) || S.wx || null;
+/* Pide la ubicación (como mucho cada 30 min) y el nombre del sitio (OpenStreetMap); si cambia, recarga el tiempo.
+   force: al activarlo en Ajustes (avisa si no hay permiso). */
+function wxGeo(force) {
+  const l = wxGeoGet();
+  if (!S.wxAuto || !navigator.geolocation || wxGeo.on || (!force && l && Date.now() - l.t < WXMIN)) return;
+  wxGeo.on = 1;
+  navigator.geolocation.getCurrentPosition(
+    p => {
+      const lat = +p.coords.latitude.toFixed(2),
+        lon = +p.coords.longitude.toFixed(2),
+        fin = n => {
+          wxGeo.on = 0;
+          wxGeo.err = 0;
+          try {
+            localStorage.setItem(WXLOC, JSON.stringify({ n, lat, lon, t: Date.now() }));
+          } catch (e) {}
+          if (force) render();
+          else {
+            const e = document.getElementById('hwx');
+            if (e) e.innerHTML = wxHTML();
+          }
+          wxLoad();
+        };
+      if (l && l.lat === lat && l.lon === lon && l.n) return fin(l.n);
+      fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=10&accept-language=es&lat=${lat}&lon=${lon}`)
+        .then(r => r.json())
+        .then(j => {
+          const a = j.address || {};
+          fin(a.city || a.town || a.village || a.municipality || j.name || 'Mi ubicación');
+        })
+        .catch(() => fin('Mi ubicación'));
+    },
+    e => {
+      wxGeo.on = 0;
+      wxGeo.err = 1;
+      if (force) {
+        render();
+        toast(
+          e.code === 1
+            ? 'No hay permiso para saber tu ubicación: actívalo en los ajustes del navegador'
+            : 'No puedo saber dónde estás ahora: inténtalo más tarde'
+        );
+      }
+    },
+    { maximumAge: WXMIN, timeout: 20000 }
+  );
+}
 const wxCache = () => {
   try {
-    const c = JSON.parse(localStorage.getItem(WX));
-    return c && S.wx && c.k === S.wx.lat + ',' + S.wx.lon ? c : null;
+    const c = JSON.parse(localStorage.getItem(WX)),
+      w = wxLoc();
+    return c && w && c.k === w.lat + ',' + w.lon ? c : null;
   } catch (e) {
     return null;
   }
@@ -37,9 +97,12 @@ const wxTxt = (c, day) =>
                     ? ['Algo nuboso', day ? 'cloud-sun' : 'cloud-moon']
                     : [c === 1 ? 'Casi despejado' : 'Despejado', day ? 'sun' : 'moon'];
 function wxHTML() {
-  if (!S.wx) return `<button class="hwxadd" data-a="wxc">${I('cloud-sun', 'sm')} Elige tu ciudad para ver el tiempo</button>`;
+  const W = wxLoc();
+  if (!W && S.wxAuto && navigator.geolocation && !wxGeo.err)
+    return `<div class="hwx"><span class="hwt">${I('map-pin', 'sm')} Buscando dónde estás…</span></div>`;
+  if (!W) return `<button class="hwxadd" data-a="wxc">${I('cloud-sun', 'sm')} Elige tu ciudad para ver el tiempo</button>`;
   const c = wxCache();
-  if (!c) return `<div class="hwx"><span class="hwt">${esc(S.wx.n)}</span></div>`;
+  if (!c) return `<div class="hwx"><span class="hwt">${esc(W.n)}</span></div>`;
   // Temperatura grande, el cielo y la ciudad, y una curva fina con la máxima de hoy y de los 3 días siguientes, con la mínima justo debajo de cada bolita
   // (cada punto sube o baja según haga más o menos calor; --y va de 0, el día más caluroso, a 1, el más fresco).
   const d = c.d,
@@ -58,7 +121,7 @@ function wxHTML() {
       return `<span style="--y:${y(v).toFixed(2)}" title="${dt}" role="button" tabindex="0" data-a="wxd" data-i="${j}" aria-label="${dt}: ver el tiempo por horas"><b>${v}°</b><i>${I(di)}</i><small>${r(d.daily.temperature_2m_min[j])}°</small><em>${j ? wd.format(new Date(d.daily.time[j] + 'T12:00')).replace('.', '') : 'hoy'}</em></span>`;
     })
     .join('');
-  return `<div class="hwx" title="Tiempo en ${esc(S.wx.n)} (Open-Meteo)"><div class="hwn"><b>${r(d.current.temperature_2m)}°</b><span class="hwt"><span>${I(ic, 'sm')}${t}</span><small>${esc(S.wx.n)} · ${r(d.daily.temperature_2m_min[0])}° mín</small></span></div><div class="hwc"><svg viewBox="0 -.08 4 1.16" preserveAspectRatio="none" aria-hidden="true"><polyline points="${pts}" vector-effect="non-scaling-stroke"/></svg>${cols}</div>${wxLluvia(d)}</div>`;
+  return `<div class="hwx" title="Tiempo en ${esc(W.n)} (Open-Meteo)"><div class="hwn"><b>${r(d.current.temperature_2m)}°</b><span class="hwt"><span>${I(ic, 'sm')}${t}</span><small>${esc(W.n)} · ${r(d.daily.temperature_2m_min[0])}° mín</small></span></div><div class="hwc"><svg viewBox="0 -.08 4 1.16" preserveAspectRatio="none" aria-hidden="true"><polyline points="${pts}" vector-effect="non-scaling-stroke"/></svg>${cols}</div>${wxLluvia(d)}</div>`;
 }
 /* Aviso de lluvia (o nieve o tormenta) para lo que queda de hoy, con las horas de la ciudad (Open-Meteo): «Lloverá de 15h
    a 20h» o, si ya llueve, hasta qué hora. Una hora cuenta si su cielo es de lluvia y la probabilidad es del 40 % o más
@@ -96,10 +159,13 @@ function wxLluvia(d) {
 }
 // Modelo europeo ECMWF (forzado con models=).
 function wxLoad() {
-  const c = wxCache();
-  if (!S.wx || S.wxOff || (c && c.d.hourly && c.d.daily.sunrise && Date.now() - c.t < WXMIN) || wxLoad.on) return;
+  if (S.wxOff) return;
+  wxGeo();
+  const c = wxCache(),
+    W = wxLoc();
+  if (!W || S.wxOff || (c && c.d.hourly && c.d.daily.sunrise && Date.now() - c.t < WXMIN) || wxLoad.on) return;
   wxLoad.on = 1;
-  const q = `https://api.open-meteo.com/v1/forecast?latitude=${S.wx.lat}&longitude=${S.wx.lon}&timezone=auto&forecast_days=4`;
+  const q = `https://api.open-meteo.com/v1/forecast?latitude=${W.lat}&longitude=${W.lon}&timezone=auto&forecast_days=4`;
   // El modelo europeo no da el índice UV: se pide aparte al modelo general y se junta (si falla, la ficha de UV no sale).
   Promise.all([
     fetch(
@@ -116,7 +182,7 @@ function wxLoad() {
     })
     .then(d => {
       try {
-        localStorage.setItem(WX, JSON.stringify({ k: S.wx.lat + ',' + S.wx.lon, t: Date.now(), d }));
+        localStorage.setItem(WX, JSON.stringify({ k: W.lat + ',' + W.lon, t: Date.now(), d }));
       } catch (e) {
         logErr('almacenamiento', e, 'tiempo');
       }
@@ -127,6 +193,8 @@ function wxLoad() {
     .catch(e => logErr('tiempo', e))
     .finally(() => {
       wxLoad.on = 0;
+      const w = wxLoc();
+      if (w && (w.lat !== W.lat || w.lon !== W.lon)) wxLoad(); // la ubicación cambió mientras se pedía
     });
 }
 setInterval(

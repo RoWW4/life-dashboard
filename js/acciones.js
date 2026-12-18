@@ -861,6 +861,17 @@ const A = {
     else delete S.wxOff;
     ch();
   },
+  wxa: i => {
+    if (i === '1') {
+      S.wxAuto = true;
+      ch();
+      wxGeo(true);
+    } else {
+      delete S.wxAuto;
+      ch();
+      wxLoad();
+    }
+  },
   wxc: () =>
     CF(
       '¿De qué ciudad quieres ver el tiempo? (déjalo vacío para quitarlo)',

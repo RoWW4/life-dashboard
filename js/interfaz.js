@@ -376,10 +376,11 @@ const bgImg = () => {
 /* Fondos hechos con código (sin fotos): se dibujan en la portada con heroBg(); el color de fondo va en --hbg. */
 const BGGEN = ['aurora', 'luna', 'cielo', 'ballena'];
 /* «Cielo»: el color cambia con el sol del día (amanecer, día, tarde, atardecer y noche con la luna de hoy).
-   La salida y la puesta del sol se calculan para la ciudad del tiempo (S.wx) o, si no hay, para Madrid. */
+   La salida y la puesta del sol se calculan para la ubicación del tiempo (wxLoc) o, si no hay, para Madrid. */
 function sunTimes(d = new Date()) {
-  const lat = (S.wx && +S.wx.lat) || 40.42,
-    lon = (S.wx && +S.wx.lon) || -3.7,
+  const W = typeof wxLoc === 'function' ? wxLoc() : S.wx,
+    lat = (W && +W.lat) || 40.42,
+    lon = (W && +W.lon) || -3.7,
     N = Math.floor((d - new Date(d.getFullYear(), 0, 0)) / 864e5),
     g = ((2 * Math.PI) / 365) * (N - 1),
     eq = 229.18 * (0.000075 + 0.001868 * Math.cos(g) - 0.032077 * Math.sin(g) - 0.014615 * Math.cos(2 * g) - 0.040849 * Math.sin(2 * g)),
