@@ -90,8 +90,8 @@ function wxLluvia(d) {
   let txt;
   if (+ini[0].slice(11, 13) === h0) {
     const fin = hs.find(([t, i]) => t > ini[0] && !moja(i));
-    txt = v1 + ' ahora · ' + (fin ? 'hasta las ' + hh(fin[0]) : 'el resto del día');
-  } else txt = v2 + ' a partir de las ' + hh(ini[0]) + (ic === 'cloud-rain' ? ' · coge paraguas' : '');
+    txt = v1 + ' ahora · ' + (fin ? 'Hasta las ' + hh(fin[0]) : 'El resto del día');
+  } else txt = v2 + ' a partir de las ' + hh(ini[0]) + (ic === 'cloud-rain' ? ' · Coge paraguas' : '');
   return `<div class="hwrw"><button class="hwrain" data-a="wxd" data-i="0">${I(ic, 'sm')}${txt}</button></div>`;
 }
 // Modelo europeo ECMWF (forzado con models=).
