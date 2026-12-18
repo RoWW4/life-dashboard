@@ -10,6 +10,7 @@ const SAV_ACCS = [
     panel: 'bankinter',
     name: 'Bankinter',
     col: '#ff7a1a', // icono del panel en naranja
+    pay: 11, // cobra los intereses cada mes el día en que se abrió (el 11), no el día 1
     def: { name: 'Bankinter', rate: 2.96, tax: SAV_TAX, fixTo: '2027-12-16', snaps: [] }
   },
   { id: 'trade-republic', panel: 'ahorro', name: 'Trade Republic' }
@@ -25,6 +26,12 @@ function savSet(v, k = savTab) {
   else delete o[k];
   S.savx = o;
 }
+/* Día del mes en que la cuenta cobra los intereses (1 si no se dice otro) y comienzo del periodo que incluye el día d. */
+const savPay = (k = savTab) => savAcc(k).pay || 1;
+const savPer = (d, P = savPay()) => {
+  const s = d.slice(0, 8) + String(P).padStart(2, '0');
+  return d >= s ? s : addM(s, -1);
+};
 /* Cuenta con la que se calcula: SAVC, SAVD y SAVT pasan a ser los de esa cuenta. */
 function savUse(k) {
   savTab = k;
@@ -54,8 +61,8 @@ function savNowOf(k) {
    Cada apunte es el saldo en una fecha; dep = dinero que metiste (+) o sacaste (−) ese día.
    Lo ganado es el saldo menos lo aportado, así que los intereses netos salen solos. */
 /* Estimación como la calcula la cuenta: interés diario (saldo × % anual / 365) que se acumula durante el mes;
-   el día 1 se abona lo del mes anterior menos los impuestos (redondeados al céntimo). Se parte del último saldo real apuntado.
-   El primer mes cuenta desde el día del primer apunte (apertura); los demás, desde el día 1. */
+   el día de cobro (el 1, o el que diga la cuenta con «pay») se abona lo del mes anterior menos los impuestos (redondeados al céntimo). Se parte del último saldo real apuntado.
+   El primer mes cuenta desde el día del primer apunte (apertura); los demás, desde el día de cobro. */
 /* Apuntes con los que se calcula Inversiones: los manuales anteriores al primer saldo automático (savings_daily) y,
    desde ahí, el último saldo automático de cada mes (el del mes en curso es el más reciente). Las aportaciones y
    retiradas que trae el banco (savings_tx) se suman al apunte siguiente; los intereses no, porque son lo ganado.
@@ -98,18 +105,17 @@ function savStats() {
   const rate = savRate(s, TD()),
     tx = (s.tax ?? SAV_TAX) / 100,
     net = rate * (1 - tx),
-    m1 = d => d.slice(0, 8) + '01',
+    m1 = d => savPer(d),
     r2 = v => Math.round(v * 100) / 100,
-    dim = d => new Date(+d.slice(0, 4), +d.slice(5, 7), 0).getDate(),
     st0 = last.d === L[0].d ? last.d : m1(last.d),
-    // abonos de los días 1 desde el último apunte: [{d, bal, int (neto)}]
+    // abonos de cada mes (el día de cobro de la cuenta) desde el último apunte: [{d, bal, int (neto)}]
     pay = [];
   {
     let bal = last.bal,
       from = st0;
     for (let k = 0; k < 400 && pay.length < 30; k++) {
       const nd = addM(m1(from), 1),
-        days = dim(from) - +from.slice(8) + 1,
+        days = dd(nd, from),
         g = r2(bal * savDays(s, from, days)),
         n = r2(g - r2(g * tx));
       bal = r2(bal + n);
@@ -127,8 +133,8 @@ function savStats() {
     next = addM(m1(td), 1),
     days = dd(td, L[0].d);
   // Interés que se va generando este mes, como lo enseña el banco: bruto y por días ya terminados (hasta ayer).
-  // accG = bruto; acc = neto (lo que se cobrará el día 1 del siguiente, ya sin impuestos).
-  const from = td.slice(0, 7) === st0.slice(0, 7) ? st0 : m1(td),
+  // accG = bruto; acc = neto (lo que se cobrará el próximo día de cobro, ya sin impuestos).
+  const from = st0 >= m1(td) ? st0 : m1(td),
     accG = now * savDays(s, from, Math.max(0, dd(td, from))),
     acc = accG * (1 - tx);
   const proj = pay.filter(p => p.d > td).slice(0, 12);
@@ -149,7 +155,7 @@ function savStats() {
     real: days >= 28 && dep > 0 ? ((((now - dep) / dep) * 365) / days) * 100 : null
   };
 }
-/* Barras de intereses netos por el mes en que se ganan (se cobran el día 1 del mes siguiente):
+/* Barras de intereses netos por el mes en que se ganan (se cobran el día de cobro del mes siguiente):
    cobrado (según los saldos apuntados), generado este mes aún sin cobrar y previsto. */
 function savChart(st) {
   const M = {},
@@ -161,14 +167,14 @@ function savChart(st) {
     if (!i) return;
     const a = st.L[i - 1],
       ms = [];
-    // la subida entre dos apuntes viene de los abonos de los días 1 entre ellos; cada uno es el interés del mes anterior
+    // la subida entre dos apuntes viene de los abonos entre ellos; cada uno es el interés del mes anterior
     for (let m = mAdd(mon(a.d), 1); m <= mon(x.d); m = mAdd(m, 1)) ms.push(mAdd(m, -1));
     const v = x.bal - a.bal - (x.dep || 0);
     ms.forEach(m => add(m, 'r', v / ms.length));
   });
   st.proj.forEach(p => {
     const m = mAdd(mon(p.d), -1);
-    if (m === cm) {
+    if (p.d === st.next) {
       add(m, 'g', Math.min(st.acc, p.int));
       add(m, 'p', Math.max(0, p.int - st.acc));
     } else add(m, 'p', p.int);
@@ -186,10 +192,10 @@ function savChart(st) {
         .join(' + ');
     return `<div class="${k === cm ? 'now' : ''}" title="${mLabel(k)}: ${tip || eur(0)}"><em>${t ? t.toFixed(2).replace('.', ',') + ' €' : ''}</em><i style="height:${(t / mx) * 100}%">${v.g ? `<b class="g" style="height:${(v.g / t) * 100}%"></b>` : ''}<b style="height:${t ? (Math.max(0, v.r) / t) * 100 : 0}%"></b></i><span>${cap(MS[+k.slice(5)])}</span></div>`;
   }).join('')}</div>
-    <div class="savlg"><span><i></i>Cobrado</span><span><i class="g"></i>Generado este mes</span><span><i class="p"></i>Previsto</span><span class="mu">Interés neto de cada mes; se cobra el día 1 del siguiente</span></div>`;
+    <div class="savlg"><span><i></i>Cobrado</span><span><i class="g"></i>Generado este mes</span><span><i class="p"></i>Previsto</span><span class="mu">Interés neto de cada mes; se cobra el día ${savPay()} del siguiente</span></div>`;
 }
 /* «¿Cuánto ganaría si lo mantengo?»: desde el saldo de hoy, mes a mes como la cuenta (interés diario con el tipo de
-   cada día, abono neto el día 1 que vuelve a generar intereses) más lo que se meta cada mes (simulación, no se guarda).
+   cada día, abono neto cada mes que vuelve a generar intereses) más lo que se meta cada mes (simulación, no se guarda).
    Solo cuenta el interés desde hoy. Devuelve, por cada plazo en años, {g bruto, n neto, put metido, bal saldo final}. */
 let savAp = 0,
   savSel = 5;
@@ -212,7 +218,7 @@ function savPlazos(st, ap, P) {
     n = 0,
     put = 0;
   for (let k = 0; k <= 12 * Math.max(...P) + 1; k++) {
-    const nd = addM(from.slice(0, 8) + '01', 1),
+    const nd = addM(savPer(from), 1),
       days = dd(nd, from),
       gi = r2(bal * savDays(s, from, days)),
       ni = r2(gi - r2(gi * tx));
