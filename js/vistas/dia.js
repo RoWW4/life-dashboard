@@ -60,9 +60,9 @@ function wxHTML() {
     .join('');
   return `<div class="hwx" title="Tiempo en ${esc(S.wx.n)} (Open-Meteo)"><div class="hwn"><b>${r(d.current.temperature_2m)}°</b><span class="hwt"><span>${I(ic, 'sm')}${t}</span><small>${esc(S.wx.n)} · ${r(d.daily.temperature_2m_min[0])}° mín</small></span></div><div class="hwc"><svg viewBox="0 -.08 4 1.16" preserveAspectRatio="none" aria-hidden="true"><polyline points="${pts}" vector-effect="non-scaling-stroke"/></svg>${cols}</div>${wxLluvia(d)}</div>`;
 }
-/* Aviso de lluvia (o nieve o tormenta) para lo que queda de hoy, con las horas de la ciudad (Open-Meteo): «Lloverá a partir
-   de las 16:00» o, si ya llueve, hasta qué hora. Una hora cuenta si su cielo es de lluvia y la probabilidad es del 40 % o más
-   (o, sin probabilidad, si caen 0,2 mm o más). Al tocarlo se abre la ficha de hoy. */
+/* Aviso de lluvia (o nieve o tormenta) para lo que queda de hoy, con las horas de la ciudad (Open-Meteo): «Lloverá de 15h
+   a 20h» o, si ya llueve, hasta qué hora. Una hora cuenta si su cielo es de lluvia y la probabilidad es del 40 % o más
+   (o, sin probabilidad, si caen 0,2 mm o más). Dice de qué hora a qué hora («Lloverá de 15h a 20h»). Al tocarlo se abre la ficha de hoy. */
 function wxLluvia(d) {
   const h = d.hourly,
     ahora = d.current && d.current.time;
@@ -86,12 +86,12 @@ function wxLluvia(d) {
         : nieve
           ? ['Nevando', 'Nevará', 'cloud-snow']
           : ['Lloviendo', 'Lloverá', 'cloud-rain'],
-    hh = t => t.slice(11, 16);
-  let txt;
-  if (+ini[0].slice(11, 13) === h0) {
-    const fin = hs.find(([t, i]) => t > ini[0] && !moja(i));
-    txt = v1 + ' ahora · ' + (fin ? 'Hasta las ' + hh(fin[0]) : 'El resto del día');
-  } else txt = v2 + ' a partir de las ' + hh(ini[0]) + (ic === 'cloud-rain' ? ' · Coge paraguas' : '');
+    hh = t => +t.slice(11, 13) + 'h',
+    fin = hs.find(([t, i]) => t > ini[0] && !moja(i)); // primera hora seca después (sin ella, sigue hasta medianoche)
+  const txt =
+    +ini[0].slice(11, 13) === h0
+      ? v1 + ' ahora · ' + (fin ? 'Hasta las ' + hh(fin[0]) : 'El resto del día')
+      : v2 + ' de ' + hh(ini[0]) + ' a ' + (fin ? hh(fin[0]) : 'medianoche') + (ic === 'cloud-rain' ? ' · Coge paraguas' : '');
   return `<div class="hwrw"><button class="hwrain" data-a="wxd" data-i="0">${I(ic, 'sm')}${txt}</button></div>`;
 }
 // Modelo europeo ECMWF (forzado con models=).
