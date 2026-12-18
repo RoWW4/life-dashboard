@@ -86,12 +86,12 @@ function wxLluvia(d) {
         : nieve
           ? ['Nevando', 'Nevará', 'cloud-snow']
           : ['Lloviendo', 'Lloverá', 'cloud-rain'],
-    hh = t => +t.slice(11, 13) + 'h',
-    fin = hs.find(([t, i]) => t > ini[0] && !moja(i)); // primera hora seca después (sin ella, sigue hasta medianoche)
+    hh = t => t.slice(11, 13) + 'h', // «08h», «15h»
+    fin = hs.find(([t, i]) => t > ini[0] && !moja(i)); // primera hora seca después (sin ella, sigue hasta las 00h)
   const txt =
     +ini[0].slice(11, 13) === h0
       ? v1 + ' ahora · ' + (fin ? 'Hasta las ' + hh(fin[0]) : 'El resto del día')
-      : v2 + ' de ' + hh(ini[0]) + ' a ' + (fin ? hh(fin[0]) : 'medianoche') + (ic === 'cloud-rain' ? ' · Coge paraguas' : '');
+      : v2 + ' de ' + hh(ini[0]) + ' a ' + (fin ? hh(fin[0]) : '00h') + (ic === 'cloud-rain' ? ' · Coge paraguas' : '');
   return `<div class="hwrw"><button class="hwrain" data-a="wxd" data-i="0">${I(ic, 'sm')}${txt}</button></div>`;
 }
 // Modelo europeo ECMWF (forzado con models=).
