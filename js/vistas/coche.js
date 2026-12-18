@@ -24,11 +24,13 @@ const carR = () => {
 /* Sin avisos de aceite, frenos, ruedas ni pila de la llave: este coche no los manda a Kia Connect (llegan siempre apagados)
    y la llave no es inteligente. El depósito bajo se mira con el % calculado (carLow). */
 /* % del depósito. Este coche no lo manda (Kia Connect da 0 aunque haya autonomía): con 0 % y autonomía de más de 30 km se toma como «sin dato»
-   y se calcula con la autonomía: litros que quedan = km × consumo medio / 100, sobre la capacidad del depósito (ficha técnica del modelo). */
+   y se calcula con la autonomía: litros que quedan = km × consumo medio / 100 + la reserva que el coche no cuenta en la autonomía,
+   sobre la capacidad del depósito (ficha técnica del modelo). Ajustado con dos lecturas reales: lleno ≈ 710 km y medio depósito ≈ 335 km. */
 const CAR_TANK = 45, // litros
-  CAR_L100 = 6.3; // l/100 km: el que usa el coche para su autonomía (con el depósito lleno marca unos 710 km; con 7 todo lo que pasaba de 643 km salía al 100 %)
+  CAR_L100 = 6, // l/100 km
+  CAR_RES = 2.4; // litros de reserva fuera de la autonomía (sin ella, medio depósito salía al 47 %)
 const carFuelReal = lv => (!hasN(lv.fuel) || (+lv.fuel === 0 && hasN(lv.range) && +lv.range > 30) ? null : +lv.fuel);
-const carFuel = lv => carFuelReal(lv) ?? (hasN(lv.range) ? Math.min(100, ((+lv.range * CAR_L100) / 100 / CAR_TANK) * 100) : null);
+const carFuel = lv => carFuelReal(lv) ?? (hasN(lv.range) ? Math.min(100, (((+lv.range * CAR_L100) / 100 + CAR_RES) / CAR_TANK) * 100) : null);
 /* Color de la barra: verde por encima de la mitad, naranja hasta 1/4 y rojo en 1/4 o menos. */
 const carFuelLvl = p => (p > 50 ? 'ok' : p > 25 ? 'wa' : 'er');
 /* Depósito bajo: 1/4 o menos (el mismo rojo de la barra). */
@@ -594,7 +596,7 @@ function vCoche() {
       K.cur !== null
         ? `<b>${kmf(K.cur)} <small>km</small></b><span class="carhs">${K.src === 'kia' ? 'De Kia Connect' : 'Apuntado'} ${rel(K.d)}</span>${
             lv && carFuel(lv) != null
-              ? `<span class="carfu ${carFuelLvl(carFuel(lv))}" title="${carFuelReal(lv) == null ? `Calculado con la autonomía: depósito de ${CAR_TANK} l y consumo medio de ${String(CAR_L100).replace('.', ',')} l/100 km` : 'Dato del coche'}"><span class="carfb"><i style="width:${Math.max(3, carFuel(lv)).toFixed(0)}%"></i></span>${I('fuel', 'sm')} ${carFuelReal(lv) == null ? '≈ ' : ''}${Math.round(carFuel(lv))} %${hasN(lv.range) ? `<span class="carfa"><span class="carfr">${kmf(lv.range)} km</span> de autonomía</span>` : ''}</span>`
+              ? `<span class="carfu ${carFuelLvl(carFuel(lv))}" title="${carFuelReal(lv) == null ? `Calculado con la autonomía: depósito de ${CAR_TANK} l y consumo medio de ${String(CAR_L100).replace('.', ',')} l/100 km, más ${String(CAR_RES).replace('.', ',')} l de reserva` : 'Dato del coche'}"><span class="carfb"><i style="width:${Math.max(3, carFuel(lv)).toFixed(0)}%"></i></span>${I('fuel', 'sm')} ${carFuelReal(lv) == null ? '≈ ' : ''}${Math.round(carFuel(lv))} %${hasN(lv.range) ? `<span class="carfa"><span class="carfr">${kmf(lv.range)} km</span> de autonomía</span>` : ''}</span>`
               : ''
           }`
         : `<b class="carh0">Sin apuntar</b><span class="carhs">Toca las flechas para leer los km del coche.</span>`
