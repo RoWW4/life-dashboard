@@ -316,7 +316,7 @@ function wxFicha() {
       cx = X(m).toFixed(1),
       cy = Y(m).toFixed(1);
     ft.push(
-      `<div class="wxtl wxsol"><small>${I('sunrise', 'sm')}Sol</small><b class="wxsg">${gr}<sub>${gt}</sub></b><svg viewBox="0 0 ${W} ${H}" aria-hidden="true"><defs><linearGradient id="wxsga" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#f5c96a" stop-opacity=".35"/><stop offset="1" stop-color="#f5c96a" stop-opacity="0"/></linearGradient><radialGradient id="wxsgl"><stop offset="0" stop-color="#ffe7a3" stop-opacity=".9"/><stop offset="1" stop-color="#ffd36b" stop-opacity="0"/></radialGradient></defs><rect class="nx" x="0" y="${hz}" width="${W}" height="${H - hz}"/><path d="${pd} L${X(ss).toFixed(1)} ${hz} L${X(sr).toFixed(1)} ${hz}Z" fill="url(#wxsga)"/><path class="nt" d="${tramo(0, 1440, 96)}"/><path class="dd" d="${pd}"/>${m > sr ? `<path class="hc" d="${tramo(sr, Math.min(m, ss), 40)}"/>` : ''}<line x1="0" x2="${W}" y1="${hz}" y2="${hz}"/>${dia ? `<circle cx="${cx}" cy="${cy}" r="16" fill="url(#wxsgl)"/><circle class="so" cx="${cx}" cy="${cy}" r="7"/>` : `<circle class="no" cx="${cx}" cy="${cy}" r="6"/>`}</svg><div><span>${I('sunrise', 'sm')} <b>${wxHm(sr)}</b></span><span>${falta}</span><span><b>${wxHm(ss)}</b> ${I('sunset', 'sm')}</span></div></div>`
+      `<div class="wxtl wxsol"><small>${I('sunrise', 'sm')}Sol</small><b class="wxsg">${gr}<sub>${gt}</sub></b><svg viewBox="0 0 ${W} ${H}" aria-hidden="true"><defs><linearGradient id="wxsga" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#f5c96a" stop-opacity=".35"/><stop offset="1" stop-color="#f5c96a" stop-opacity="0"/></linearGradient><radialGradient id="wxsgl"><stop offset="0" stop-color="#ffe7a3" stop-opacity=".9"/><stop offset="1" stop-color="#ffd36b" stop-opacity="0"/></radialGradient></defs><rect class="nx" x="0" y="${hz}" width="${W}" height="${H - hz}"/><path d="${pd} L${X(ss).toFixed(1)} ${hz} L${X(sr).toFixed(1)} ${hz}Z" fill="url(#wxsga)"/><path class="nt" d="${tramo(0, 1440, 96)}"/><path class="wxdd" d="${pd}"/>${m > sr ? `<path class="hc" d="${tramo(sr, Math.min(m, ss), 40)}"/>` : ''}<line x1="0" x2="${W}" y1="${hz}" y2="${hz}"/>${dia ? `<circle cx="${cx}" cy="${cy}" r="16" fill="url(#wxsgl)"/><circle class="so" cx="${cx}" cy="${cy}" r="7"/>` : `<circle class="no" cx="${cx}" cy="${cy}" r="6"/>`}</svg><div><span>${I('sunrise', 'sm')} <b>${wxHm(sr)}</b></span><span>${falta}</span><span><b>${wxHm(ss)}</b> ${I('sunset', 'sm')}</span></div></div>`
     );
   }
   return `${top}${graf}<h4 class="wxh4">A las ${hh} <span>${nd(wxK)}</span></h4><div class="wxtiles">${ft.join('')}</div><p class="wxsrc">Open-Meteo · modelo europeo · se actualiza cada 30 min</p>`;
@@ -386,9 +386,14 @@ function wxGraf() {
     s += `<text class="ax" x="${W + 6}" y="${pad + f * (Ht - pad) + 3}">${wxM === 'p' && !usaP ? wxDec(v) : r(v)}${u}</text>`;
   });
   [0, 6, 12, 18].forEach(h => (s += `<text class="ax" x="${X(h)}" y="${Ht + 16}" text-anchor="${h ? 'middle' : 'start'}">${h}h</text>`));
-  if (wxM !== 'p' && sr != null && ss != null)
-    // Salida y puesta del sol con sus iconos (dibujados, no letras: se ven nítidos) y un borde oscuro para que se lean sobre la curva.
-    s += `<svg class="si" x="${X(sr / 60) + 4}" y="${Ht - 18}" width="13" height="13" viewBox="0 0 24 24">${ICONS.sunrise}</svg><text class="sol" x="${X(sr / 60) + 20}" y="${Ht - 7}">${wxHm(sr)}</text><text class="sol" x="${X(ss / 60) - 20}" y="${Ht - 7}" text-anchor="end">${wxHm(ss)}</text><svg class="si" x="${X(ss / 60) - 17}" y="${Ht - 18}" width="13" height="13" viewBox="0 0 24 24">${ICONS.sunset}</svg>`;
+  if (wxM !== 'p' && sr != null && ss != null) {
+    // Salida y puesta del sol: icono y hora dentro de una pastilla con fondo (sin borde difuminado), en píxeles enteros para que se vean nítidas.
+    const pw = 58,
+      py = Ht - 22,
+      p1 = Math.round(X(sr / 60) + 3),
+      p2 = Math.round(X(ss / 60) - 3 - pw);
+    s += `<rect class="solp" x="${p1}" y="${py}" width="${pw}" height="18" rx="9"/><svg class="si" x="${p1 + 6}" y="${py + 2.5}" width="13" height="13" viewBox="0 0 24 24">${ICONS.sunrise}</svg><text class="wxsl" x="${p1 + 22}" y="${py + 13}">${wxHm(sr)}</text><rect class="solp" x="${p2}" y="${py}" width="${pw}" height="18" rx="9"/><text class="wxsl" x="${p2 + pw - 22}" y="${py + 13}" text-anchor="end">${wxHm(ss)}</text><svg class="si" x="${p2 + pw - 19}" y="${py + 2.5}" width="13" height="13" viewBox="0 0 24 24">${ICONS.sunset}</svg>`;
+  }
   if (wxM === 'w') s += `<text class="ax" x="2" y="${pad - 1}">— viento · · · rachas (km/h)</text>`;
   // Iconos del cielo cada 2 horas, encima de su hora.
   const ics = hs
