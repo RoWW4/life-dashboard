@@ -277,20 +277,46 @@ function wxFicha() {
     )
   );
   if (sr != null && ss != null) {
-    // Arco del sol entre la salida y la puesta; el punto marca la hora elegida (gris si es de noche).
-    const fr = sr / 1440,
-      fs = ss / 1440,
-      Y = f => 44 - 38 * Math.sin((Math.PI * (f - fr)) / (fs - fr));
-    let pa = '';
-    for (let i = 0; i <= 48; i++) {
-      const f = fr + ((fs - fr) * i) / 48;
-      pa += (i ? 'L' : 'M') + (f * 300).toFixed(1) + ' ' + Y(f).toFixed(1);
-    }
-    const f = (wxH * 60 + 30) / 1440,
-      de = f > fr && f < fs,
-      luz = ss - sr;
+    // Curva del sol de todo el día (como en macOS): sube sobre el horizonte entre la salida y la puesta y baja de noche
+    // (punteada y más plana). Lo que ya ha pasado del día va en dorado; el sol (o un punto gris de noche) marca la hora elegida.
+    // Se dibuja sin estirar (viewBox con su proporción), así el sol es redondo.
+    const W = 330,
+      H = 86,
+      hz = 56,
+      amp = 40,
+      m = wxH * 60 + 30,
+      mid = (sr + ss) / 2,
+      k = Math.cos(((sr - mid) / 1440) * 2 * Math.PI),
+      X = t => (t / 1440) * W,
+      Y = t => {
+        const v = (Math.cos(((t - mid) / 1440) * 2 * Math.PI) - k) / (1 - k);
+        return hz - (v < 0 ? (v * amp * 0.88 * (1 - k)) / (1 + k) : v * amp);
+      },
+      tramo = (a, b, n) => {
+        let p = '';
+        for (let i = 0; i <= n; i++) {
+          const t = a + ((b - a) * i) / n;
+          p += (i ? 'L' : 'M') + X(t).toFixed(1) + ' ' + Y(t).toFixed(1);
+        }
+        return p;
+      },
+      dia = m > sr && m < ss,
+      sr2 = wxMin((dd.sunrise || [])[wxK + 1]),
+      dur = x => (x >= 60 ? Math.floor(x / 60) + ' h ' : '') + Math.round(x % 60) + ' min',
+      falta =
+        m < sr
+          ? 'Amanece en ' + dur(sr - m)
+          : dia
+            ? 'Quedan ' + dur(ss - m) + ' de luz'
+            : 'Amanece mañana a las ' + wxHm(sr2 != null ? sr2 : sr),
+      [gr, gt] = dia
+        ? [wxHm(ss), 'puesta del sol']
+        : [wxHm(m < sr ? sr : sr2 != null ? sr2 : sr), m < sr ? 'salida del sol' : 'salida del sol (mañana)'],
+      pd = tramo(sr, ss, 40),
+      cx = X(m).toFixed(1),
+      cy = Y(m).toFixed(1);
     ft.push(
-      `<div class="wxtl wxsol"><small>${I('sunrise', 'sm')}Sol</small><svg viewBox="0 0 300 60" preserveAspectRatio="none" aria-hidden="true"><line x1="0" x2="300" y1="44" y2="44"/><path d="${pa}"/><circle cx="${(f * 300).toFixed(1)}" cy="${de ? Y(f).toFixed(1) : 50}" r="6" class="${de ? 'de' : ''}"/></svg><div><span>${I('sunrise', 'sm')} Sale ${wxHm(sr)}</span><span>${Math.floor(luz / 60)} h ${Math.round(luz % 60)} min de luz</span><span>Se pone ${wxHm(ss)} ${I('sunset', 'sm')}</span></div></div>`
+      `<div class="wxtl wxsol"><small>${I('sunrise', 'sm')}Sol</small><b class="wxsg">${gr}<sub>${gt}</sub></b><svg viewBox="0 0 ${W} ${H}" aria-hidden="true"><defs><linearGradient id="wxsga" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#f5c96a" stop-opacity=".35"/><stop offset="1" stop-color="#f5c96a" stop-opacity="0"/></linearGradient><radialGradient id="wxsgl"><stop offset="0" stop-color="#ffe7a3" stop-opacity=".9"/><stop offset="1" stop-color="#ffd36b" stop-opacity="0"/></radialGradient></defs><rect class="nx" x="0" y="${hz}" width="${W}" height="${H - hz}"/><path d="${pd} L${X(ss).toFixed(1)} ${hz} L${X(sr).toFixed(1)} ${hz}Z" fill="url(#wxsga)"/><path class="nt" d="${tramo(0, 1440, 96)}"/><path class="dd" d="${pd}"/>${m > sr ? `<path class="hc" d="${tramo(sr, Math.min(m, ss), 40)}"/>` : ''}<line x1="0" x2="${W}" y1="${hz}" y2="${hz}"/>${dia ? `<circle cx="${cx}" cy="${cy}" r="16" fill="url(#wxsgl)"/><circle class="so" cx="${cx}" cy="${cy}" r="7"/>` : `<circle class="no" cx="${cx}" cy="${cy}" r="6"/>`}</svg><div><span>${I('sunrise', 'sm')} <b>${wxHm(sr)}</b></span><span>${falta}</span><span><b>${wxHm(ss)}</b> ${I('sunset', 'sm')}</span></div></div>`
     );
   }
   return `${top}${graf}<h4 class="wxh4">A las ${hh} <span>${nd(wxK)}</span></h4><div class="wxtiles">${ft.join('')}</div><p class="wxsrc">Open-Meteo · modelo europeo · se actualiza cada 30 min</p>`;
