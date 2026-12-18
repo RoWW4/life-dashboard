@@ -361,7 +361,8 @@ function wxGraf() {
   });
   [0, 6, 12, 18].forEach(h => (s += `<text class="ax" x="${X(h)}" y="${Ht + 16}" text-anchor="${h ? 'middle' : 'start'}">${h}h</text>`));
   if (wxM !== 'p' && sr != null && ss != null)
-    s += `<text class="sol" x="${X(sr / 60) + 3}" y="${Ht - 5}">☀ ${wxHm(sr)}</text><text class="sol" x="${X(ss / 60) - 3}" y="${Ht - 5}" text-anchor="end">${wxHm(ss)} ☾</text>`;
+    // Salida y puesta del sol con sus iconos (dibujados, no letras: se ven nítidos) y un borde oscuro para que se lean sobre la curva.
+    s += `<svg class="si" x="${X(sr / 60) + 4}" y="${Ht - 18}" width="13" height="13" viewBox="0 0 24 24">${ICONS.sunrise}</svg><text class="sol" x="${X(sr / 60) + 20}" y="${Ht - 7}">${wxHm(sr)}</text><text class="sol" x="${X(ss / 60) - 20}" y="${Ht - 7}" text-anchor="end">${wxHm(ss)}</text><svg class="si" x="${X(ss / 60) - 17}" y="${Ht - 18}" width="13" height="13" viewBox="0 0 24 24">${ICONS.sunset}</svg>`;
   if (wxM === 'w') s += `<text class="ax" x="2" y="${pad - 1}">— viento · · · rachas (km/h)</text>`;
   // Iconos del cielo cada 2 horas, encima de su hora.
   const ics = hs
