@@ -2128,7 +2128,7 @@ body.locked{overflow:hidden}body.locked .app,body.locked .fabs{visibility:hidden
 .ov.recov{padding:0;place-items:stretch;background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none;z-index:60;animation:none}
 .recw{position:relative;height:100dvh;display:flex;flex-direction:column;overflow:hidden}
 .recmap{position:relative;flex:1;min-height:180px;background:var(--card2)}
-.recmap .leaflet-bottom{bottom:22px}.recmap.dk .leaflet-tile-pane,.rutfmap.dk .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.92) contrast(.9) saturate(.55)}
+.recmap.dk .leaflet-tile-pane,.rutfmap.dk .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.92) contrast(.9) saturate(.55)}
 .recmin,.recloc{all:unset;box-sizing:border-box;cursor:pointer;position:absolute;z-index:500;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--el);color:var(--tx);box-shadow:0 4px 14px rgba(0,0,0,.3)}
 .recmin{top:calc(env(safe-area-inset-top) + 12px);left:12px}.recloc{top:calc(env(safe-area-inset-top) + 64px);right:12px}
 .recmin:focus-visible,.recloc:focus-visible{outline:2px solid var(--ac)}
@@ -2174,3 +2174,14 @@ body.locked{overflow:hidden}body.locked .app,body.locked .fabs{visibility:hidden
 .rutpfw{position:relative;height:110px;margin-top:10px;touch-action:none;cursor:crosshair}.rutpfw svg{width:100%;height:100%;display:block}
 .rutpfy{position:absolute;inset:0 auto 0 0;display:flex;flex-direction:column;justify-content:space-between;pointer-events:none}.rutpfy em{font-style:normal;font-size:10.5px;color:var(--mu);background:color-mix(in srgb,var(--el) 70%,transparent);padding:0 4px;border-radius:4px}
 .rutpft{position:absolute;top:-6px;font-size:12px;background:var(--tx);color:var(--bg);padding:3px 8px;border-radius:8px;white-space:nowrap;pointer-events:none}.rutpft:empty{display:none}
+.rutmc{position:absolute;z-index:500;left:8px;bottom:8px;display:flex;align-items:center;gap:6px;max-width:calc(100% - 16px)}
+.recmap .rutmc{bottom:32px}
+.rutat{all:unset;cursor:pointer;width:18px;height:18px;flex:none;border-radius:50%;display:grid;place-items:center;font:italic 700 11px/1 Georgia,serif;color:#333;background:rgba(255,255,255,.75)}
+.rutat:focus-visible{outline:2px solid var(--ac)}
+.rutatx{font-size:10.5px;line-height:1.3;color:#333;background:rgba(255,255,255,.85);padding:2px 7px;border-radius:7px}.rutatx a{color:#333;text-decoration:underline}
+.rutly{position:absolute;z-index:500;display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+.recmap .rutly{top:calc(env(safe-area-inset-top) + 116px);right:12px}.rutfmap .rutly{top:54px;right:10px}
+.rutlyb{all:unset;box-sizing:border-box;cursor:pointer;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--el);color:var(--tx);box-shadow:0 4px 14px rgba(0,0,0,.3)}.rutfmap .rutlyb{width:36px;height:36px}
+.rutlyb:focus-visible{outline:2px solid var(--ac)}
+.rutlym{display:flex;flex-direction:column;padding:5px;border-radius:14px;background:var(--el);box-shadow:0 8px 24px rgba(0,0,0,.35);min-width:128px}.rutlym[hidden]{display:none}
+.rutlym button{all:unset;cursor:pointer;padding:9px 12px;border-radius:10px;font-size:14px;font-weight:500}.rutlym button.on{background:var(--acs);color:var(--ac2);font-weight:650}.rutlym button:focus-visible{outline:2px solid var(--ac)}

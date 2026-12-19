@@ -430,7 +430,7 @@ function rutMapaVivo() {
     .then(() => {
       if (!el.isConnected) return;
       el.innerHTML = '';
-      rutMap = L.map(el, { zoomControl: false, attributionControl: true });
+      rutMap = L.map(el, { zoomControl: false, attributionControl: false });
       rutTiles(rutMap, el);
       rutLine = L.layerGroup().addTo(rutMap);
       rutMap.on('dragstart', () => (rutSigue = false));
@@ -440,13 +440,85 @@ function rutMapaVivo() {
     })
     .catch(() => (el.innerHTML = `<div class="cmload">${I('triangle-alert', 'sm')} Sin mapa (sin conexión). Se sigue grabando.</div>`));
 }
+/* Estilos del mapa (gratis y sin clave). «Exterior» (CyclOSM) es el más parecido a las apps de bici y montaña:
+   caminos, carriles bici y relieve; «Clásico» es el de OpenStreetMap, que con tema oscuro se oscurece con un filtro. Se elige con el botón de capas y se recuerda en este dispositivo. */
+const RUT_OSM = '<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a>';
+const RUT_ESRI = 'https://server.arcgisonline.com/ArcGIS/rest/services/';
+const RUT_MAPAS = {
+  exterior: {
+    n: 'Exterior',
+    u: () => 'https://a.tile-cyclosm.openstreetmap.fr/cyclosm/{z}/{x}/{y}.png',
+    a: RUT_OSM + ' · <a href="https://www.cyclosm.org" target="_blank" rel="noopener">CyclOSM</a>',
+    max: 19
+  },
+  relieve: {
+    n: 'Relieve',
+    u: () => 'https://tile.opentopomap.org/{z}/{x}/{y}.png',
+    a: RUT_OSM + ' · SRTM · <a href="https://opentopomap.org" target="_blank" rel="noopener">© OpenTopoMap</a> (CC-BY-SA)',
+    max: 17
+  },
+  calles: {
+    n: 'Calles',
+    u: () => RUT_ESRI + 'World_Street_Map/MapServer/tile/{z}/{y}/{x}',
+    a: '© Esri, HERE, Garmin, © OpenStreetMap',
+    max: 19
+  },
+  satelite: {
+    n: 'Satélite',
+    u: () => RUT_ESRI + 'World_Imagery/MapServer/tile/{z}/{y}/{x}',
+    a: '© Esri, Maxar, Earthstar Geographics',
+    max: 19
+  },
+  clasico: { n: 'Clásico', u: () => 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', a: RUT_OSM, max: 19, dk: 1 }
+};
+const rutEstilo = () => (RUT_MAPAS[rutPref().mapa] ? rutPref().mapa : 'exterior');
+/* Pone el estilo elegido en el mapa «m» (montado en «el»). La atribución va escondida tras una «i» pequeña, como en
+   Komoot: al tocarla se ve el texto. Junto a ella, el botón de capas para cambiar de estilo. */
 function rutTiles(m, el) {
-  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-    maxZoom: 19,
-    attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'
-  }).addTo(m);
-  el.classList.toggle('dk', S.theme !== 'light');
-  m.attributionControl.setPrefix(false);
+  const k = rutEstilo(),
+    E = RUT_MAPAS[k];
+  if (m._rutCapa) m.removeLayer(m._rutCapa);
+  m._rutCapa = L.tileLayer(E.u(), { maxZoom: E.max, maxNativeZoom: E.max, detectRetina: false }).addTo(m);
+  m.setMaxZoom(Math.max(E.max, 18));
+  el.classList.toggle('dk', !!E.dk && S.theme !== 'light');
+  let c = el.querySelector('.rutmc');
+  if (!c) {
+    c = document.createElement('div');
+    c.className = 'rutmc';
+    el.appendChild(c);
+    L.DomEvent.disableClickPropagation(c);
+  }
+  c.innerHTML = `<button class="rutat" aria-label="Créditos del mapa" aria-expanded="false">i</button><span class="rutatx" hidden>${E.a}</span>`;
+  const b = c.querySelector('.rutat'),
+    t = c.querySelector('.rutatx');
+  b.onclick = () => {
+    t.hidden = !t.hidden;
+    b.setAttribute('aria-expanded', !t.hidden);
+  };
+  let ly = el.querySelector('.rutly');
+  if (!ly) {
+    ly = document.createElement('div');
+    ly.className = 'rutly';
+    el.appendChild(ly);
+    L.DomEvent.disableClickPropagation(ly);
+  }
+  ly.innerHTML = `<button class="rutlyb" aria-label="Estilo del mapa" title="Estilo del mapa">${I('layers')}</button><div class="rutlym" hidden>${Object.entries(
+    RUT_MAPAS
+  )
+    .map(([x, y]) => `<button class="${x === k ? 'on' : ''}" data-m="${x}">${y.n}</button>`)
+    .join('')}</div>`;
+  const menu = ly.querySelector('.rutlym');
+  ly.querySelector('.rutlyb').onclick = () => (menu.hidden = !menu.hidden);
+  menu.querySelectorAll('[data-m]').forEach(
+    x =>
+      (x.onclick = () => {
+        rutPrefSet({ mapa: x.dataset.m });
+        [
+          [rutMap, document.getElementById('recmap')],
+          [rutFMap, document.getElementById('rutfmap')]
+        ].forEach(([mm, ee]) => mm && ee && ee.isConnected && rutTiles(mm, ee));
+      })
+  );
 }
 // Trozos de ruta: se corta donde hubo un hueco sin señal (y ese tramo va en discontinuo).
 const rutTrozos = P => {
@@ -753,7 +825,7 @@ function rutFichaMapa(r) {
     .then(() => {
       if (!el.isConnected) return;
       el.querySelector('.cmload')?.remove();
-      const m = (rutFMap = L.map(el, { zoomControl: false, attributionControl: true }));
+      const m = (rutFMap = L.map(el, { zoomControl: false, attributionControl: false }));
       rutTiles(m, el);
       const C = rutVelTramos(P);
       for (let i = 1; i < P.length; i++)
