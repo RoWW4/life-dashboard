@@ -226,6 +226,27 @@ create policy "health_exercise propio" on public.health_exercise
 grant select, insert, update on public.health_daily, public.health_status, public.health_exercise to authenticated;
 grant all on public.health_daily, public.health_status, public.health_exercise to service_role;
 
+-- Actividades grabadas con el GPS del móvil (Salud → Actividad, js/vistas/actividad.js). Una fila por actividad:
+-- resumen y ruta simplificada (pts = [[lat, lon, altitud, segundos desde el inicio, hueco]]).
+create table if not exists public.activity_track (
+  user_id    uuid not null default auth.uid() references auth.users on delete cascade,
+  id         text not null,
+  type       text not null check (type in ('bike', 'walk', 'run', 'hike')),
+  day        date not null,
+  start_at   timestamptz not null, end_at timestamptz not null,
+  mov_s      int, tot_s int, dist_m int, gain_m int, loss_m int, vmax real, kcal int,
+  pts        jsonb not null default '[]'::jsonb,
+  updated_at timestamptz not null default now(),
+  primary key (user_id, id)
+);
+create index if not exists activity_track_day on public.activity_track (user_id, day);
+alter table public.activity_track enable row level security;
+drop policy if exists "activity_track propio" on public.activity_track;
+create policy "activity_track propio" on public.activity_track
+  for all using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
+grant select, insert, update, delete on public.activity_track to authenticated;
+grant all on public.activity_track to service_role;
+
 -- Guardado sin pisar cambios (10/11/2026): la app guarda con ldb_save y solo se acepta si la nube sigue en la versión
 -- que leyó el dispositivo (p_base = su _ts). Si otro dispositivo guardó entre medias, devuelve ok=false y la app vuelve a
 -- leer, junta los cambios (merge3) y guarda. Los triggers de guardia e historial siguen actuando igual.

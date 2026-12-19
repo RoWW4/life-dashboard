@@ -100,7 +100,8 @@ Object.assign(A, {
   fitm: () => fitMOpen(),
   fitver: id => {
     const e = (HLE || []).find(x => x.id === id);
-    if (e) modal(fitFicha(e));
+    if (e && e._r) rutFicha(e._r);
+    else if (e) modal(fitFicha(e));
   },
   fitmm: k => {
     const [y, m] = fitM.m.split('-').map(Number),

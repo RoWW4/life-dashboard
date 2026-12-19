@@ -21,6 +21,7 @@ const TABLAS = {
   savings_daily: 'day,conn',
   health_daily: 'day',
   health_status: 'user_id',
+  activity_track: 'id',
   wallet_log: 'id',
   job_health: 'job',
   ops_alerts: 'key',

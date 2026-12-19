@@ -103,6 +103,9 @@ async function hlLoad() {
     if (hlWk < 0) await hlMas(hlDesdeWk());
   } else HL = HL || [];
   HLE = c.error ? HLE || [] : c.data || [];
+  // Actividades grabadas con el móvil (vistas/actividad.js): se unen con el entreno del reloj de la misma hora.
+  await rutLoad().catch(() => {});
+  rutUnir();
   if (!b.error) HLS = b.data || null;
   hlT = Date.now();
 }
@@ -556,7 +559,9 @@ function hlHTML(tab = salSec === 'sue' ? 'sue' : 'act') {
    En la pestaña Actividad, debajo del resumen de los 7 días: la semana de lunes a domingo (un círculo por día, con el
    icono de la actividad si hubo entreno) y los últimos 5 entrenos con su hora, duración, km, kcal y pulso medio. */
 const FIT_T = [
-  [/walk|camin|pasear|hik|sender|trek/i, 'Caminar', 'footprints', '#34d399'],
+  [/hik|sender|trek|mountain/i, 'Senderismo', 'mountain', '#a3e635'],
+  [/run|corr|jog/i, 'Correr', 'runner', '#fb923c'],
+  [/walk|camin|pasear/i, 'Caminar', 'footprints', '#34d399'],
   [/bik|cycl|bici|spinning/i, 'Ciclismo', 'bike', '#38bdf8'],
   [/./, 'Entrenamiento', 'dumbbell', '#a78bfa']
 ];
@@ -597,11 +602,13 @@ function fitDot(d) {
       : '<span class="fitdot"></span>';
 }
 function fitFila(e) {
+  // Con ruta del móvil, el tiempo en movimiento y la distancia son los de la ruta (como en su ficha).
   const t = fitTipo(e),
+    dm = e._r ? e._r.dist_m : e.dist_m,
     dat = [
       hlHM(e.start_at),
-      fitMin(e.dur_min),
-      e.dist_m ? (e.dist_m / 1000).toFixed(e.dist_m < 10000 ? 2 : 1).replace('.', ',') + ' km' : ''
+      fitMin(e._r ? Math.round(e._r.mov_s / 60) : e.dur_min),
+      dm ? (dm / 1000).toFixed(dm < 10000 ? 2 : 1).replace('.', ',') + ' km' : ''
     ].filter(Boolean);
   const der = [
     e.kcal ? `<b>${hlN(e.kcal)}</b><small>kcal</small>` : '',
@@ -654,14 +661,17 @@ function fitZonas(m) {
 }
 function fitFicha(e) {
   const t = fitTipo(e),
+    r = e._r,
     m = (e.det && e.det.m) || {},
     hr = (e.det && Array.isArray(e.det.hr) && e.det.hr) || [],
     max = (fitBusca(m, /max.*(heart|bpm|beats)|(heart|bpm).*max/i) || [])[1] || (hr.length ? Math.max(...hr.map(x => x[1])) : null),
     el = fitBusca(m, /elevation/i),
-    elev = el ? (/milli/i.test(el[0]) ? el[1] / 1000 : el[1]) : null,
+    elev = r && r.gain_m != null ? r.gain_m : el ? (/milli/i.test(el[0]) ? el[1] / 1000 : el[1]) : null,
     sp = fitBusca(m, /averageSpeed/i),
-    km = (e.dist_m || 0) / 1000,
-    vel = fitVel(e, sp),
+    // Con ruta del móvil: distancia, tiempo en movimiento y velocidad salen de la ruta (coinciden con su ficha).
+    km = ((r ? r.dist_m : e.dist_m) || 0) / 1000,
+    durM = r ? Math.round(r.mov_s / 60) : e.dur_min,
+    vel = r && r.mov_s ? (r.dist_m / r.mov_s) * 3.6 : fitVel(e, sp),
     az = Object.keys(m).find(k => /activeZoneMinutes/i.test(k)),
     azm = az ? Math.round(fitSuma(m[az])) : null,
     Z = fitZonas(m);
@@ -670,11 +680,11 @@ function fitFicha(e) {
     fin = e.end_at ? ' – ' + hlHM(e.end_at) : '',
     tres = (k, v, u) => (v == null || v === '' ? '' : `<div><small>${k}</small><b>${v}${u ? `<em>${u}</em>` : ''}</b></div>`);
   // Cabecera: los km en grande (o el tiempo si no hay distancia) y tres datos debajo.
-  const big = km ? `${kmT(km)}<em>km</em>` : e.dur_min ? fitMin(e.dur_min) : '—',
+  const big = km ? `${kmT(km)}<em>km</em>` : durM ? fitMin(durM) : '—',
     abajo = [
-      km ? tres('Tiempo', e.dur_min ? fitMin(e.dur_min) : null) : '',
+      km ? tres('Tiempo', durM ? fitMin(durM) : null) : '',
       km ? tres('Velocidad', vel ? f1(vel) : null, 'km/h') : tres('Pulso medio', e.avg_hr || null, 'ppm'),
-      tres('Energía', e.kcal ? hlN(e.kcal) : null, 'kcal')
+      tres('Energía', e.kcal ? hlN(e.kcal) : null, e._solo ? 'kcal aprox.' : 'kcal')
     ].join('');
   const pills = [
     !km || !e.avg_hr ? '' : ['heart-pulse', max ? `${e.avg_hr} / ${Math.round(max)} ppm` : `pulso medio ${e.avg_hr} ppm`],
@@ -704,8 +714,8 @@ function fitFicha(e) {
     <div class="fitbig">${big}</div><div class="fit3">${abajo}</div></div>
     ${log.length ? `<div class="fitlog">${log.map(([ic, tx, c]) => `<span style="--c:${c}">${I(ic, 'sm')}${tx}</span>`).join('')}</div>` : ''}
     ${pills.length ? `<div class="fitpil">${pills.map(([ic, tx]) => `<span>${I(ic, 'sm')}${tx}</span>`).join('')}</div>` : ''}
-    ${Z ? fitEsfuerzo(Z) : ''}${fitGraf(e, hr, Z)}${zonas}${fitKm(e)}${fitHist(e)}
-    ${e.det ? '' : `<div class="hlxi mu">${I('info', 'sm')} El esfuerzo, el pulso minuto a minuto y las zonas saldrán en los entrenos nuevos.</div>`}
+    ${r ? rutVelFs(r, t) + rutPerfil(r, t.c) : ''}${Z ? fitEsfuerzo(Z) : ''}${fitGraf(e, hr, Z)}${zonas}${r && !(e.det && e.det.sp) ? fitKm({ ...e, det: { sp: rutParciales(r) } }) : fitKm(e)}${fitHist(e)}
+    ${e.det ? '' : r ? `<div class="hlxi mu">${I('watch', 'sm')} El pulso, las zonas y las kcal del reloj se añaden solos si también lo iniciaste en el reloj (al sincronizar).</div>` : `<div class="hlxi mu">${I('info', 'sm')} El esfuerzo, el pulso minuto a minuto y las zonas saldrán en los entrenos nuevos.</div>`}
     <div class="acts"><span class="sp"></span><button class="btn ghost" data-close>Cerrar</button></div>`;
 }
 const fitVel = (e, sp) => {
@@ -1245,7 +1255,13 @@ function vSalud() {
     n = st.next ? dayDiff(st.next) : null;
   const add = `<div class="f inl" style="margin-top:12px"><input id="sa1" type="date" value="${TD()}" max="${TD()}" aria-label="Fecha de inicio"><button class="btn" data-a="sai">${I('plus')} Apuntar inicio</button></div>`;
   const C = {
-    act: panel('salud', 'act', `${I('footprints')} Actividad${user ? hlSyncBtn() : ''}`, `<div id="hlbox">${hlHTML('act')}</div>`, 'wide'),
+    act: panel(
+      'salud',
+      'act',
+      `${I('footprints')} Actividad${user ? hlSyncBtn() : ''}`,
+      `${rutBoton()}<div id="hlbox">${hlHTML('act')}</div>`,
+      'wide'
+    ),
     sue: panel('salud', 'sue', `${I('moon')} Sueño${user ? hlSyncBtn() : ''}`, `<div id="hlbox">${hlHTML('sue')}</div>`, 'wide'),
     seg: panel(
       'salud',
