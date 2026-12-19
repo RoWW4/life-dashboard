@@ -232,7 +232,8 @@ function carNext(c = carR(), K = carKm(c)) {
         f: o.f,
         n: o.f.name,
         d,
-        lvl: dayDiff(d) <= 7 ? 'wa' : 'ok',
+        lvl: dayDiff(d) <= 7 ? 'wa' : 'ok', // para ordenar
+        col: 'wa', // color: un pago que aún no se ha hecho va en naranja (pendiente), como en Facturas
         pill: cap(rel(d)),
         sub: 'Cargo de ' + eur(o.f.amt) // la fecha ya va a la derecha
       };
@@ -536,7 +537,8 @@ const carNextRow = o => {
           ? `data-a="ef" data-i="${o.f.id}"`
           : `data-a="ed" data-i="${o.doc.id}"`,
     sub = o.k === 'mt' ? carMtSub(o.x, o.s) : esc(o.sub);
-  return `<div class="row"><span class="cdot ${o.lvl}"></span><button class="link" ${act}><span class="g"><span class="tt">${esc(o.n)}</span><br><span class="mu">${sub}</span></span></button>${carPill(o.lvl, o.pill)}</div>`;
+  const lvl = o.col || o.lvl;
+  return `<div class="row"><span class="cdot ${lvl}"></span><button class="link" ${act}><span class="g"><span class="tt">${esc(o.n)}</span><br><span class="mu">${sub}</span></span></button>${carPill(lvl, o.pill)}</div>`;
 };
 /* Icono y color de cada cosa del historial, según lo que se hizo. */
 const CAR_VT = [
