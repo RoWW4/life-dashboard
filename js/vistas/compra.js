@@ -238,7 +238,7 @@ function scanAdd(code, name, offSt) {
     ch();
     const i = p.id;
     return {
-      t: `${name} · ya estaba, ahora ×${p.qty}`,
+      t: `${name} · Ya estaba, ahora ×${p.qty}`,
       undo: () => {
         const q = S.shop.find(x => x.id === i);
         if (q) q.qty = Math.max(1, (q.qty || 1) - 1);
@@ -531,7 +531,7 @@ function aislesEdit(st0) {
         }<button class="ib" data-hd="${esc(k)}" aria-label="${h ? 'Mostrar' : 'Ocultar'} ${esc(aiName(k))}" title="${h ? 'Mostrar' : 'Ocultar'}">${I(h ? 'eye-off' : 'eye', 'sm')}</button></div>`;
       }).join(
         ''
-      )}<div class="row ais off"><span class="g">Otros <span class="mu">· siempre al final</span></span></div></div><div class="acts">${own() || (!st && (aiCfg().ord || {})['']) ? `<button class="btn ghost" id="aire">Orden de serie</button>` : ''}<span class="sp"></span><button class="btn" data-close>Hecho</button></div>`;
+      )}<div class="row ais off"><span class="g">Otros <span class="mu">· Siempre al final</span></span></div></div><div class="acts">${own() || (!st && (aiCfg().ord || {})['']) ? `<button class="btn ghost" id="aire">Orden de serie</button>` : ''}<span class="sp"></span><button class="btn" data-close>Hecho</button></div>`;
     };
   const o = modal(body()),
     redo = () => {

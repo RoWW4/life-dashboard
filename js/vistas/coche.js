@@ -30,7 +30,8 @@ const CAR_TANK = 45, // litros
   CAR_L100 = 6, // l/100 km
   CAR_RES = 2.4; // litros de reserva fuera de la autonomía (sin ella, medio depósito salía al 47 %)
 const carFuelReal = lv => (!hasN(lv.fuel) || (+lv.fuel === 0 && hasN(lv.range) && +lv.range > 30) ? null : +lv.fuel);
-const carFuel = lv => carFuelReal(lv) ?? (hasN(lv.range) ? Math.min(100, (((+lv.range * CAR_L100) / 100 + CAR_RES) / CAR_TANK) * 100) : null);
+const carFuel = lv =>
+  carFuelReal(lv) ?? (hasN(lv.range) ? Math.min(100, (((+lv.range * CAR_L100) / 100 + CAR_RES) / CAR_TANK) * 100) : null);
 /* Color de la barra: verde por encima de la mitad, naranja hasta 1/4 y rojo en 1/4 o menos. */
 const carFuelLvl = p => (p > 50 ? 'ok' : p > 25 ? 'wa' : 'er');
 /* Depósito bajo: 1/4 o menos (el mismo rojo de la barra). */
@@ -406,7 +407,7 @@ function carEstado(lv) {
           `<button class="btn sm ghost" data-a="xp" data-i="carmap" aria-expanded="${!!exp.carmap}">${I(exp.carmap ? 'chevron-up' : 'map-pin', 'sm')} ${exp.carmap ? 'Ocultar' : 'Ver en el mapa'}</button>`
         ) + (exp.carmap ? carMap(+lv.loc.lat, +lv.loc.lon) : '')
       : '') +
-    `<div class="mu carup"><span>${`Datos del coche ${ago(lv.at)}${carSync.on ? ' · actualizando…' : carJob() && carJob().last_ok ? ` · comprobado ${ago(carJob().last_ok)}` : ''}`}</span></div>`
+    `<div class="mu carup"><span>${`Datos del coche ${ago(lv.at)}${carSync.on ? ' · Actualizando…' : carJob() && carJob().last_ok ? ` · Comprobado ${ago(carJob().last_ok)}` : ''}`}</span></div>`
   );
 }
 /* Tarjeta «Conducción»: cifras (semana, mes, día que más, entre semana), calendario del mes con los km de cada día

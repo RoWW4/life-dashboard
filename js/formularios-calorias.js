@@ -272,7 +272,7 @@ function nuPut(x, nuevo) {
   i >= 0 ? (L[i] = x) : L.push(x);
   ch();
   if (nuevo) toast(`${x.e} ${x.n} · ${x.kcal} kcal`);
-  else if (antes && antes !== x.m) toast(`${x.e} ${x.n} · pasado a ${NU_MEAL.find(m => m[0] === x.m)[1]}`);
+  else if (antes && antes !== x.m) toast(`${x.e} ${x.n} · Pasado a ${NU_MEAL.find(m => m[0] === x.m)[1]}`);
 }
 function nuDel(i) {
   const s = NU(),

@@ -11,7 +11,7 @@ function bankCard(v) {
   else {
     const vu = BANK.valid_until ? BANK.valid_until.slice(0, 10) : '',
       n = vu ? dayDiff(vu) : 999;
-    st = `<div class="row"><span class="g">Última sincronización</span><span class="mu">${ago(BANK.last_sync)}</span></div><div class="row"><span class="g">Permiso del banco</span><span class="chip ${n < 0 ? 'er' : n <= 14 ? 'wa' : 'ok'}">${vu ? (n < 0 ? 'Caducado' : 'Hasta ' + fd(vu)) : '—'}</span></div>${BANK.last_error ? errFold('La última sincronización dio error', BANK.last_error) : ''}<div class="mu" style="margin-top:6px">El panel recoge los movimientos directamente del banco 4 veces al día (hacia las 7:00, 13:00, 18:00 y 22:00) y la app los muestra al abrirla. Para recogerlos en este momento: «Sincronizar ahora en GitHub» → <i>Run workflow</i>.</div>`;
+    st = `<div class="row"><span class="g">Última sincronización</span><span class="mu">${cap(ago(BANK.last_sync))}</span></div><div class="row"><span class="g">Permiso del banco</span><span class="chip ${n < 0 ? 'er' : n <= 14 ? 'wa' : 'ok'}">${vu ? (n < 0 ? 'Caducado' : 'Hasta ' + fd(vu)) : '—'}</span></div>${BANK.last_error ? errFold('La última sincronización dio error', BANK.last_error) : ''}<div class="mu" style="margin-top:6px">El panel recoge los movimientos directamente del banco 4 veces al día (hacia las 7:00, 13:00, 18:00 y 22:00) y la app los muestra al abrirla. Para recogerlos en este momento: «Sincronizar ahora en GitHub» → <i>Run workflow</i>.</div>`;
   }
   if (user && BANKERR)
     st =
@@ -452,7 +452,7 @@ function acctHTML() {
     }</div>` +
     (b.v === null
       ? `<b>—</b>`
-      : `<b>${money(eur(b.v))}</b><span class="d">${bnowOn() ? 'Pidiendo al banco… (1-2 min)' : b.bank ? 'Del banco · ' + ago(b.d) : 'Actualizado a ' + fd(b.d)}</span>`) +
+      : `<b>${money(eur(b.v))}</b><span class="d">${bnowOn() ? 'Pidiendo al banco… (1-2 min)' : b.bank ? 'Del banco · ' + cap(ago(b.d)) : 'Actualizado a ' + fd(b.d)}</span>`) +
     `</div>`
   );
 }
@@ -598,7 +598,7 @@ function yearCard() {
     'anio',
     `${I('calendar-days')} Resumen del año`,
     hdr +
-      `<div class="mu yrp">${cap(per)}${cmp ? ` · comparado con lo mismo de ${Y - 1}` : Y - 1 >= fy ? ` · sin datos completos de ${Y - 1} para comparar` : ''}</div>
+      `<div class="mu yrp">${cap(per)}${cmp ? ` · Comparado con lo mismo de ${Y - 1}` : Y - 1 >= fy ? ` · Sin datos completos de ${Y - 1} para comparar` : ''}</div>
     <div class="yrk"><div><span class="mu">Gastado</span><b>${eurR(tot)}</b>${cmp ? delta(tot, ptot) : ''}</div><div><span class="mu">Ingresado</span><b class="ok">${eurR(inc)}</b></div><div><span class="mu">Ahorrado</span><b class="${sav < 0 ? 'er' : 'ok'}">${eurR(sav)}</b>${inc > 0 ? `<span class="mu">${Math.round((sav / inc) * 100)} % de lo ingresado</span>` : ''}</div></div>
     <div class="yrbars" role="img" aria-label="Gasto de cada mes de ${Y}">${bars}</div>
     <div class="yrl"><span><i></i>${Y}</span>${cmp ? `<span><i class="pv"></i>${Y - 1}</span>` : ''}</div>
@@ -660,7 +660,7 @@ function savHistCard() {
   const mx = Math.max(1, ...R.map(r => Math.abs(r.sav)));
   const bars = R.map(r => {
     const h = ((Math.abs(r.sav) / mx) * 100).toFixed(1),
-      tip = `${cap(mLabel(r.m))}${r.cur ? ' (en curso)' : ''}: ahorrado ${eur(r.sav)}${r.sent ? ` · apartado en «Ahorro» ${eur(r.sent)}` : ''}`;
+      tip = `${cap(mLabel(r.m))}${r.cur ? ' (en curso)' : ''}: ahorrado ${eur(r.sav)}${r.sent ? ` · Apartado en «Ahorro» ${eur(r.sent)}` : ''}`;
     return `<div class="ahb${r.cur ? ' on' : ''}${r.sav < 0 ? ' neg' : ''}" title="${tip}" aria-label="${tip}"><div class="tr"><i style="height:${r.sav ? Math.max(3, h) : 0}%"></i></div><em>${MS[+r.m.slice(5)].slice(0, 1).toUpperCase()}</em></div>`;
   }).join('');
   const rows = [...R]

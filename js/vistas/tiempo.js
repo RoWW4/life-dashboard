@@ -174,7 +174,7 @@ function wxFicha() {
   const [wt, wi] = x.wc != null ? wxTxt(x.wc, x.day == null ? 1 : x.day) : ['', 'cloud'];
   const sub = [
     x.f != null ? 'Sensación ' + r(x.f) + '°' : '',
-    x.p != null ? (x.p >= 10 ? r(x.p) + ' % lluvia' : 'sin lluvia') : x.mm ? wxDec(x.mm) + ' mm' : ''
+    x.p != null ? (x.p >= 10 ? r(x.p) + ' % lluvia' : 'Sin lluvia') : x.mm ? wxDec(x.mm) + ' mm' : ''
   ]
     .filter(Boolean)
     .join(' · ');
@@ -216,7 +216,7 @@ function wxFicha() {
         'wind',
         'Viento',
         `${r(x.ws)}<sub>km/h</sub>`,
-        [x.wd != null ? 'Viene del ' + wxDir(x.wd) : '', x.wg != null ? 'rachas de ' + r(x.wg) + ' km/h' : ''].filter(Boolean).join(' · '),
+        [x.wd != null ? 'Viene del ' + wxDir(x.wd) : '', x.wg != null ? 'Rachas de ' + r(x.wg) + ' km/h' : ''].filter(Boolean).join(' · '),
         br
       )
     );
@@ -269,7 +269,7 @@ function wxFicha() {
       'Luna',
       `${wxLunaSVG(lp)}<span>${wxLunaN(lp)}</span>`,
       (llena ? `Luna llena en ${llena} ${llena === 1 ? 'día' : 'días'}` : 'Hoy hay luna llena') +
-        ` · ilumina el ${Math.round(((1 - Math.cos(2 * Math.PI * lp)) / 2) * 100)} %`,
+        ` · Ilumina el ${Math.round(((1 - Math.cos(2 * Math.PI * lp)) / 2) * 100)} %`,
       '',
       ' wxluna'
     )
@@ -317,7 +317,7 @@ function wxFicha() {
       `<div class="wxtl wxsol"><small>${I('sunrise', 'sm')}Sol</small><b class="wxsg">${gr}<sub>${gt}</sub></b><svg viewBox="0 0 ${W} ${H}" aria-hidden="true"><defs><linearGradient id="wxsga" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#f5c96a" stop-opacity=".35"/><stop offset="1" stop-color="#f5c96a" stop-opacity="0"/></linearGradient><radialGradient id="wxsgl"><stop offset="0" stop-color="#ffe7a3" stop-opacity=".9"/><stop offset="1" stop-color="#ffd36b" stop-opacity="0"/></radialGradient></defs><rect class="nx" x="0" y="${hz}" width="${W}" height="${H - hz}"/><path d="${pd} L${X(ss).toFixed(1)} ${hz} L${X(sr).toFixed(1)} ${hz}Z" fill="url(#wxsga)"/><path class="nt" d="${tramo(0, 1440, 96)}"/><path class="wxdd" d="${pd}"/>${m > sr ? `<path class="hc" d="${tramo(sr, Math.min(m, ss), 40)}"/>` : ''}<line x1="0" x2="${W}" y1="${hz}" y2="${hz}"/>${dia ? `<circle cx="${cx}" cy="${cy}" r="16" fill="url(#wxsgl)"/><circle class="so" cx="${cx}" cy="${cy}" r="7"/>` : `<circle class="no" cx="${cx}" cy="${cy}" r="6"/>`}</svg><div><span>${I('sunrise', 'sm')} <b>${wxHm(sr)}</b></span><span>${falta}</span><span><b>${wxHm(ss)}</b> ${I('sunset', 'sm')}</span></div></div>`
     );
   }
-  return `${top}${graf}<h4 class="wxh4">A las ${hh} <span>${nd(wxK)}</span></h4><div class="wxtiles">${ft.join('')}</div><p class="wxsrc">Open-Meteo · modelo europeo · se actualiza cada 30 min</p>`;
+  return `${top}${graf}<h4 class="wxh4">A las ${hh} <span>${nd(wxK)}</span></h4><div class="wxtiles">${ft.join('')}</div><p class="wxsrc">Open-Meteo · Modelo europeo · Se actualiza cada 30 min</p>`;
 }
 /* Gráfica de 24 horas con el ancho real (para que el texto no se estire): iconos encima, curva o barras, noche sombreada y cursor. */
 function wxGraf() {
@@ -392,7 +392,7 @@ function wxGraf() {
       p2 = Math.round(X(ss / 60) - 3 - pw);
     s += `<rect class="solp" x="${p1}" y="${py}" width="${pw}" height="18" rx="9"/><svg class="si" x="${p1 + 6}" y="${py + 2.5}" width="13" height="13" viewBox="0 0 24 24">${ICONS.sunrise}</svg><text class="wxsl" x="${p1 + 22}" y="${py + 13}">${wxHm(sr)}</text><rect class="solp" x="${p2}" y="${py}" width="${pw}" height="18" rx="9"/><text class="wxsl" x="${p2 + pw - 22}" y="${py + 13}" text-anchor="end">${wxHm(ss)}</text><svg class="si" x="${p2 + pw - 19}" y="${py + 2.5}" width="13" height="13" viewBox="0 0 24 24">${ICONS.sunset}</svg>`;
   }
-  if (wxM === 'w') s += `<text class="ax" x="2" y="${pad - 1}">— viento · · · rachas (km/h)</text>`;
+  if (wxM === 'w') s += `<text class="ax" x="2" y="${pad - 1}">— Viento · · · Rachas (km/h)</text>`;
   // Iconos del cielo cada 2 horas, encima de su hora.
   const ics = hs
     .filter(y => y.h % 2 === 0 && y.wc != null)

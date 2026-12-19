@@ -519,7 +519,7 @@ function hlHTML(tab = salSec === 'sue' ? 'sue' : 'act') {
   const tope = addD(td, -HL_TOPE),
     rango = fitRango(lun);
   const cab = `<div class="hldnav"><button class="btn ghost sm ico" data-a="hlwk" data-i="-1" ${dias[0] <= tope ? 'disabled' : ''} aria-label="Semana anterior">${I('chevron-left', 'sm')}</button><div><b>${esHoy ? 'Hoy, ' + hlLargo(td).toLowerCase() : hlLargo(sel)}</b><small>${rango}</small></div><button class="btn ghost sm ico" data-a="hlwk" data-i="1" ${hlWk >= 0 ? 'disabled' : ''} aria-label="Semana siguiente">${I('chevron-right', 'sm')}</button></div>`;
-  const leyenda = `<div class="hldleg">${sue ? `<span style="--c:${HLC.sueno}"><i></i>Horas dormidas · meta ${hlHm(M.sueno)}</span>` : `<span style="--c:${HLC.pasos}"><i></i>Pasos · objetivo ${hlN(M.pasos)}</span>`}<button class="btn ghost sm hlxb" data-a="hlxo" data-i="${sue ? 'sleep_min' : 'steps'}">${I('calendar-days', 'sm')} Histórico</button></div>`;
+  const leyenda = `<div class="hldleg">${sue ? `<span style="--c:${HLC.sueno}"><i></i>Horas dormidas · Meta ${hlHm(M.sueno)}</span>` : `<span style="--c:${HLC.pasos}"><i></i>Pasos · Objetivo ${hlN(M.pasos)}</span>`}<button class="btn ghost sm hlxb" data-a="hlxo" data-i="${sue ? 'sleep_min' : 'steps'}">${I('calendar-days', 'sm')} Histórico</button></div>`;
   const noche = esHoy ? (sleepDay !== td ? 'Noche anterior' : 'Anoche') : 'Noche al ' + hlCorto(sel);
   const dias7 = `<div class="hldias">${cab}<div class="hlweek${sue ? '' : ' hlwb'}" role="group" aria-label="${sue ? 'Sueño' : 'Pasos'} de cada día">${semana}</div>${leyenda}</div>`;
   const err =
@@ -1061,7 +1061,7 @@ function hlxBur(B, j, m, meta) {
       meta && b.v != null && !b.med && b.a !== TD()
         ? b.v >= meta
           ? ' <span class="ok">✓ objetivo</span>'
-          : `<small> · faltaron ${hlxF(m, meta - b.v)}</small>`
+          : `<small> · Faltaron ${hlxF(m, meta - b.v)}</small>`
         : '';
   return `<span class="hlxtip" style="${pos}"><b>${b.v == null ? 'Sin datos' : (b.med ? 'Media ' : '') + hlxF(m, b.v)}${ok}</b><small>${b.t}</small></span>`;
 }
@@ -1096,10 +1096,10 @@ function hlxHTML() {
           ? `Igual que ${P.ant}`
           : `<span class="${bueno ? 'hlup' : 'hldn'}">${dx > 0 ? '▲' : '▼'} ${m === 'sleep_min' && Math.abs(dx) < 60 ? Math.abs(dx) + ' min' : hlxF(m, Math.abs(dx))}</span> frente a ${P.ant}`;
   const ok = meta ? X.Rs.filter(r => r[m] >= meta).length : null,
-    sub = [dif, meta && X.Rs.length ? `objetivo ${ok} de ${X.Rs.length} ${m === 'sleep_min' ? 'noches' : 'días'}` : '']
+    sub = [dif, meta && X.Rs.length ? `Objetivo ${ok} de ${X.Rs.length} ${m === 'sleep_min' ? 'noches' : 'días'}` : '']
       .filter(Boolean)
       .join(' · ');
-  const big = `<div class="hlxbig" style="--c:${c}"><span>${m === 'rhr' ? 'Pulso en reposo · media' : m === 'sleep_min' ? 'Media por noche' : 'Media al día'}</span><b>${hlxF(m, X.avg)}</b>${sub ? `<small>${sub}</small>` : ''}</div>`;
+  const big = `<div class="hlxbig" style="--c:${c}"><span>${m === 'rhr' ? 'Pulso en reposo · Media' : m === 'sleep_min' ? 'Media por noche' : 'Media al día'}</span><b>${hlxF(m, X.avg)}</b>${sub ? `<small>${sub}</small>` : ''}</div>`;
   if (m === 'rhr') return head + big + hlxPulso(X, P, c, nom) + close;
   // Barras con su eje (de 0 al máximo o la meta).
   const all = X.B.map(b => b.v).filter(v => v != null),
@@ -1231,7 +1231,7 @@ function fobjLinea(lun) {
   const est = hecho
     ? `${I('check', 'sm')} ¡Cumplido!`
     : cur
-      ? `${falta === 1 ? 'Falta 1 día' : 'Faltan ' + falta + ' días'}${quedan ? '' : ' · último día'}`
+      ? `${falta === 1 ? 'Falta 1 día' : 'Faltan ' + falta + ' días'}${quedan ? '' : ' · Último día'}`
       : 'No se cumplió';
   const racha =
     r > 1 || (r === 1 && hecho) ? `<span class="fobjr">${I('flame', 'sm')} ${r} ${r === 1 ? 'semana' : 'semanas seguidas'}</span>` : '';
@@ -1256,7 +1256,7 @@ function vSalud() {
           <div class="mu">Próximo previsto</div><div class="big">${fd(st.next)}</div><div class="mu swd">${cap(new Intl.DateTimeFormat('es-ES', { weekday: 'long' }).format(new Date(st.next + 'T12:00')))}</div>
           <div class="schips">${
             st.now
-              ? `<span class="schip on">Día <b>${st.day}</b> de ${dd(st.finP, st.last) + 1}</span><span class="schip">Termina el <b>${fdc(st.finP)}</b>${dd(st.finP, TD()) > 0 ? ` · quedan ${dd(st.finP, TD())}` : ''}</span>`
+              ? `<span class="schip on">Día <b>${st.day}</b> de ${dd(st.finP, st.last) + 1}</span><span class="schip">Termina el <b>${fdc(st.finP)}</b>${dd(st.finP, TD()) > 0 ? ` · Quedan ${dd(st.finP, TD())}` : ''}</span>`
               : `<span class="schip on">Día <b>${st.day}</b>${st.day <= st.avg ? ' de ' + st.avg : ''}</span><span class="schip">Empezó el <b>${fdc(st.last)}</b></span>`
           }</div>
           <div class="mu">Ciclo de ${st.avg} días · ${st.gaps.length ? (st.gaps.length === 1 ? 'Según el último ciclo' : 'Media de los últimos ' + st.gaps.length) : 'duración habitual'}</div>

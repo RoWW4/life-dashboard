@@ -773,7 +773,7 @@ function calHTML() {
     .map(([v, ic, col]) => `<span>${I(ic, 'cr" style="--c:' + col)}${v === 'coche' ? 'Coche' : 'Mascotas'}</span>`)
     .join(
       ''
-    )}</div><div class="dh dhx"><span>${isT ? 'Hoy' : rel(sd)} · ${fd(sd)}</span><button class="btn ghost sm" data-a="dm" data-i="${sd}">${I('plus', 'sm')} Añadir</button></div>${day || (isT ? '' : empty('Nada este día.'))}`;
+    )}</div><div class="dh dhx"><span>${isT ? 'Hoy' : cap(rel(sd))} · ${fd(sd)}</span><button class="btn ghost sm" data-a="dm" data-i="${sd}">${I('plus', 'sm')} Añadir</button></div>${day || (isT ? '' : empty('Nada este día.'))}`;
 }
 function bankAlerts() {
   const a = [];

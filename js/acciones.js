@@ -288,7 +288,7 @@ const A = {
     wGoalNew(w);
     ch();
     $('#w1') && $('#w1').focus();
-    toast(`💭 Apuntado · se piensa ${wWait(p)} días`);
+    toast(`💭 Apuntado · Se piensa ${wWait(p)} días`);
   },
   we: i => {
     const w = S.wish.find(x => x.id === i);

@@ -441,18 +441,18 @@ function vViv() {
     }</div>`;
   }
   const at = D.at
-    ? `<div class="mu vvat">${I('refresh-cw', 'sm')} Última búsqueda ${rel(D.at.slice(0, 10))}${D.at.length > 10 ? ' a las ' + D.at.slice(11, 16) : ''}${D.nov != null ? ' · ' + (D.nov ? D.nov + (D.nov === 1 ? ' novedad' : ' novedades') : 'sin novedades') : ''}</div>`
+    ? `<div class="mu vvat">${I('refresh-cw', 'sm')} Última búsqueda ${rel(D.at.slice(0, 10))}${D.at.length > 10 ? ' a las ' + D.at.slice(11, 16) : ''}${D.nov != null ? ' · ' + (D.nov ? D.nov + (D.nov === 1 ? ' novedad' : ' novedades') : 'Sin novedades') : ''}</div>`
     : '';
   const R = S.vivReg && typeof S.vivReg === 'object' ? S.vivReg : null,
     reg =
       R && R.alta
         ? `<div class="card vvreg">${tile('id-card', VIVC)}<span class="g"><span class="tt">Tu inscripción en el registro</span><em class="mu">${[
             R.tipo ? esc(R.tipo) : '',
-            'desde el ' + fd(R.alta)
+            'Desde el ' + fd(R.alta)
           ]
             .filter(Boolean)
             .join(' · ')}</em>${
-            R.cad ? `<em class="mu">Caduca el ${fd(R.cad)}${R.ren ? ` · se puede renovar desde el ${fd(R.ren)}` : ''}</em>` : ''
+            R.cad ? `<em class="mu">Caduca el ${fd(R.cad)}${R.ren ? ` · Se puede renovar desde el ${fd(R.ren)}` : ''}</em>` : ''
           }</span>${R.cad ? `<span class="chip ${dayDiff(R.cad) < 0 ? 'er' : dayDiff(R.cad) <= 90 ? 'wa' : 'ok'}">${dayDiff(R.cad) < 0 ? 'Caducada' : 'Vigente'}</span>` : ''}</div>`
         : '';
   return `<div class="hdr"><div><h2>Vivienda</h2><div class="sub help">Lo que encuentra la búsqueda diaria de vivienda.</div></div></div>

@@ -15,8 +15,8 @@ const fxEnd = (f, next) => {
       return k >= n
         ? ` · Último pago (${n} de ${n}) · ${fdc(ult)}`
         : k
-          ? ` · Pago ${k} de ${n} · último el ${fdc(ult)}`
-          : ` · ${n} plazos · el primero el ${fdc(all[0])}`;
+          ? ` · Pago ${k} de ${n} · Último el ${fdc(ult)}`
+          : ` · ${n} plazos · El primero el ${fdc(all[0])}`;
   }
   const n = next ? fxOcc(f, next, f.until).length : 0;
   return ` · Hasta ${MS[+f.until.slice(5, 7)]}${f.until.slice(0, 4) === TD().slice(0, 4) ? '' : ' ' + f.until.slice(0, 4)}${n ? ` · Quedan ${n} pago${n === 1 ? '' : 's'}` : ''}`;
@@ -101,12 +101,12 @@ function fxInfo(f) {
   const hero = f.once
     ? `<b>${eur(f.amt)}</b><small>Una sola vez</small>`
     : all.length
-      ? `<span class="fxhk">${G ? 'Te cuesta en total' : 'Te entra en total'}</span><b>${eur(tot)}</b><small>${all.length} pagos de ${eur(f.amt)} · el último el ${fdc(all[all.length - 1])}</small>`
+      ? `<span class="fxhk">${G ? 'Te cuesta en total' : 'Te entra en total'}</span><b>${eur(tot)}</b><small>${all.length} pagos de ${eur(f.amt)} · El último el ${fdc(all[all.length - 1])}</small>`
       : lim
-        ? `<span class="fxhk">${G ? 'Te queda por pagar' : 'Te queda por cobrar'}</span><b>${eur(rest.length * f.amt)}</b><small>${rest.length} pago${rest.length === 1 ? '' : 's'} de ${eur(f.amt)} · hasta ${MS[+f.until.slice(5, 7)]} ${f.until.slice(0, 4)}</small>`
+        ? `<span class="fxhk">${G ? 'Te queda por pagar' : 'Te queda por cobrar'}</span><b>${eur(rest.length * f.amt)}</b><small>${rest.length} pago${rest.length === 1 ? '' : 's'} de ${eur(f.amt)} · Hasta ${MS[+f.until.slice(5, 7)]} ${f.until.slice(0, 4)}</small>`
         : `<span class="fxhk">${G ? 'Te cuesta al año' : 'Te entra al año'}</span><b>${eur(an)}</b><small>${f.var ? 'Previsto: ' : ''}${eur(an / 12)} al mes</small>`;
   const prog = all.length
-    ? `<div class="fxprog"><div class="fxpt"><span>${G ? 'Pagado' : 'Cobrado'} hasta ahora</span><b>${eur(hl)}</b></div><div class="fxpb"><i style="width:${p.toFixed(0)}%"></i></div><div class="mu">${L.length} de ${all.length} pagos${rest.length ? ` · quedan ${eur(rest.length * f.amt)}` : ' · terminado'}</div></div>`
+    ? `<div class="fxprog"><div class="fxpt"><span>${G ? 'Pagado' : 'Cobrado'} hasta ahora</span><b>${eur(hl)}</b></div><div class="fxpb"><i style="width:${p.toFixed(0)}%"></i></div><div class="mu">${L.length} de ${all.length} pagos${rest.length ? ` · Quedan ${eur(rest.length * f.amt)}` : ' · Terminado'}</div></div>`
     : `<div class="fxprog"><div class="fxpt"><span>${G ? 'Pagado' : 'Cobrado'} en ${y}</span><b>${eur(hy)}</b></div>${f.once || lim ? '' : `<div class="fxpb"><i style="width:${p.toFixed(0)}%"></i></div>`}<div class="mu">${LY.length} cargo${LY.length === 1 ? '' : 's'}${an && !f.once && !lim ? ' · ' + Math.round(p) + ' % de lo previsto en el año' : ''}</div></div>`;
   const o = modal(
     `<div class="fxinf" style="--c:${c}"><div class="fxhero">${tile(CI[f.cat] || 'receipt', c)}<h3>${esc(f.name)}</h3><span class="mu">${esc(f.cat || '')} · ${fxWhen(f)}</span>${hero}</div>
@@ -235,7 +235,7 @@ function vFact() {
     `<div class="mu">Pagado ${eur(paid)} · Falta ${eur(tot - paid)}</div>${tot ? `<div class="bar fxbar" role="img" aria-label="Pagado el ${Math.round((paid / tot) * 100)} % de los pagos del mes"><div style="width:${Math.min(100, (paid / tot) * 100)}%;background:var(--ok)"></div></div>` : ''}` +
     (curP.length
       ? (curF.length ? `<div class="dh">Fijos mensuales</div>${by(curF)}` : '') +
-        `<div class="dh">Plazos · se acaban</div>${by(curP)}` +
+        `<div class="dh">Plazos · Se acaban</div>${by(curP)}` +
         `<div class="fxfin">${I('trending-down', 'sm')}<span>Cuando acaben los plazos (el último en ${ultM}), pagarás ${eur(pz)} menos al mes</span></div>`
       : cur.length
         ? `<div class="dh">Este mes</div>${by(cur)}`
