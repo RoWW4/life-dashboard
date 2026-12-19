@@ -205,20 +205,18 @@ function wxFicha() {
       )
     );
   if (x.ws != null) {
-    const a = ((x.wd || 0) - 90) * (Math.PI / 180),
-      cx = Math.cos(a),
-      cy = Math.sin(a);
-    // El punto está en el lado del que viene el viento y la aguja señala hacia donde va.
-    const br =
-      x.wd != null
-        ? `<svg class="wxcmp" viewBox="-32 -32 64 64" aria-hidden="true"><circle r="27" fill="none" stroke="currentColor" stroke-opacity=".18" stroke-width="5" stroke-dasharray="1 3"/><text y="-15" text-anchor="middle">N</text><text y="21" text-anchor="middle">S</text><line x1="${(cx * 20).toFixed(1)}" y1="${(cy * 20).toFixed(1)}" x2="${(-cx * 17).toFixed(1)}" y2="${(-cy * 17).toFixed(1)}" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="${(cx * 20).toFixed(1)}" cy="${(cy * 20).toFixed(1)}" r="3.5" fill="currentColor"/></svg>`
-        : '';
+    // Flecha que señala hacia donde va el viento (viene del lado contrario).
+    const va = x.wd != null ? (x.wd + 180) % 360 : null,
+      br =
+        va != null
+          ? `<svg class="wxcmp" viewBox="-32 -32 64 64" aria-hidden="true"><circle r="27" fill="none" stroke="currentColor" stroke-opacity=".18" stroke-width="5" stroke-dasharray="1 3"/><text y="-17" text-anchor="middle">N</text><text y="23" text-anchor="middle">S</text><text x="20" y="3" text-anchor="middle">E</text><text x="-20" y="3" text-anchor="middle">O</text><g transform="rotate(${va})"><line x1="0" y1="11" x2="0" y2="-5" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><path d="M0 -14 L-5.5 -4.5 L5.5 -4.5 Z" fill="currentColor" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></g></svg>`
+          : '';
     ft.push(
       tl(
         'wind',
         'Viento',
         `${r(x.ws)}<sub>km/h</sub>`,
-        [x.wd != null ? 'Del ' + wxDir(x.wd) : '', x.wg != null ? 'rachas de ' + r(x.wg) + ' km/h' : ''].filter(Boolean).join(' · '),
+        [x.wd != null ? 'Viene del ' + wxDir(x.wd) + ', va hacia el ' + wxDir(va) : '', x.wg != null ? 'rachas de ' + r(x.wg) + ' km/h' : ''].filter(Boolean).join(' · '),
         br
       )
     );
