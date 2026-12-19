@@ -95,7 +95,8 @@ function ingest(items, fld) {
   let add = 0,
     link = 0,
     skip = 0;
-  const free = fld === 'card' ? x => !fromBank(x) : x => !x[fld] && !x.card;
+  // Un gasto pagado en efectivo (x.efe) nunca es el del banco: no se enlaza aunque coincida el importe.
+  const free = fld === 'card' ? x => !fromBank(x) && !x.efe : x => !x[fld] && !x.card && !x.efe;
   for (const it of items) {
     if (!it.date || !it.amt || S.bankSeen.includes(it.id)) {
       skip++;
