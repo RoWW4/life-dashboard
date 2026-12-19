@@ -32,7 +32,7 @@ function fixedForm(f, isNew, src) {
     opt = (L, v) => L.map(([k, n]) => `<option value="${k}" ${String(k) === String(v) ? 'selected' : ''}>${n}</option>`).join('');
   const o =
     modal(`<h3>${src ? 'Añadir a Facturas' : isNew ? 'Nueva factura o pago' : 'Editar'}</h3><div class="fs"><label>Nombre<input id="ff1" value="${esc(f.name)}" placeholder="Ej. Gimnasio, Seguro coche…"></label>
-    <div class="two"><label>Importe (€)<input id="ff2" inputmode="decimal" value="${f.amt || ''}"></label><label>Tipo<select id="ff0">${opt(
+    <div class="two"><label>Importe (€)<input id="ff2" inputmode="decimal" value="${dec(f.amt || '')}"></label><label>Tipo<select id="ff0">${opt(
       [
         ['g', 'Gasto'],
         ['i', 'Ingreso']

@@ -269,7 +269,7 @@ function txEdit(x) {
     gi = d.t === 'g';
   const cats = gi ? GCATS : CATS;
   const o = modal(
-    `<h3>Editar ${gi ? 'gasto' : 'ingreso'}</h3><div class="fs"><label>Descripción<input id="ex1" value="${esc(d.desc)}"></label><div class="two"><label>Importe (€)<input id="ex2" inputmode="decimal" value="${esc(d.amt)}" ${bk ? 'disabled' : ''}></label><label>Fecha<input id="ex3" type="date" value="${d.date}" ${bk ? 'disabled' : ''}></label></div>${bk ? `<div class="mu" style="margin-top:-4px">${I('landmark', 'sm')} Viene del banco: el importe, la fecha y el tipo no se pueden cambiar.</div>` : ''}${
+    `<h3>Editar ${gi ? 'gasto' : 'ingreso'}</h3><div class="fs"><label>Descripción<input id="ex1" value="${esc(d.desc)}"></label><div class="two"><label>Importe (€)<input id="ex2" inputmode="decimal" value="${esc(dec(d.amt))}" ${bk ? 'disabled' : ''}></label><label>Fecha<input id="ex3" type="date" value="${d.date}" ${bk ? 'disabled' : ''}></label></div>${bk ? `<div class="mu" style="margin-top:-4px">${I('landmark', 'sm')} Viene del banco: el importe, la fecha y el tipo no se pueden cambiar.</div>` : ''}${
       sp
         ? `<div class="mu">${I('split', 'sm')} Dividido: ${txp(x)
             .map((p, i) => (p.enc ? 'Encargo' : esc(partFx(x.parts[i]) || p.cat)) + ' ' + eur(p.amt))
@@ -353,7 +353,18 @@ function txEdit(x) {
       const a = pnum(v('#ex2')),
         dt = v('#ex3');
       if (!(a > 0) || !dt) return toast('Introduce un importe válido y una fecha');
-      const w = { t: x.t, cat: x.cat, ex: x.ex, enc: x.enc, nodev: x.nodev, pdev: x.pdev, efe: x.efe, amt: x.amt, date: x.date, desc: x.desc };
+      const w = {
+        t: x.t,
+        cat: x.cat,
+        ex: x.ex,
+        enc: x.enc,
+        nodev: x.nodev,
+        pdev: x.pdev,
+        efe: x.efe,
+        amt: x.amt,
+        date: x.date,
+        desc: x.desc
+      };
       x.desc = v('#ex1');
       x.amt = a;
       x.date = dt;
@@ -424,7 +435,7 @@ function splitForm(x) {
   const draw = () => {
     box.innerHTML = P.map(
       (p, i) =>
-        `<div class="spl">${i < last() ? `<input inputmode="decimal" placeholder="Importe" value="${esc(p.amt)}" aria-label="Importe de la parte ${i + 1}">` : `<span class="rest" title="Lo que falta hasta el total"></span>`}<select aria-label="Categoría de la parte ${i + 1}"><option value="${ENC}" ${p.cat === ENC ? 'selected' : ''}>Encargo</option>${opts(cats, p.cat)}${fxOpts(p)}</select>${P.length > 2 ? `<button type="button" class="ib" data-k="${i}" aria-label="Quitar esta parte">${I('x', 'sm')}</button>` : '<span></span>'}</div>`
+        `<div class="spl">${i < last() ? `<input inputmode="decimal" placeholder="Importe" value="${esc(dec(p.amt))}" aria-label="Importe de la parte ${i + 1}">` : `<span class="rest" title="Lo que falta hasta el total"></span>`}<select aria-label="Categoría de la parte ${i + 1}"><option value="${ENC}" ${p.cat === ENC ? 'selected' : ''}>Encargo</option>${opts(cats, p.cat)}${fxOpts(p)}</select>${P.length > 2 ? `<button type="button" class="ib" data-k="${i}" aria-label="Quitar esta parte">${I('x', 'sm')}</button>` : '<span></span>'}</div>`
     ).join('');
     box.querySelectorAll('input').forEach(
       a =>
@@ -496,7 +507,7 @@ function shopForm() {
 }
 function shopEdit(s) {
   const o = modal(
-    `<h3>Editar producto</h3><div class="fs"><label>Nombre<input id="se1" value="${esc(s.name)}"></label><div class="two"><label>Cantidad<input id="se2" type="number" min="1" value="${s.qty || 1}"></label><label>Precio/ud (€)<input id="se3" inputmode="decimal" value="${s.price || ''}" placeholder="Opcional"></label></div>${S.stores.length ? `<label>Tienda</label><div class="stpick">${['', ...S.stores].map(n => `<button type="button" class="chip${(s.st || '') === n ? ' on' : ''}" data-st="${esc(n)}"${n ? ` style="${stVar(n)}"` : ''}>${n ? esc(n) : 'Cualquiera'}</button>`).join('')}</div>` : ''}<label>Pasillo<select id="se4">${aiOrder(
+    `<h3>Editar producto</h3><div class="fs"><label>Nombre<input id="se1" value="${esc(s.name)}"></label><div class="two"><label>Cantidad<input id="se2" type="number" min="1" value="${s.qty || 1}"></label><label>Precio/ud (€)<input id="se3" inputmode="decimal" value="${dec(s.price || '')}" placeholder="Opcional"></label></div>${S.stores.length ? `<label>Tienda</label><div class="stpick">${['', ...S.stores].map(n => `<button type="button" class="chip${(s.st || '') === n ? ' on' : ''}" data-st="${esc(n)}"${n ? ` style="${stVar(n)}"` : ''}>${n ? esc(n) : 'Cualquiera'}</button>`).join('')}</div>` : ''}<label>Pasillo<select id="se4">${aiOrder(
       ''
     )
       .filter(k => !aiHidden(k))

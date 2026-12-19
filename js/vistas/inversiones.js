@@ -335,7 +335,7 @@ function ganarCard() {
     'ganar',
     `${I('trending-up')} ¿Cuánto ganarías? <span class="cnt">· ${esc(s.name)}</span>`,
     `<div class="${showMoney ? '' : 'priv'}">
-    <div class="pzap"><span>Si además meto</span><span class="pzin"><button class="ib" data-a="savap" data-i="-50" aria-label="50 € menos">${I('minus')}</button><input id="savap" inputmode="decimal" value="${savAp || ''}" placeholder="0" aria-label="Euros que meto al mes"><button class="ib" data-a="savap" data-i="50" aria-label="50 € más">${I('plus')}</button></span><span>€ al mes</span></div>
+    <div class="pzap"><span>Si además meto</span><span class="pzin"><button class="ib" data-a="savap" data-i="-50" aria-label="50 € menos">${I('minus')}</button><input id="savap" inputmode="decimal" value="${dec(savAp || '')}" placeholder="0" aria-label="Euros que meto al mes"><button class="ib" data-a="savap" data-i="50" aria-label="50 € más">${I('plus')}</button></span><span>€ al mes</span></div>
     <div id="savpz">${savPz(st)}</div>
     <div class="mu pznota">${
       s2 !== s

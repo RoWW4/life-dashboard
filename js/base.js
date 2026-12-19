@@ -500,6 +500,8 @@ const MN = d => iso(d).slice(0, 7),
 const fd = s => (s ? s.split('-').reverse().join('/') : '');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const eur = n => new Intl.NumberFormat('es-ES', { style: 'currency', currency: S.cur || 'EUR', useGrouping: 'always' }).format(n || 0);
+/* Número para escribirlo en una casilla: con coma decimal (30,36), como se lee pnum. */
+const dec = v => (v === '' || v == null ? '' : String(v).replace('.', ','));
 const pnum = v => {
   const s = String(v ?? '')
     .replace(/[\s€]/g, '')
