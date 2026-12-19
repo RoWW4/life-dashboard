@@ -1,0 +1,80 @@
+name: App de Android
+
+# Construye la app de Android del panel (android-app/, Capacitor): abre la web publicada y añade la grabación de
+# actividades con GPS en segundo plano. Deja el APK firmado en la publicación «android» del repositorio:
+#   https://github.com/RoWW4/life-dashboard/releases/download/android/panel.apk
+# Se lanza sola al cambiar android-app/ y a mano (Run workflow). La clave de firma se crea la primera vez y se guarda
+# en Supabase (tabla app_signing, solo con la clave de servicio): siempre la misma, para que el móvil acepte las
+# actualizaciones. Secretos: SUPABASE_URL y SUPABASE_SERVICE_KEY.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['android-app/**', '.github/workflows/android.yml']
+
+concurrency:
+  group: android
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: android-actions/setup-android@v3
+      - name: Preparar el proyecto
+        working-directory: android-app
+        run: |
+          command -v convert >/dev/null || sudo apt-get install -y imagemagick
+          npm install --no-audit --no-fund
+          bash preparar.sh "${{ github.run_number }}"
+      - name: Construir
+        working-directory: android-app/android
+        run: ./gradlew assembleRelease --no-daemon
+      - name: Clave de firma (la misma siempre)
+        env:
+          SB_URL: ${{ secrets.SUPABASE_URL }}
+          SB_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+        run: |
+          H=(-H "apikey: $SB_KEY" -H "Authorization: Bearer $SB_KEY")
+          r=$(curl -fsS "${H[@]}" "$SB_URL/rest/v1/app_signing?id=eq.android&select=ks,pass")
+          if [ "$r" = "[]" ]; then
+            P=$(openssl rand -hex 16)
+            keytool -genkeypair -keystore panel.jks -alias panel -keyalg RSA -keysize 2048 -validity 20000 \
+              -storepass "$P" -keypass "$P" -dname "CN=Panel" >/dev/null
+            jq -n --arg ks "$(base64 -w0 panel.jks)" --arg p "$P" '{id:"android",ks:$ks,pass:$p}' |
+              curl -fsS "${H[@]}" -H "Content-Type: application/json" -H "Prefer: return=minimal" \
+                -X POST "$SB_URL/rest/v1/app_signing" --data-binary @-
+            echo "Clave de firma nueva creada y guardada"
+          else
+            echo "$r" | jq -r '.[0].ks' | base64 -d > panel.jks
+            P=$(echo "$r" | jq -r '.[0].pass')
+          fi
+          echo "::add-mask::$P"
+          echo "KS_PASS=$P" >> "$GITHUB_ENV"
+      - name: Firmar
+        run: |
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          IN=$(ls android-app/android/app/build/outputs/apk/release/*.apk | head -1)
+          "$BT/zipalign" -f -p 4 "$IN" alineado.apk
+          "$BT/apksigner" sign --ks panel.jks --ks-key-alias panel --ks-pass env:KS_PASS --key-pass env:KS_PASS --out panel.apk alineado.apk
+          "$BT/apksigner" verify panel.apk
+          rm -f panel.jks
+      - name: Publicar
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view android >/dev/null 2>&1 || gh release create android --title "App de Android" --notes "App del panel para Android. Descarga panel.apk e instálala (ver LEEME.md)."
+          gh release upload android panel.apk --clobber
+          gh release edit android --notes "App del panel para Android · versión 1.${{ github.run_number }} · $(date -u +%d/%m/%Y)"

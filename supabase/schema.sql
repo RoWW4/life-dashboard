@@ -299,3 +299,14 @@ do $$ begin
   end if;
 end $$;
 insert into public.ldb_ping (user_id, ts) select user_id, (data->>'_ts')::numeric from public.ldb_state on conflict (user_id) do nothing;
+
+-- Clave para firmar la app de Android (la crea y la lee solo el robot «App de Android» con la clave de servicio).
+create table if not exists public.app_signing (
+  id         text primary key,
+  ks         text not null,   -- almacén de claves en base64
+  pass       text not null,
+  created_at timestamptz not null default now()
+);
+alter table public.app_signing enable row level security;
+revoke all on public.app_signing from anon, authenticated;
+grant all on public.app_signing to service_role;

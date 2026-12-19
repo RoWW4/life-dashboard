@@ -69,11 +69,15 @@ const rutPrefSet = p => {
     localStorage.setItem(RUT_PREF, JSON.stringify({ ...rutPref(), ...p }));
   } catch (e) {}
 };
-const rutCap = () => window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform() && Capacitor.Plugins;
-const rutBgGeo = () => {
-  const P = rutCap();
-  return P && P.BackgroundGeolocation;
+// Dentro de la app de Android (android-app/, Capacitor): complementos nativos de ubicación y de avisos.
+const rutNativo = () => !!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform());
+const rutPlug = n => {
+  if (!rutNativo()) return null;
+  rutPlug.c = rutPlug.c || {};
+  return (rutPlug.c[n] =
+    rutPlug.c[n] || (Capacitor.Plugins && Capacitor.Plugins[n]) || (Capacitor.registerPlugin && Capacitor.registerPlugin(n)) || null);
 };
+const rutBgGeo = () => rutPlug('BackgroundGeolocation');
 // Peso para estimar kcal: la última pesada de Calorías o el del perfil; si no, 65 kg.
 const rutPeso = () => {
   const n = S.nutri || {},
@@ -190,7 +194,13 @@ async function rutGpsOn() {
   if (rutGps) return;
   const BG = rutBgGeo();
   if (BG) {
-    // App de Android: sigue con la pantalla apagada y deja la notificación fija.
+    rutGps = { cap: null }; // ya en marcha (para no añadir dos vigilantes mientras se piden permisos)
+    // App de Android: sigue con la pantalla apagada y deja la notificación fija (en Android 13+ hace falta el
+    // permiso de avisos para que se vea la notificación; se pide una vez).
+    try {
+      const N = rutPlug('LocalNotifications');
+      if (N && (await N.checkPermissions()).display !== 'granted') await N.requestPermissions();
+    } catch (e) {}
     const id = await BG.addWatcher(
       {
         backgroundTitle: 'Grabando ' + RUT_T[REC.t].n.toLowerCase(),
@@ -207,7 +217,8 @@ async function rutGpsOn() {
         if (p) rutPunto(p.latitude, p.longitude, p.altitude, p.accuracy, p.speed, p.time || Date.now());
       }
     );
-    rutGps = { cap: id };
+    if (rutGps) rutGps.cap = id;
+    else BG.removeWatcher({ id }); // se terminó mientras se pedían permisos
     return;
   }
   if (!navigator.geolocation) return toast('Este dispositivo no da la ubicación');
@@ -243,9 +254,9 @@ function rutSinPermiso(app) {
   const o = modal(
     `<h3>${I('map-pin')} Falta el permiso de ubicación</h3><p>${
       app
-        ? 'Para grabar con la pantalla apagada, la app necesita la ubicación <b>«Permitir siempre»</b>.'
+        ? 'Para grabar la ruta, la app necesita permiso para usar la ubicación.'
         : 'El navegador no deja usar la ubicación. Actívala en los ajustes del sitio (el candado junto a la dirección).'
-    }</p>${app ? '<ol class="rutpasos"><li>Toca <b>Abrir ajustes</b>.</li><li>Entra en <b>Permisos → Ubicación</b>.</li><li>Elige <b>Permitir siempre</b> y vuelve aquí.</li></ol>' : ''}<div class="acts"><span class="sp"></span><button class="btn ghost" data-close>Cerrar</button>${app ? '<button class="btn" id="ok">Abrir ajustes</button>' : ''}</div>`
+    }</p>${app ? '<ol class="rutpasos"><li>Toca <b>Abrir ajustes</b>.</li><li>Entra en <b>Permisos → Ubicación</b>.</li><li>Elige <b>Permitir mientras se usa la app</b> y marca <b>Usar ubicación precisa</b>.</li><li>Vuelve aquí y dale otra vez a Iniciar.</li></ol>' : ''}<div class="acts"><span class="sp"></span><button class="btn ghost" data-close>Cerrar</button>${app ? '<button class="btn" id="ok">Abrir ajustes</button>' : ''}</div>`
   );
   const b = o.querySelector('#ok');
   if (b) b.onclick = () => rutBgGeo() && rutBgGeo().openSettings();
@@ -288,7 +299,7 @@ function rutElegir() {
   );
   // Mientras se elige, se va buscando la señal (para que al iniciar ya esté).
   let w = null;
-  if (!rutBgGeo() && navigator.geolocation)
+  if (navigator.geolocation)
     w = navigator.geolocation.watchPosition(
       x => {
         rutFix = { lat: x.coords.latitude, lon: x.coords.longitude, acc: x.coords.accuracy, t: Date.now() };

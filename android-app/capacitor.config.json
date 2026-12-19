@@ -1,0 +1,12 @@
+{
+  "appId": "io.github.roww4.panel",
+  "appName": "Panel",
+  "webDir": "www",
+  "server": {
+    "url": "https://roww4.github.io/life-dashboard/",
+    "androidScheme": "https"
+  },
+  "android": {
+    "useLegacyBridge": true
+  }
+}
