@@ -216,7 +216,7 @@ function wxFicha() {
         'wind',
         'Viento',
         `${r(x.ws)}<sub>km/h</sub>`,
-        [x.wd != null ? 'Viene del ' + wxDir(x.wd) + ', va hacia el ' + wxDir(va) : '', x.wg != null ? 'rachas de ' + r(x.wg) + ' km/h' : ''].filter(Boolean).join(' · '),
+        [x.wd != null ? 'Viene del ' + wxDir(x.wd) : '', x.wg != null ? 'rachas de ' + r(x.wg) + ' km/h' : ''].filter(Boolean).join(' · '),
         br
       )
     );
