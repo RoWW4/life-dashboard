@@ -209,7 +209,7 @@ function wxFicha() {
     const va = x.wd != null ? (x.wd + 180) % 360 : null,
       br =
         va != null
-          ? `<svg class="wxcmp" viewBox="-32 -32 64 64" aria-hidden="true"><circle r="27" fill="none" stroke="currentColor" stroke-opacity=".18" stroke-width="5" stroke-dasharray="1 3"/><text y="-17" text-anchor="middle">N</text><text y="23" text-anchor="middle">S</text><text x="20" y="3" text-anchor="middle">E</text><text x="-20" y="3" text-anchor="middle">O</text><g transform="rotate(${va})"><line x1="0" y1="11" x2="0" y2="-5" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><path d="M0 -14 L-5.5 -4.5 L5.5 -4.5 Z" fill="currentColor" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></g></svg>`
+          ? `<svg class="wxcmp" viewBox="-32 -32 64 64" aria-hidden="true"><circle r="27" fill="none" stroke="currentColor" stroke-opacity=".18" stroke-width="5" stroke-dasharray="1 3"/><text y="-17" text-anchor="middle">N</text><text y="23" text-anchor="middle">S</text><text x="20" y="3" text-anchor="middle">E</text><text x="-20" y="3" text-anchor="middle">O</text><g transform="rotate(${va})"><line x1="0" y1="12" x2="0" y2="-9" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M0 -15 L-3.8 -8.5 L3.8 -8.5 Z" fill="currentColor" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></g></svg>`
           : '';
     ft.push(
       tl(
