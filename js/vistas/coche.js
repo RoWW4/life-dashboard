@@ -150,6 +150,23 @@ function carItvDate(x) {
     pre = addD(n, -30);
   return x.ld && x.ld >= addD(n, -90) ? addD(carItvNext(reg, n), -30) : pre;
 }
+/* Facturas: fechas de cobro de un pago enlazado a un mantenimiento (f.car = su id; p. ej. la tasa de la ITV) entre a y b:
+   la última vez (si ya pasó), la próxima (cita o la que toca) y las siguientes (ITV: cada 2 años y desde los 10, cada año;
+   otros: cada «m» meses). */
+function carFxOcc(f, a, b) {
+  const x = ((S.car || {}).mt || []).find(m => m.id === f.car);
+  if (!x) return [];
+  const reg = ((S.car || {}).info || {}).reg,
+    itv = reg && CAR_ITV.test(x.n || '') && !CAR_PRE.test(x.n),
+    step = d => (itv ? carItvNext(reg, d) : +x.m ? addM(d, +x.m) : ''),
+    out = [];
+  if (x.ld && x.ld <= TD()) out.push(x.ld);
+  let d = carItvDate(x) || carCita(x) || (x.ld && +x.m ? addM(x.ld, +x.m) : x.nd || '');
+  for (let i = 0; d && d <= b && i < 60; i++, d = step(d)) out.push(d);
+  return [...new Set(out)].filter(d => d >= a && d <= b && (!f.until || d <= f.until)).sort();
+}
+/* Pago de Facturas enlazado a un mantenimiento (su importe sale en Lo próximo, en la línea del mantenimiento). */
+const carFx = x => S.fixed.find(f => f.car === x.id && fxLive(f));
 /* Nombre en la lista: «Primera ITV» pasa a «ITV» cuando ya se ha pasado la primera. */
 const carMtName = x => (x.ld && /^primera itv$/i.test((x.n || '').trim()) ? 'ITV' : x.n);
 function carMt(x, K) {
@@ -197,7 +214,7 @@ function carNext(c = carR(), K = carKm(c)) {
         .split(' ')
         .filter(w => w.length >= 5 && w !== 'coche'),
     FX = S.fixed
-      .filter(f => f.cat === 'Coche' && f.t === 'g' && fxLive(f) && !f.var)
+      .filter(f => f.cat === 'Coche' && f.t === 'g' && fxLive(f) && !f.var && !f.car)
       .map(f => ({ f, d: fxState(f).due || fxState(f).next }))
       .filter(o => o.d),
     twin = d => FX.find(o => Math.abs(dd(o.d, d.exp)) <= 31 && words(o.f.name).some(w => words(d.name).includes(w)));
@@ -228,7 +245,7 @@ function carNext(c = carR(), K = carKm(c)) {
         n: carMtName(o.x),
         d: o.s.due,
         lvl: o.s.lvl,
-        col: o.x.amt > 0 && o.s.lvl === 'ok' ? 'wa' : '', // con importe es un pago pendiente: naranja, como los de Facturas
+        col: carAmt(o.x) && o.s.lvl === 'ok' ? 'wa' : '', // con importe es un pago pendiente: naranja, como los de Facturas
         pill: o.s.pill
       })),
     ...FX.map(o => {
@@ -530,11 +547,13 @@ function carCond(T) {
 }
 /* ---------- pantalla ---------- */
 const carPill = (lvl, t) => `<span class="chip ${lvl === 'no' ? '' : lvl}">${esc(t)}</span>`;
+/* Lo que cuesta cada vez: el pago enlazado en Facturas o el importe del mantenimiento. */
+const carAmt = x => (carFx(x) || {}).amt || (x.amt > 0 ? +x.amt : 0);
 const carMtSub = (x, s) => {
   const parts = [];
   if (s.nd) parts.push((s.dL < 0 ? 'Venció el ' : 'Toca el ') + fdc(s.nd));
   if (s.nk !== null) parts.push('a los ' + kmf(s.nk) + ' km' + (s.kd && !s.nd ? ' (≈ ' + fdc(s.kd) + ')' : ''));
-  if (x.amt > 0) parts.push('cargo de ' + eur(x.amt)); // lo que cuesta cada vez (p. ej. la tasa de la ITV)
+  if (carAmt(x)) parts.push('cargo de ' + eur(carAmt(x))); // lo que cuesta cada vez (p. ej. la tasa de la ITV)
   return esc(parts.map(cap).join(' · '));
 };
 const carNextRow = o => {

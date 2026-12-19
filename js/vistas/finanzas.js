@@ -76,9 +76,11 @@ const concept = x => {
 const yearly = f =>
   f.once
     ? 0
-    : f.until && !f.var
-      ? f.amt * fxOcc(f, TD(), addD(TD(), 364)).length
-      : f.amt * (f.month ? 1 : f.every ? 12 / f.every : 12 * (f.days ? f.days.length : 1));
+    : f.car
+      ? (f.amt * fxOcc(f, TD(), addD(TD(), 729)).length) / 2 // la ITV: lo de 2 años repartido
+      : f.until && !f.var
+        ? f.amt * fxOcc(f, TD(), addD(TD(), 364)).length
+        : f.amt * (f.month ? 1 : f.every ? 12 / f.every : 12 * (f.days ? f.days.length : 1));
 let txf = { q: '', cat: '', per: 'mes', t: '' };
 /* Movimientos: 5 al principio; «Ver más» añade una tanda (10 en el móvil, 40 en el ordenador). Se vuelve a empezar al cambiar filtros o mes. */
 let txN = 0,

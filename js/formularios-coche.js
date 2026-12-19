@@ -123,7 +123,7 @@ function carMtForm(x) {
     o.querySelector('#fdone').onclick = () => {
       const K = carKm();
       o.remove();
-      carVisForm(null, { what: x.n, mt: [x.id], km: K.cur !== null ? K.cur : '', amt: hasN(x.amt) ? x.amt : '' });
+      carVisForm(null, { what: x.n, mt: [x.id], km: K.cur !== null ? K.cur : '', amt: carAmt(x) || '' });
     };
   }
   o.querySelector(n ? '#cm1' : x.ld ? '#cm2' : '#cm4').focus();

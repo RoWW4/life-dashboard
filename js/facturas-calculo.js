@@ -3,6 +3,8 @@
 /* ---------- Facturas: pagos e ingresos que se repiten (S.fixed) ----------
    {id, name, t:'g'|'i', amt, cat, day|days, month (anual), every (cada N meses desde from), once (fecha única),
     from 'AAAA-MM' (desde cuándo), until, k (concepto con el que llega al banco)}.
+   car: id de un mantenimiento de Coche (p. ej. 'itv') = las fechas salen de ese mantenimiento (carFxOcc, en vistas/coche.js):
+   la ITV, cada 2 años y desde los 10 años del coche cada año, con la cita si la hay.
    pause: true = en pausa (de momento lo paga otra persona): no cuenta en ningún sitio hasta quitar la pausa.
    var: true = pago variable sin día fijo (amt es lo previsto al mes; se enlazan todos los cargos con su concepto k).
    La app no apunta gastos sola: un pago está hecho cuando hay un movimiento con su fid (del banco o marcado a mano). */
@@ -38,10 +40,34 @@ const fxTx = f => {
 };
 const mIdx = m => +m.slice(0, 4) * 12 + +m.slice(5, 7);
 const fxFq = f =>
-  f.var ? 'Variable' : f.once ? 'Única' : f.every === 3 ? 'Trimestral' : f.every === 6 ? 'Semestral' : f.month ? 'Anual' : 'Mensual';
+  f.car
+    ? 'Con la ITV'
+    : f.var
+      ? 'Variable'
+      : f.once
+        ? 'Única'
+        : f.every === 3
+          ? 'Trimestral'
+          : f.every === 6
+            ? 'Semestral'
+            : f.month
+              ? 'Anual'
+              : 'Mensual';
 /* Solo la frecuencia, sin día ni categoría (para las filas de Facturas). */
-const fxFreq = f => (f.var ? 'Sin día fijo' : f.once ? 'Una vez' : f.month ? 'Anual' : f.every ? 'Cada ' + f.every + ' meses' : 'Mensual');
+const fxFreq = f =>
+  f.car
+    ? 'Con la ITV del coche'
+    : f.var
+      ? 'Sin día fijo'
+      : f.once
+        ? 'Una vez'
+        : f.month
+          ? 'Anual'
+          : f.every
+            ? 'Cada ' + f.every + ' meses'
+            : 'Mensual';
 const fxWhen = f => {
+  if (f.car) return 'Con la ITV del coche · Cada 2 años (cada año desde los 10 años del coche)';
   if (f.var) return 'Sin día fijo · Cada mes';
   const d = f.days ? 'Días ' + f.days.join(', ') : 'Día ' + (f.day || 1);
   return f.once
@@ -54,6 +80,7 @@ const fxWhen = f => {
 };
 /* Fechas de cobro previstas entre a y b (AAAA-MM-DD). */
 function fxOcc(f, a, b) {
+  if (f.car) return carFxOcc(f, a, b); // fechas de un mantenimiento del coche (la ITV)
   if (f.var) return []; // variable: varios cargos al mes sin día fijo (ver fxVar)
   if (f.once) return f.once >= a && f.once <= b ? [f.once] : [];
   const out = [],
@@ -72,7 +99,7 @@ function fxOcc(f, a, b) {
 function fxState(f) {
   const td = TD(),
     near = d => (d ? fxTx(f).find(x => Math.abs(dd(x.date, d)) <= 10) : null);
-  const prev = fxOcc(f, addD(td, f.month || f.every || f.once ? -400 : -40), td).pop() || '',
+  const prev = fxOcc(f, addD(td, f.month || f.every || f.once || f.car ? -800 : -40), td).pop() || '',
     next = fxOcc(f, addD(td, 1), addD(td, 800))[0] || '';
   // Un pago adelantado (p. ej. marcado a mano unos días antes) cuenta para el siguiente cobro.
   const pp = near(prev),

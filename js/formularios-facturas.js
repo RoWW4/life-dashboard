@@ -25,6 +25,8 @@ const ymOf = s => {
 };
 /* src: movimiento desde el que se lleva a Facturas (botón «Añadir a Facturas» de la ficha del movimiento): la misma ventana,
    ya rellena; al guardar quedan enlazados ese movimiento y los anteriores con el mismo concepto. */
+/* La ITV de Coche (para «Se repite: Con la ITV»). */
+const fxItvMt = () => ((S.car || {}).mt || []).find(m => CAR_ITV.test(m.n || '') && !CAR_PRE.test(m.n));
 function fixedForm(f, isNew, src) {
   const fq = fxFq(f),
     opt = (L, v) => L.map(([k, n]) => `<option value="${k}" ${String(k) === String(v) ? 'selected' : ''}>${n}</option>`).join('');
@@ -37,7 +39,7 @@ function fixedForm(f, isNew, src) {
       ],
       f.t
     )}</select></label></div>
-    <div class="two"><label>Se repite<select id="ff6">${opts(['Mensual', 'Trimestral', 'Semestral', 'Anual', 'Única', 'Variable'], fq)}</select></label><label>Categoría<select id="ff4">${opts(CATS, f.cat)}</select></label></div>
+    <div class="two"><label>Se repite<select id="ff6">${opts(['Mensual', 'Trimestral', 'Semestral', 'Anual', 'Única', 'Variable', ...(fxItvMt() ? ['Con la ITV'] : [])], fq)}</select></label><label>Categoría<select id="ff4">${opts(CATS, f.cat)}</select></label></div>
     <div class="two"><label class="r-d">Día del mes<input id="ff3" value="${f.days ? f.days.join(', ') : f.day || 1}"></label><label class="r-m">Mes<select id="ff7">${opt(
       MS.slice(1).map((n, i) => [i + 1, n]),
       f.month || +(src ? src.date : TD()).slice(5, 7)
@@ -50,10 +52,10 @@ function fixedForm(f, isNew, src) {
   const v = s => o.querySelector(s).value.trim(),
     sh = () => {
       const q = v('#ff6');
-      o.querySelector('.r-d').hidden = q === 'Única' || q === 'Variable';
+      o.querySelector('.r-d').hidden = q === 'Única' || q === 'Variable' || q === 'Con la ITV';
       o.querySelector('.r-m').hidden = q !== 'Anual';
       o.querySelector('.r-o').hidden = q !== 'Única';
-      o.querySelector('.r-f').hidden = q === 'Única';
+      o.querySelector('.r-f').hidden = q === 'Única' || q === 'Con la ITV';
       o.querySelectorAll('.r-v').forEach(e => (e.hidden = q !== 'Variable'));
       o.querySelector('.r-v').hidden = q !== 'Variable';
     };
@@ -83,12 +85,12 @@ function fixedForm(f, isNew, src) {
     if (q !== 'Única' && (un === null || o.querySelector('#ff10').validity.badInput))
       return toast('«Termina en» no es válido: elige el mes y el año (p. ej. diciembre de 2028)');
     if (un && fr && un < fr) return toast('«Termina en» no puede ser antes de «Empieza en»');
-    if (q !== 'Variable' && (q === 'Única' ? !v('#ff8') : !ds.length))
+    if (q !== 'Variable' && q !== 'Con la ITV' && (q === 'Única' ? !v('#ff8') : !ds.length))
       return toast(q === 'Única' ? 'Indica la fecha' : 'Indica el día del mes');
     // Movimientos apuntados a mano antes del nuevo inicio (los del banco no se tocan).
     const old = fr && !isNew ? S.tx.filter(x => x.fid === f.id && !fromBank(x) && mon(x.date) < fr) : [];
     const done = () => {
-      ['day', 'days', 'month', 'every', 'once', 'from', 'until', 'var', 'kx'].forEach(k => delete f[k]);
+      ['day', 'days', 'month', 'every', 'once', 'from', 'until', 'var', 'kx', 'car'].forEach(k => delete f[k]);
       Object.assign(f, { name: n, amt: a, t: v('#ff0'), cat: v('#ff4') });
       const nt0 = v('#ff12'),
         nt1 = isNew ? '' : fxNote(f);
@@ -113,6 +115,8 @@ function fixedForm(f, isNew, src) {
         S.tx.forEach(x => {
           if (!x.fid && !x.billId && x.t === f.t && x.date >= mAdd(MN(new Date()), -5) + '-01' && fxHas(f, nt(concept(x)))) x.fid = f.id;
         });
+      } else if (q === 'Con la ITV') {
+        f.car = fxItvMt().id; // las fechas salen de la ITV del coche (ver carFxOcc)
       } else if (q === 'Única') {
         f.once = v('#ff8');
         f.from = mon(f.once);
