@@ -32,7 +32,11 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
-      - uses: android-actions/setup-android@v3
+      - name: SDK de Android (el que ya trae el robot)
+        run: |
+          SM=$(ls -d "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager | sort -V | tail -1)
+          yes | "$SM" --licenses >/dev/null || true
+          "$SM" "platforms;android-37.0" "build-tools;36.0.0" "platform-tools" >/dev/null
       - name: Preparar el proyecto
         working-directory: android-app
         run: |
