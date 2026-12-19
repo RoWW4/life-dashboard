@@ -19,10 +19,13 @@ function taskForm(t, pre) {
             .map(([k, l]) => `<button type="button" class="chip" data-d="${k}">${l}</button>`)
             .join(
               ''
-            )}</span></label><label>Hora<input id="ft3" type="time" value="${t.tm || ''}"></label></div><div class="two"><label>Prioridad<select id="ft4">${opts(PR, t.pr)}</select></label><label>Área<select id="ft5">${opts(AREAS, t.area)}</select></label></div><div class="two"><label>Repetir<select id="ft6"><option value="">No se repite</option>${opts(REP, t.rep)}</select></label><label>Aviso por Telegram<input id="ft7" type="datetime-local" value="${t.rem || ''}"></label></div>`
+            )}</span></label><label>Hora<input id="ft3" type="time" value="${t.tm || ''}"></label></div><div class="two"><label>Prioridad<select id="ft4">${opts(PR, t.pr)}</select></label><label>Área<select id="ft5">${opts(AREAS, t.area)}</select></label></div><div class="two"><label>Repetir<select id="ft6"><option value="">No se repite</option>${opts(REP.includes(t.rep) || !t.rep ? REP : [...REP, t.rep], t.rep)}<option value="otra">Otra…</option></select><span class="frepo" hidden><input id="ft6n" type="number" inputmode="numeric" min="1" max="99" value="2" aria-label="Cada cuántos"><select id="ft6u" aria-label="Unidad">${opts(['Días', 'Semanas', 'Meses', 'Años'], 'Semanas')}</select></span></label><label>Aviso por Telegram<input id="ft7" type="datetime-local" value="${t.rem || ''}"></label></div>`
     }<div class="mu" style="margin-top:-4px">${B ? 'Vacío: te avisa dos semanas antes (con tus ideas de regalo) y el día antes, a las 9:00.' : 'Vacío: te avisa 1 día antes (a las 9:00 si la tarea no tiene hora). Puede llegar hasta unos 15 min tarde.'}</div><div class="notes"><h4>${B ? I('gift', 'sm') + ' Ideas de regalo' : I('message-square', 'sm') + ' Notas y enlaces'}</h4><div id="fnl"></div><div class="nadd"><input id="fn1" class="in" placeholder="${B ? 'Apunta una idea de regalo (o pega un enlace)' : 'Escribe una nota o pega un enlace'}"><button class="btn sm" id="fn2" aria-label="Añadir nota">${I('plus', 'sm')}</button></div></div></div><div class="acts">${n ? '' : '<button class="btn ghost danger" id="fdel">Eliminar</button>'}<span class="sp"></span><button class="btn ghost" data-close>Cancelar</button><button class="btn" id="ok">${n ? 'Añadir' : 'Guardar'}</button></div>`
   );
   const v = i => o.querySelector(i).value.trim();
+  // Repetir «Otra…»: cada cuántos días, semanas, meses o años.
+  const rs = o.querySelector('select#ft6');
+  if (rs) rs.onchange = () => (o.querySelector('.frepo').hidden = rs.value !== 'otra');
   // Atajos de fecha: Hoy y Mañana desde hoy; «+1 semana», desde la fecha puesta (o desde hoy si no hay).
   o.querySelectorAll('.qd [data-d]').forEach(
     b =>
@@ -130,6 +133,12 @@ function taskForm(t, pre) {
     }
     const d = { title: v('#ft1'), due: v('#ft2'), tm: v('#ft3'), pr: v('#ft4'), area: v('#ft5'), rep: v('#ft6') };
     if (!d.title) return toast('Escribe un título');
+    if (d.rep === 'otra') {
+      const k = Math.round(+v('#ft6n')),
+        u = v('#ft6u');
+      if (!(k >= 1 && k <= 99)) return toast('Pon cada cuántos (de 1 a 99)');
+      d.rep = k === 1 ? { Días: 'Diaria', Semanas: 'Semanal', Meses: 'Mensual', Años: 'Anual' }[u] : `Cada ${k} ${u.toLowerCase()}`;
+    }
     if (d.area === 'Cumpleaños' && !d.rep) d.rep = 'Anual'; // los cumpleaños se repiten cada año
     // Cumpleaños con la fecha de nacimiento puesta como fecha (año pasado): va al próximo cumpleaños y el año, a «Año de nacimiento».
     if (d.area === 'Cumpleaños' && /^\d{4}-/.test(d.due) && +d.due.slice(0, 4) < yr) {

@@ -313,9 +313,21 @@ const byCat = m => {
 const col = c => PAL[c] || '#94a3b8';
 /* Siguiente fecha de una tarea repetitiva. day: día del mes original (las mensuales y anuales del 29, 30 o 31 vuelven a su día
    cuando el mes lo tiene, en vez de quedarse en el 28 tras pasar por febrero). */
+/* Paso de una repetición: {n, m} = cada n días (m falso) o cada n meses (m verdadero). Entiende las de siempre
+   (Diaria, Semanal, Mensual, Anual) y las «Cada N días/semanas/meses/años». */
+const repPaso = r => {
+  const x = /^Cada (\d+) (d|s|m|a)/i.exec(r || '');
+  if (x) {
+    const n = Math.max(1, +x[1]),
+      u = x[2].toLowerCase();
+    return u === 'd' ? { n, m: false } : u === 's' ? { n: n * 7, m: false } : { n: u === 'a' ? n * 12 : n, m: true };
+  }
+  return r === 'Anual' ? { n: 12, m: true } : r === 'Mensual' ? { n: 1, m: true } : { n: r === 'Semanal' ? 7 : 1, m: false };
+};
 const nextDue = (d, r, day) => {
-  if (r !== 'Anual' && r !== 'Mensual') return addD(d, r === 'Semanal' ? 7 : 1);
-  const n = addM(d.slice(0, 8) + '01', r === 'Anual' ? 12 : 1),
+  const p = repPaso(r);
+  if (!p.m) return addD(d, p.n);
+  const n = addM(d.slice(0, 8) + '01', p.n),
     last = new Date(+n.slice(0, 4), +n.slice(5, 7), 0).getDate();
   return n.slice(0, 8) + p2(Math.min(day || +d.slice(8), last));
 };

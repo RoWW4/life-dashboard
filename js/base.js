@@ -182,7 +182,7 @@ const AC = {
   Otros: '#94a3b8'
 };
 const PR = ['Normal', 'Alta'],
-  REP = ['Diaria', 'Semanal', 'Mensual', 'Anual'];
+  REP = ['Diaria', 'Semanal', 'Cada 2 semanas', 'Mensual', 'Cada 2 meses', 'Cada 3 meses', 'Cada 6 meses', 'Anual'];
 const FQ = { Única: 0, Mensual: 1, Trimestral: 3, Semestral: 6, Anual: 12 };
 const DC = ['Personal', 'Coche', 'Hogar', 'Salud', 'Finanzas', 'Mascotas', 'Trabajo', 'Otros'];
 const DI = {
