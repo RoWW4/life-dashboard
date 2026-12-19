@@ -223,7 +223,14 @@ function carNext(c = carR(), K = carKm(c)) {
     ...c.mt
       .map(x => ({ k: 'mt', x, s: carMt(x, K) }))
       .filter(o => o.s.lvl !== 'no')
-      .map(o => ({ ...o, n: carMtName(o.x), d: o.s.due, lvl: o.s.lvl, pill: o.s.pill })),
+      .map(o => ({
+        ...o,
+        n: carMtName(o.x),
+        d: o.s.due,
+        lvl: o.s.lvl,
+        col: o.x.amt > 0 && o.s.lvl === 'ok' ? 'wa' : '', // con importe es un pago pendiente: naranja, como los de Facturas
+        pill: o.s.pill
+      })),
     ...FX.map(o => {
       const doc = S.docs.find(d => d.cat === 'Coche' && d.exp && twin(d) === o),
         d = doc && doc.exp < o.d ? doc.exp : o.d;
@@ -527,6 +534,7 @@ const carMtSub = (x, s) => {
   const parts = [];
   if (s.nd) parts.push((s.dL < 0 ? 'Venció el ' : 'Toca el ') + fdc(s.nd));
   if (s.nk !== null) parts.push('a los ' + kmf(s.nk) + ' km' + (s.kd && !s.nd ? ' (≈ ' + fdc(s.kd) + ')' : ''));
+  if (x.amt > 0) parts.push('cargo de ' + eur(x.amt)); // lo que cuesta cada vez (p. ej. la tasa de la ITV)
   return esc(parts.map(cap).join(' · '));
 };
 const carNextRow = o => {

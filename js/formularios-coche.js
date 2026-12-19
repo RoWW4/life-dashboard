@@ -81,9 +81,9 @@ function carVisForm(v, pre) {
 function carMtForm(x) {
   const n = !x,
     c = carS();
-  x = x || { n: '', km: '', m: '', ld: '', lk: '', nd: '' };
+  x = x || { n: '', km: '', m: '', ld: '', lk: '', nd: '', amt: '' };
   const o = modal(
-    `<h3>${n ? 'Nuevo mantenimiento' : esc(x.n)}</h3><div class="fs"><label>Nombre<input id="cm1" value="${esc(x.n)}" placeholder="Ej. Pastillas de freno, batería…"></label><div class="two"><label>Cada (km)<input id="cm2" inputmode="numeric" value="${hasN(x.km) ? kmf(x.km) : ''}" placeholder="Ej. 15.000"></label><label>Cada (meses)<input id="cm3" inputmode="numeric" value="${x.m || ''}" placeholder="Ej. 12"></label></div><div class="mu">Si pones los dos, avisa con lo que llegue antes.</div><div class="two"><label>Última vez<input id="cm4" type="date" value="${x.ld || ''}"></label><label>A los (km)<input id="cm5" inputmode="numeric" value="${hasN(x.lk) ? kmf(x.lk) : ''}" placeholder="Opcional"></label></div><label>Próxima fecha fija (opcional)<input id="cm6" type="date" value="${x.nd || ''}"></label><div class="mu">${
+    `<h3>${n ? 'Nuevo mantenimiento' : esc(x.n)}</h3><div class="fs"><label>Nombre<input id="cm1" value="${esc(x.n)}" placeholder="Ej. Pastillas de freno, batería…"></label><div class="two"><label>Cada (km)<input id="cm2" inputmode="numeric" value="${hasN(x.km) ? kmf(x.km) : ''}" placeholder="Ej. 15.000"></label><label>Cada (meses)<input id="cm3" inputmode="numeric" value="${x.m || ''}" placeholder="Ej. 12"></label></div><div class="mu">Si pones los dos, avisa con lo que llegue antes.</div><div class="two"><label>Última vez<input id="cm4" type="date" value="${x.ld || ''}"></label><label>A los (km)<input id="cm5" inputmode="numeric" value="${hasN(x.lk) ? kmf(x.lk) : ''}" placeholder="Opcional"></label></div><label>Próxima fecha fija (opcional)<input id="cm6" type="date" value="${x.nd || ''}"></label><label>Importe cada vez (opcional)<input id="cm7" inputmode="decimal" value="${carNum(x.amt)}" placeholder="Ej. la tasa de la ITV"></label><div class="mu">${
       CAR_ITV.test(x.n || '') && (c.info || {}).reg
         ? 'Para la ITV y la revisión pre-ITV la fecha sale sola de la matriculación (Ficha): la primera ITV a los 4 años, luego cada 2 y desde los 10 años cada año; la pre-ITV, un mes antes.'
         : 'Para cuando la fecha no sale del periodo, como la primera ITV.'
@@ -101,15 +101,16 @@ function carMtForm(x) {
         m: g('#cm3') ? Math.round(pnum(g('#cm3'))) : '',
         ld: g('#cm4'),
         lk: g('#cm5') ? Math.round(pnum(g('#cm5'))) : '',
-        nd: g('#cm6')
+        nd: g('#cm6'),
+        amt: g('#cm7') ? pnum(g('#cm7')) : ''
       };
     if (!y.n) return toast('Indica el nombre');
-    if ([y.km, y.m, y.lk].some(v => v !== '' && !(v > 0))) return toast('Revisa los números');
+    if ([y.km, y.m, y.lk, y.amt].some(v => v !== '' && !(v > 0))) return toast('Revisa los números');
     if (!y.km && !y.m && !y.nd) return toast('Indica cada cuánto (km o meses) o una próxima fecha');
     Object.keys(y).forEach(k => y[k] === '' && k !== 'n' && delete y[k]);
     if (n) c.mt.push({ id: id(), ...y });
     else {
-      ['km', 'm', 'ld', 'lk', 'nd'].forEach(k => delete x[k]);
+      ['km', 'm', 'ld', 'lk', 'nd', 'amt'].forEach(k => delete x[k]);
       Object.assign(x, y);
     }
     o.remove();
@@ -118,11 +119,11 @@ function carMtForm(x) {
   };
   if (!n) {
     o.querySelector('#fdel').onclick = () => carDel(o, c.mt, x, '«' + x.n + '»');
-    // «Ya está hecho»: abre «Mantenimiento hecho» con este marcado, hoy y los km actuales (se puede añadir taller e importe).
+    // «Ya está hecho»: abre «Mantenimiento hecho» con este marcado, hoy y los km actuales (y su importe, si lo tiene; se puede añadir el taller).
     o.querySelector('#fdone').onclick = () => {
       const K = carKm();
       o.remove();
-      carVisForm(null, { what: x.n, mt: [x.id], km: K.cur !== null ? K.cur : '' });
+      carVisForm(null, { what: x.n, mt: [x.id], km: K.cur !== null ? K.cur : '', amt: hasN(x.amt) ? x.amt : '' });
     };
   }
   o.querySelector(n ? '#cm1' : x.ld ? '#cm2' : '#cm4').focus();
