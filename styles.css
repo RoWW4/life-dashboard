@@ -2154,7 +2154,7 @@ body.locked{overflow:hidden}body.locked .app,body.locked .fabs{visibility:hidden
 .recbt .recgo2{width:82px;height:82px;background:#22c55e;color:#06210f;box-shadow:0 10px 24px rgba(34,197,94,.3)}.recgo2 .i{width:30px;height:30px;margin-left:4px}
 .recbt .recfin{width:68px;height:68px;margin-top:7px;background:var(--card2);color:var(--er);overflow:visible}.recfin .i{width:22px;height:22px;position:relative}
 .recfinr{position:absolute;inset:0;border-radius:50%;background:var(--er);transform:scale(0);transition:transform .15s}.recfin.on .recfinr{transform:scale(1);transition:transform 1s linear}.recfin.on .i{color:#fff}
-.recme{position:relative;display:block;width:22px;height:22px}.recme i{position:absolute;inset:0;border-radius:50%;background:#2f9bff;border:3px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.4);animation:recme 2s infinite}
+.recme{position:relative;display:block;width:30px;height:30px}.recme i{position:absolute;inset:4px;border-radius:50%;background:#2f9bff;border:3px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.4);animation:recme 2s infinite}
 @keyframes recme{0%{box-shadow:0 0 0 0 rgba(47,155,255,.5),0 2px 8px rgba(0,0,0,.4)}100%{box-shadow:0 0 0 16px rgba(47,155,255,0),0 2px 8px rgba(0,0,0,.4)}}
 @keyframes recbl{50%{opacity:.35}}
 @keyframes recpl{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--c) 55%,transparent)}100%{box-shadow:0 0 0 12px transparent}}
@@ -2185,3 +2185,18 @@ body.locked{overflow:hidden}body.locked .app,body.locked .fabs{visibility:hidden
 .rutlyb:focus-visible{outline:2px solid var(--ac)}
 .rutlym{display:flex;flex-direction:column;padding:5px;border-radius:14px;background:var(--el);box-shadow:0 8px 24px rgba(0,0,0,.35);min-width:128px}.rutlym[hidden]{display:none}
 .rutlym button{all:unset;cursor:pointer;padding:9px 12px;border-radius:10px;font-size:14px;font-weight:500}.rutlym button.on{background:var(--acs);color:var(--ac2);font-weight:650}.rutlym button:focus-visible{outline:2px solid var(--ac)}
+
+/* Grabación: mapa que gira según la dirección y flecha de posición */
+.recrot{position:absolute;left:50%;top:50%;width:var(--d,140%);height:var(--d,140%);transform-origin:50% 50%;translate:-50% -50%;transition:transform .35s linear}.recrot.ya{transition:none}
+.recme svg{position:absolute;inset:0;width:30px;height:30px;display:none;transform:rotate(var(--r,0deg));transition:transform .35s linear;filter:drop-shadow(0 2px 4px rgba(0,0,0,.45))}
+.recme svg path{fill:#2f9bff;stroke:#fff;stroke-width:2.2;stroke-linejoin:round}
+.recme.dir i{display:none}.recme.dir svg{display:block}
+.recbrj{all:unset;box-sizing:border-box;cursor:pointer;position:absolute;z-index:500;top:calc(env(safe-area-inset-top) + 168px);right:12px;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--el);box-shadow:0 4px 14px rgba(0,0,0,.3)}.recbrj[hidden]{display:none}
+.recbrj span{position:relative;width:30px;height:30px;display:block;transition:transform .35s linear}
+.recbrj b{position:absolute;top:-1px;left:0;right:0;text-align:center;font-size:10px;font-weight:800;color:#ef4444;line-height:1}
+.recbrj i{position:absolute;left:50%;top:9px;width:0;height:0;margin-left:-5px;border:5px solid transparent;border-bottom:9px solid #ef4444;border-top:0}
+.recbrj i::after{content:'';position:absolute;left:-5px;top:9px;border:5px solid transparent;border-top:9px solid var(--mu);border-bottom:0}
+.recbrj:focus-visible{outline:2px solid var(--ac)}
+.recmap .rutly{z-index:502}.recmap .rutlym{position:absolute;right:54px;top:calc(-104px - env(safe-area-inset-top));overflow:auto;min-width:168px}
+.rutlym small{padding:8px 12px 3px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--mu);border-top:1px solid var(--bd);margin-top:4px}
+@media (min-width:900px){.recbrj{top:auto;bottom:72px;right:420px}}

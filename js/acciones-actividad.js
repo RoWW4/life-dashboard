@@ -7,6 +7,7 @@ Object.assign(A, {
   rcmin: () => {
     document.querySelectorAll('.ov.recov').forEach(x => x.remove());
     rutMap = rutLine = rutMe = null;
+    rutBrujula(false);
     rutBarra();
     render();
   },
@@ -14,6 +15,8 @@ Object.assign(A, {
     rutSigue = true;
     rutMapaMueve();
   },
+  // Brújula (solo con el mapa girado): vuelve a «Norte arriba».
+  rcnorte: () => rutRotSet('norte'),
   rcpau: () => {
     rutPausa(false);
     rutPinta();

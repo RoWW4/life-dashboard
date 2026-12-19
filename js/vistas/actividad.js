@@ -20,6 +20,7 @@ const RUT_K = 'ldb-rec',
   RUT_PREF = 'ldb-rec-pref',
   RUT_Q = 'ldb-rut-q', // actividades terminadas pendientes de subir (sin internet o sin sesión)
   RUT_ACC = 35, // puntos con más error que esto (metros) no cuentan
+  RUT_RUMBO_V = 1.5, // por encima de esta velocidad (m/s) la dirección la da el GPS; por debajo, la brújula
   RUT_PARA_MS = 8000; // tantos ms por debajo de la velocidad «para» = pausa automática
 let REC = null, // grabación en curso
   RUT = null, // actividades guardadas (sin «pts»), de la más reciente a la más antigua
@@ -31,7 +32,12 @@ let REC = null, // grabación en curso
   rutMe = null,
   rutSigue = true, // el mapa sigue tu posición hasta que lo mueves con el dedo
   rutTick = null,
-  rutWake = null;
+  rutWake = null,
+  rutRumboGps = null, // rumbo que da el GPS al moverse: {h (grados, 0 = norte), t}
+  rutBrjH = null, // rumbo de la brújula del móvil (suavizado)
+  rutBrjOn = false,
+  rutGiro = 0, // ángulo con que está girado el mapa (sin saltos de 359° a 0°)
+  rutFlecha = 0; // ángulo de la flecha (igual, sin saltos)
 
 /* ---------- Utilidades ---------- */
 const rutHav = (a, b) => {
@@ -143,8 +149,9 @@ function rutSigueRec() {
 }
 /* Cada posición del GPS. Descarta las poco precisas y los saltos imposibles; lleva la pausa automática,
    la distancia, la velocidad máxima (suavizada) y el desnivel (altitud suavizada, cuenta a partir de 3 m). */
-function rutPunto(lat, lon, alt, acc, spd, t = Date.now()) {
+function rutPunto(lat, lon, alt, acc, spd, t = Date.now(), hd = null) {
   rutFix = { lat, lon, acc, t };
+  if (hd != null && isFinite(hd) && spd != null && spd > RUT_RUMBO_V) rutRumboGps = { h: hd, t };
   if (!REC) return;
   const T = RUT_T[REC.t],
     ult = REC.pts[REC.pts.length - 1];
@@ -214,7 +221,7 @@ async function rutGpsOn() {
           if (err.code === 'NOT_AUTHORIZED') rutSinPermiso(true);
           return;
         }
-        if (p) rutPunto(p.latitude, p.longitude, p.altitude, p.accuracy, p.speed, p.time || Date.now());
+        if (p) rutPunto(p.latitude, p.longitude, p.altitude, p.accuracy, p.speed, p.time || Date.now(), p.bearing);
       }
     );
     if (rutGps) rutGps.cap = id;
@@ -223,7 +230,16 @@ async function rutGpsOn() {
   }
   if (!navigator.geolocation) return toast('Este dispositivo no da la ubicación');
   const id = navigator.geolocation.watchPosition(
-    p => rutPunto(p.coords.latitude, p.coords.longitude, p.coords.altitude, p.coords.accuracy, p.coords.speed, p.timestamp || Date.now()),
+    p =>
+      rutPunto(
+        p.coords.latitude,
+        p.coords.longitude,
+        p.coords.altitude,
+        p.coords.accuracy,
+        p.coords.speed,
+        p.timestamp || Date.now(),
+        p.coords.heading
+      ),
     e => {
       if (e.code === 1) rutSinPermiso(false);
     },
@@ -342,6 +358,7 @@ function rutAbrir() {
     <button class="recmin" data-a="rcmin" aria-label="Volver al panel (sigue grabando)" title="Volver al panel (sigue grabando)">${I('chevron-down')}</button>
     <div class="recgps" id="recgps"></div>
     <button class="recloc" data-a="rcloc" aria-label="Centrar en mi posición" title="Centrar">${I('locate-fixed')}</button>
+    <button class="recbrj" id="recbrj" data-a="rcnorte" aria-label="Poner el norte arriba" title="Norte arriba" hidden><span><b>N</b><i></i></span></button>
     <div class="recsh" id="recsh"></div></div>`;
   document.body.appendChild(o);
   if (typeof ovSync === 'function') ovSync();
@@ -440,11 +457,25 @@ function rutMapaVivo() {
   carLeafLoad()
     .then(() => {
       if (!el.isConnected) return;
-      el.innerHTML = '';
-      rutMap = L.map(el, { zoomControl: false, attributionControl: false });
+      // El mapa va en una capa cuadrada más grande que la pantalla (su diagonal), para poder girarla sin que se vean esquinas.
+      el.innerHTML = '<div class="recrot" id="recrot"></div>';
+      const rot = el.firstChild;
+      rutRotTam(el, rot);
+      rutMap = L.map(rot, {
+        zoomControl: false,
+        attributionControl: false,
+        touchZoom: 'center',
+        scrollWheelZoom: 'center',
+        doubleClickZoom: 'center'
+      });
       rutTiles(rutMap, el);
       rutLine = L.layerGroup().addTo(rutMap);
-      rutMap.on('dragstart', () => (rutSigue = false));
+      // Al mover el mapa con el dedo deja de seguirte (y si estaba girado, se pone con el norte arriba para moverlo bien).
+      rutMap.on('dragstart', () => {
+        rutSigue = false;
+        rutOrienta(true);
+      });
+      rutBrujula(true);
       const f = rutFix || (REC.pts.length && { lat: REC.pts[REC.pts.length - 1][0], lon: REC.pts[REC.pts.length - 1][1] });
       rutMap.setView(f ? [f.lat, f.lon] : [40.4168, -3.7038], f ? 16 : 6, { animate: false });
       rutMapaMueve(true);
@@ -517,9 +548,18 @@ function rutTiles(m, el) {
     RUT_MAPAS
   )
     .map(([x, y]) => `<button class="${x === k ? 'on' : ''}" data-m="${x}">${y.n}</button>`)
-    .join('')}</div>`;
+    .join('')}${
+    el.id === 'recmap'
+      ? `<small>Orientación</small><button class="${rutRotOn() ? '' : 'on'}" data-rot="norte">Norte arriba</button><button class="${rutRotOn() ? 'on' : ''}" data-rot="dir">Según mi dirección</button>`
+      : ''
+  }</div>`;
   const menu = ly.querySelector('.rutlym');
-  ly.querySelector('.rutlyb').onclick = () => (menu.hidden = !menu.hidden);
+  ly.querySelector('.rutlyb').onclick = () => {
+    menu.hidden = !menu.hidden;
+    // En la grabación el menú se abre a la izquierda de los botones; que no pase de lo que se ve del mapa.
+    if (!menu.hidden && el.id === 'recmap') menu.style.maxHeight = el.clientHeight - 24 + 'px';
+  };
+  menu.querySelectorAll('[data-rot]').forEach(x => (x.onclick = () => rutRotSet(x.dataset.rot)));
   menu.querySelectorAll('[data-m]').forEach(
     x =>
       (x.onclick = () => {
@@ -563,12 +603,87 @@ function rutMapaMueve(fit) {
   if (f) {
     if (!rutMe)
       rutMe = L.marker(f, {
-        icon: L.divIcon({ className: '', html: '<span class="recme"><i></i></span>', iconSize: [22, 22], iconAnchor: [11, 11] })
+        icon: L.divIcon({ className: '', html: '<span class="recme"><i></i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 20 21l-8-4.6L4 21z"/></svg></span>',
+          iconSize: [30, 30],
+          iconAnchor: [15, 15]
+        })
       });
     rutMe.setLatLng(f);
     if (!rutMap.hasLayer(rutMe)) rutMe.addTo(rutMap);
     if (rutSigue) rutMap.setView(f, fit ? 16 : rutMap.getZoom(), { animate: !fit });
   }
+  rutOrienta();
+}
+
+/* ---------- Dirección: flecha y mapa girado ----------
+   Andando o parado, la dirección la da la brújula del móvil (hacia dónde apunta); en marcha (más de 5 km/h), la del GPS
+   (hacia dónde vas), que es más fiable en bici. Con «Según mi dirección», el mapa gira para que lo de delante quede arriba. */
+const rutRotOn = () => rutPref().rot === 'dir';
+window.addEventListener('resize', () => {
+  const el = document.getElementById('recmap'),
+    rot = document.getElementById('recrot');
+  if (el && rot && rutMap) (rutRotTam(el, rot), rutMap.invalidateSize());
+});
+function rutRotTam(el, rot) {
+  const d = Math.ceil(Math.hypot(el.clientWidth || 400, el.clientHeight || 700)) + 4;
+  rot.style.setProperty('--d', d + 'px');
+}
+// Ángulo «continuo»: de 350° a 10° gira 20° y no 340° hacia atrás.
+const rutSinSalto = (prev, h) => prev + ((((h - prev) % 360) + 540) % 360) - 180;
+function rutRumboAct() {
+  const g = rutRumboGps && Date.now() - rutRumboGps.t < 6000 && (rutVelAct() || 0) > RUT_RUMBO_V ? rutRumboGps.h : null;
+  return g != null ? g : rutBrjH;
+}
+function rutBrjEv(e) {
+  let h = e.webkitCompassHeading != null ? e.webkitCompassHeading : e.absolute !== false && e.alpha != null ? 360 - e.alpha : null;
+  if (h == null || !isFinite(h)) return;
+  h = (h + ((screen.orientation && screen.orientation.angle) || 0) + 360) % 360;
+  rutBrjH = rutBrjH == null ? h : (rutSinSalto(rutBrjH, h) * 0.2 + rutBrjH * 0.8 + 360) % 360; // suavizado
+  if (!rutBrjEv.f) rutBrjEv.f = requestAnimationFrame(() => ((rutBrjEv.f = 0), rutOrienta()));
+}
+function rutBrujula(on) {
+  if (on === rutBrjOn) return;
+  rutBrjOn = on;
+  const ev = 'ondeviceorientationabsolute' in window ? 'deviceorientationabsolute' : 'deviceorientation';
+  if (on) window.addEventListener(ev, rutBrjEv);
+  else {
+    window.removeEventListener(ev, rutBrjEv);
+    rutBrjH = null;
+  }
+}
+function rutOrienta(norte) {
+  const rot = document.getElementById('recrot'),
+    h = rutRumboAct();
+  if (!rot) return;
+  // Flecha (si se sabe la dirección) o punto. Va dentro del mapa girado, así que siempre se gira con el rumbo real.
+  const me = rot.querySelector('.recme');
+  if (me) {
+    me.classList.toggle('dir', h != null);
+    if (h != null) {
+      rutFlecha = rutSinSalto(rutFlecha, h);
+      me.style.setProperty('--r', rutFlecha + 'deg');
+    }
+  }
+  const quiero = rutRotOn() && rutSigue && !norte && h != null ? -h : 0;
+  if (norte) rot.classList.add('ya'); // al tocar el mapa, sin animación
+  rutGiro = rutSinSalto(rutGiro, quiero);
+  if (Math.abs(rutGiro) > 3600) rutGiro %= 360;
+  rot.style.transform = rutGiro ? `rotate(${rutGiro}deg)` : '';
+  if (norte) requestAnimationFrame(() => rot.classList.remove('ya'));
+  const b = document.getElementById('recbrj');
+  if (b) {
+    b.hidden = !rutRotOn();
+    b.querySelector('span').style.transform = `rotate(${rutGiro}deg)`;
+  }
+}
+function rutRotSet(modo) {
+  rutPrefSet({ rot: modo });
+  document.querySelectorAll('.rutlym [data-rot]').forEach(x => x.classList.toggle('on', x.dataset.rot === modo));
+  if (modo === 'dir') {
+    rutSigue = true;
+    rutMapaMueve();
+    toast(rutRumboAct() == null ? 'El mapa girará según tu dirección cuando el móvil la sepa' : 'El mapa gira según tu dirección');
+  } else rutOrienta();
 }
 
 /* ---------- Barra «Grabando» en todo el panel (abajo, encima del menú) ---------- */
@@ -668,6 +783,7 @@ async function rutTerminar() {
   document.querySelectorAll('.ov.recov').forEach(x => x.remove());
   rutBarraPinta();
   rutMap = rutLine = rutMe = null;
+  rutBrujula(false);
   if (R.pts.length < 2 || R.dist < 50) {
     toast('Actividad muy corta: no se ha guardado');
     return;
