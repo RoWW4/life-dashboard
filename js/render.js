@@ -103,6 +103,13 @@ function render() {
   if (!same && (view === 'fin' || view === 'inv')) requestAnimationFrame(countUp); // después de envolver las cifras (wrapMoney)
   if (!same) window.scrollTo(0, 0);
   else window.scrollTo(0, y);
+  tabStk();
+}
+/* Pestañas fijas arriba (móvil): «stk» cuando ya están pegadas, para darles fondo solo entonces. */
+function tabStk() {
+  document
+    .querySelectorAll('.dtabs, .ctabs:not(.ptabs), .ptabw')
+    .forEach(t => t.classList.toggle('stk', t.getBoundingClientRect().top <= 1));
 }
 /* Ordenador: paneles tipo mosaico. La rejilla tiene filas de 8 px y cada tarjeta ocupa las filas que mide, así las
    cortas se encajan bajo otras sin dejar huecos. Un ResizeObserver lo recalcula al abrir, plegar o cargar más. */
@@ -138,6 +145,7 @@ const ch = () => {
   window.addEventListener(
     'scroll',
     () => {
+      tabStk();
       const f = document.querySelector('.fabs'),
         nv = $('#nav'),
         y = window.scrollY;
