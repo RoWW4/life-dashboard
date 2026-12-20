@@ -1353,13 +1353,14 @@ const ENT_CAMBIO = 5; // segundos para cambiar de lado
 /* ---------- Lo guardado: S.entreno ----------
    cfg: {dsem: [días 0-6], foco, niv (1-3), dur (min), mat: {manc, banda}, bajo (sin saltos), quitar: [ids], son (sonidos), ini (lunes en que empezó el bloque de 4 semanas), desde (día en que se creó el plan)}
    hechos: [{id, d (día), at, fin, tipo, n, seg (segundos entrenando), ej (ejercicios hechos), g: [zonas], niv, dur, ok (completo)}]
-   cam: {día: tipo} (rutina cambiada para ese día). */
+   cam: {día: tipo} (rutina cambiada para ese día), cej: {día: {ejercicio: el que lo sustituye}} (cambios de un día). */
 const ENT_CFG0 = { dsem: [0, 2, 4], foco: 'full', niv: 1, dur: 15, mat: {}, bajo: false, quitar: [], son: true, ini: null };
 function entDatos() {
   const e = (S.entreno = S.entreno && typeof S.entreno === 'object' && !Array.isArray(S.entreno) ? S.entreno : {});
   if (!e.cfg || typeof e.cfg !== 'object') e.cfg = {};
   if (!Array.isArray(e.hechos)) e.hechos = [];
   if (!e.cam || typeof e.cam !== 'object' || Array.isArray(e.cam)) e.cam = {};
+  if (!e.cej || typeof e.cej !== 'object' || Array.isArray(e.cej)) e.cej = {};
   return e;
 }
 const entCfg = () => {
@@ -1515,7 +1516,9 @@ const ENT_USC = new Map();
 function entSemUsados(d, c, dur) {
   const lun = entLun(d),
     plan = entPlan(lun, c),
-    k = [lun, d, dur, JSON.stringify(c), JSON.stringify((S.entreno || {}).cam || {})].join('|');
+    k = [lun, d, dur, JSON.stringify(c), JSON.stringify((S.entreno || {}).cam || {}), JSON.stringify((S.entreno || {}).cej || {})].join(
+      '|'
+    );
   if (ENT_USC.has(k)) return ENT_USC.get(k);
   const enPlan = plan.some(p => p.d === d),
     usados = new Set();
@@ -1527,6 +1530,21 @@ function entSemUsados(d, c, dur) {
   if (ENT_USC.size > 200) ENT_USC.clear();
   ENT_USC.set(k, usados);
   return usados;
+}
+// Ejercicios que pueden sustituir a «idE» en la sesión de ese día: del mismo tipo de movimiento, que no estén ya
+// en la sesión; primero los que trabajan más zonas en común.
+function entOtros(idE, tipo, d, dur) {
+  const e = entEj(idE),
+    c = entCfg();
+  if (!e) return [];
+  const ya = new Set(
+      entSesion(tipo, { dur, d })
+        .pasos.filter(p => p.k === 'pri')
+        .map(p => p.e)
+    ),
+    L = [...new Map(e.pat.flatMap(pat => entCands(pat, 'pri', c, false)).map(x => [x.id, x])).values()];
+  const comun = x => x.g.filter(g => e.g.includes(g)).length;
+  return L.filter(x => x.id !== idE && !ya.has(x.id)).sort((a, b) => comun(b) - comun(a) || a.n.localeCompare(b.n));
 }
 function entSesion(tipo, o = {}) {
   const c = o.cfg || entCfg(),
@@ -1548,9 +1566,13 @@ function entSesion(tipo, o = {}) {
     const orden = L.map((_, k) => L[(semilla + j * 5 + k) % L.length]);
     return orden.find(e => !usados.has(e.id) && !prev.has(e.id)) || orden.find(e => !usados.has(e.id)) || null;
   };
-  const pri = [];
+  const pri = [],
+    cej = ((S.entreno || {}).cej || {})[hoy] || {};
   R.sl.forEach((pat, j) => {
-    const e = elegir(pat, j);
+    let e = elegir(pat, j);
+    // Ejercicio cambiado a mano para este día.
+    const n = e && cej[e.id] && entEj(cej[e.id]);
+    if (n && entVale(n, c) && !usados.has(n.id)) e = n;
     if (e) {
       usados.add(e.id);
       pri.push({ k: 'pri', e: e.id, ...entCuanto(e, c, semB, suave) });

@@ -402,7 +402,7 @@ function entVer(tipo, d) {
     lun = entLun(TD()),
     plan = d >= lun ? entPlan(entLun(d)).find(p => p.d === d) : null;
   const fila = p =>
-    `<li class="entejr" data-a="entej" data-i="${p.e}" role="button" tabindex="0">${edCaja('mini', ` data-ej="${p.e}" data-quieto`)}<div><b>${esc(entEj(p.e).n)}</b><small>${entValTxt(p)}</small></div>${I('chevron-right', 'sm')}</li>`;
+    `<li class="entejr" data-a="entej" data-i="${p.e}|${tipo}|${d}|l" role="button" tabindex="0">${edCaja('mini', ` data-ej="${p.e}" data-quieto`)}<div><b>${esc(entEj(p.e).n)}</b><small>${entValTxt(p)}</small></div>${I('chevron-right', 'sm')}</li>`;
   const grupo = (t, L) => (L.length ? `<div class="entsec">${t}</div><ul class="entejs">${L.map(fila).join('')}</ul>` : '');
   const cal = s.pasos.filter(p => p.k === 'cal'),
     pri = s.pasos.filter(p => p.k === 'pri' && p.r === 1),
@@ -422,19 +422,38 @@ function entVer(tipo, d) {
   o.querySelector('.dlg').classList.add('entdlg');
   edVivos(o);
 }
-// Ficha de un ejercicio: dibujo en movimiento, cómo se hace, zonas y «No puedo hacerlo».
-function entFicha(idE) {
+// Ficha de un ejercicio: dibujo en movimiento, cómo se hace, zonas, «Cambiar» (solo en ese entreno) y «Quitar siempre».
+// «x» es el entreno del que viene ({tipo, d, lista}), si lo hay.
+let entFichaX = null;
+function entFicha(idE, x = entFichaX) {
   const e = entEj(idE),
     c = entCfg(),
     q = c.quitar.includes(idE);
   if (!e) return;
-  const alt = e.alt ? entEj(e.alt) : null;
+  entFichaX = x;
+  const alt = e.alt ? entEj(e.alt) : null,
+    ctx = x ? `${idE}|${x.tipo}|${x.d}|${x.lista ? 'l' : ''}` : '';
   const o = modal(`<div class="entfig entfigm">${edCaja('', ` data-ej="${e.id}"`)}</div>
     <h3>${esc(e.n)}</h3><p>${esc(e.c)}</p>
     <div class="entz">${e.g.map(entChipG).join('')}<span class="chip">${ENT_NIV[e.niv - 1]}</span>${e.mat ? `<span class="chip">${e.mat === 'manc' ? 'Mancuernas' : 'Banda elástica'}</span>` : ''}${e.imp ? '<span class="chip">Con saltos</span>' : ''}</div>
     ${alt ? `<p class="mu">Sin saltos, se cambia por <b>${esc(alt.n)}</b>.</p>` : ''}
-    <p class="mu entnota">Si notas dolor o molestias, para. Si tienes alguna lesión o duda, consulta antes con un profesional.</p>
-    <div class="acts">${entVerUlt ? `<button class="btn ghost" data-a="entver" data-i="${entVerUlt}">${I('chevron-left', 'sm')} Volver</button>` : ''}<span class="sp"></span><button class="btn ${q ? '' : 'ghost'}" data-a="entquita" data-i="${e.id}">${q ? 'Volver a incluirlo' : 'No puedo hacerlo'}</button></div>`);
+    <p class="mu entnota">${x && !q ? '«Cambiar» lo sustituye solo en este entreno; «Quitar siempre» hace que no vuelva a salir. ' : ''}Si notas dolor o molestias, para. Si tienes alguna lesión o duda, consulta antes con un profesional.</p>
+    <div class="acts">${x && x.lista ? `<button class="btn ghost" data-a="entver" data-i="${x.tipo}|${x.d}">${I('chevron-left', 'sm')} Volver</button>` : ''}<span class="sp"></span><button class="btn ghost" data-a="entquita" data-i="${e.id}">${q ? 'Volver a incluirlo' : 'Quitar siempre'}</button>${x && !q ? `<button class="btn" data-a="entotros" data-i="${ctx}">${I('shuffle', 'sm')} Cambiar</button>` : ''}</div>`);
+  o.querySelector('.dlg').classList.add('entdlg');
+  edVivos(o);
+}
+// Lista para elegir el ejercicio que sustituye a otro en un entreno.
+function entOtrosVentana(i) {
+  const [idE, tipo, d, l] = i.split('|'),
+    e = entEj(idE),
+    L = entOtros(idE, tipo, d, entDurV || entCfg().dur);
+  const fila = x =>
+    `<li class="entejr" data-a="entpon" data-i="${idE}|${x.id}|${tipo}|${d}|${l}" role="button" tabindex="0">${edCaja('mini', ` data-ej="${x.id}" data-quieto`)}<div><b>${esc(x.n)}</b><small>${x.g.map(g => ENT_G[g][0]).join(' · ')}</small></div>${I('chevron-right', 'sm')}</li>`;
+  const o =
+    modal(`<div class="entverh"><h3>Cambiar ${esc(e.n.toLowerCase())}</h3><button class="ib" data-close aria-label="Cerrar">${I('x')}</button></div>
+    <p class="mu">Ejercicios del mismo tipo que no están ya en este entreno. El cambio es solo para este día.</p>
+    ${L.length ? `<ul class="entejs">${L.map(fila).join('')}</ul>` : '<p class="mu">No hay otros ejercicios de este tipo con tu nivel y tu material.</p>'}
+    <div class="acts"><button class="btn ghost" data-a="entej" data-i="${idE}|${tipo}|${d}|${l}">${I('chevron-left', 'sm')} Volver</button><span class="sp"></span></div>`);
   o.querySelector('.dlg').classList.add('entdlg');
   edVivos(o);
 }
@@ -573,7 +592,28 @@ Object.assign(A, {
     document.querySelectorAll('.ov').forEach(x => x.remove());
     A.sls('ent');
   },
-  entej: i => entFicha(i),
+  entej: i => {
+    const [idE, tipo, d, l] = String(i).split('|');
+    entFicha(idE, tipo ? { tipo, d, lista: !!l } : null);
+  },
+  entotros: i => entOtrosVentana(i),
+  entpon: i => {
+    const [viejo, nuevo, tipo, d, l] = i.split('|'),
+      e = entDatos(),
+      m = { ...(e.cej[d] || {}) };
+    // Si el que se cambia ya era un cambio, se cambia el de la rutina; si se vuelve al de la rutina, se quita el cambio.
+    const orig = Object.keys(m).find(k => m[k] === viejo) || viejo;
+    if (nuevo === orig) delete m[orig];
+    else m[orig] = nuevo;
+    e.cej[d] = m;
+    if (!Object.keys(m).length) delete e.cej[d];
+    const lim = entMas(TD(), -14);
+    Object.keys(e.cej).forEach(k => k < lim && delete e.cej[k]);
+    ch();
+    toast('Cambiado en este entreno');
+    if (l) entVer(tipo, d);
+    else document.querySelectorAll('.ov').forEach(x => x.remove());
+  },
   entquita: i => {
     const e = entDatos();
     e.cfg = { ...entCfg(), ...e.cfg };
@@ -583,7 +623,8 @@ Object.assign(A, {
     save();
     render();
     toast(q.has(i) ? 'No saldrá en tus rutinas' : 'Vuelve a estar en tus rutinas');
-    entFicha(i);
+    if (q.has(i) && entFichaX && entFichaX.lista) entVer(entFichaX.tipo, entFichaX.d);
+    else entFicha(i);
   },
   entcam: (d, el) => {
     const e = entDatos(),

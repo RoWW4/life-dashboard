@@ -93,7 +93,7 @@ function entHeroHTML() {
   const lista = ejs
     .map(
       p =>
-        `<button class="entec" data-a="entej" data-i="${p.e}"><span class="entecf">${edCaja('mini', ` data-ej="${p.e}" data-quieto`)}</span><b>${esc(entEj(p.e).n)}</b><small>${entValTxt(p)}</small></button>`
+        `<button class="entec" data-a="entej" data-i="${p.e}|${tipo}|${d}|"><span class="entecf">${edCaja('mini', ` data-ej="${p.e}" data-quieto`)}</span><b>${esc(entEj(p.e).n)}</b><small>${entValTxt(p)}</small></button>`
     )
     .join('');
   return `${entSemTira()}<div class="enthero"><div class="entfig">${edCaja('', ` data-ej="${esc(s.foto)}"`)}<span class="entbadge">${badge}</span></div>
