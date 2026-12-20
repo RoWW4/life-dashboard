@@ -832,6 +832,415 @@ const ENT_EJ = [
       edS({ x: 100, y: EG - 12, t: 172, h: 4, ln: [90, 90], lf: [91, 91], an: [156, 168, 1], af: [152, 170, 1] }),
       edS({ x: 100, y: EG - 12, t: 176, h: 4, ln: [90, 90], lf: [91, 91], an: [124, 168, 1], af: [120, 170, 1] })
     ]
+  },
+  /* ---- Más ejercicios por zonas ---- */
+  (() => {
+    // Plancha con los brazos estirados (base de varios)
+    const [fx, fy] = edPie(194, EM - EL.ua - EL.fa, 22),
+      b = edRecto(fx, fy, 22),
+      k1 = edS({ ...b, h: 0, ln: [b.lp, b.lp], lf: [b.lp - 1, b.lp - 1], an: [2, 0], af: [0, 0] });
+    return {
+      id: 'planalta',
+      n: 'Plancha alta',
+      c: 'Manos bajo los hombros y brazos estirados. Cuerpo recto de la cabeza a los pies, abdomen apretado. Aguanta.',
+      g: ['core', 'hom', 'bra'],
+      pat: ['core', 'hom'],
+      fase: ['pri'],
+      f: 't',
+      niv: 1,
+      tm: 0.8,
+      ms: 4000,
+      k: [k1, { ...k1, y: k1.y + 1.5 }]
+    };
+  })(),
+  (() => {
+    const [fx, fy] = edPie(194, EM - EL.ua - EL.fa, 22),
+      b = edRecto(fx, fy, 22),
+      k1 = edS({ ...b, h: 0, ln: [b.lp, b.lp], lf: [b.lp - 1, b.lp - 1], an: [2, 0], af: [0, 0] });
+    return {
+      id: 'tocahombro',
+      n: 'Toques de hombro en plancha',
+      c: 'En plancha con los brazos estirados y los pies un poco abiertos. Toca el hombro contrario con una mano, sin mover la cadera, y cambia.',
+      g: ['core', 'hom', 'bra'],
+      pat: ['hom', 'core'],
+      fase: ['pri'],
+      f: 'r',
+      niv: 1,
+      ms: 3000,
+      rc: 2,
+      k: [k1, { ...k1, an: [40, 200] }, k1, { ...k1, af: [40, 200] }]
+    };
+  })(),
+  (() => {
+    const b = edRecto(56, EP, 12),
+      [fx, fy] = edPie(194, EM - EL.ua - EL.fa, 22),
+      a = edRecto(fx, fy, 22);
+    return {
+      id: 'planflex',
+      n: 'Plancha arriba y abajo',
+      c: 'Desde plancha con antebrazos, apoya una mano y luego la otra hasta estirar los brazos. Baja igual, un brazo y después el otro.',
+      g: ['core', 'bra', 'hom'],
+      pat: ['bra', 'core'],
+      fase: ['pri'],
+      f: 'r',
+      niv: 2,
+      rm: 0.7,
+      ms: 3200,
+      k: [
+        edS({ ...b, h: 0, ln: [b.lp, b.lp], lf: [b.lp - 1, b.lp - 1], an: [2, 92], af: [0, 90] }),
+        edS({ ...a, h: 0, ln: [a.lp, a.lp], lf: [a.lp - 1, a.lp - 1], an: [2, 0], af: [0, 0] })
+      ]
+    };
+  })(),
+  (() => {
+    const sh = [204, 96],
+      [fx] = edPie(sh[0], sh[1], 36),
+      A = edRecto(fx, EP, 36),
+      B = edRecto(fx, EP, 25);
+    return {
+      id: 'flexinc',
+      n: 'Flexión inclinada',
+      c: 'Manos en el borde de una silla firme o del sofá y cuerpo recto. Baja el pecho hacia el borde y empuja para subir.',
+      g: ['pecho', 'bra', 'hom'],
+      pat: ['emp'],
+      fase: ['pri'],
+      f: 'r',
+      niv: 1,
+      ms: 2600,
+      op: { caja: [216, 272, 152] },
+      k: [
+        edS({ ...A, h: -6, ln: [A.lp, A.lp], lf: [A.lp - 1, A.lp - 1], an: [228, 150, -1], af: [223, 150, -1] }),
+        edS({ ...B, h: -6, ln: [B.lp, B.lp], lf: [B.lp - 1, B.lp - 1], an: [228, 150, -1], af: [223, 150, -1] })
+      ]
+    };
+  })(),
+  (() => {
+    const A = edRecto(102, EP - 1, 35, 1),
+      B = edRecto(102, EP - 1, 11, 1);
+    return {
+      id: 'flexdiam',
+      n: 'Flexión cerrada con rodillas',
+      c: 'Rodillas en el suelo y manos juntas bajo el pecho. Baja con los codos pegados al cuerpo y empuja. Trabaja mucho los tríceps.',
+      g: ['bra', 'pecho'],
+      pat: ['bra', 'emp'],
+      fase: ['pri'],
+      f: 'r',
+      niv: 2,
+      rm: 0.8,
+      ms: 2600,
+      k: [
+        edS({ ...A, h: -10, ln: [A.lp, -118], lf: [A.lp - 1, -122], an: [184, EM, -1], af: [180, EM, -1] }),
+        edS({ ...B, h: -10, ln: [B.lp, -128], lf: [B.lp - 1, -132], an: [184, EM, -1], af: [180, EM, -1] })
+      ]
+    };
+  })(),
+  {
+    id: 'latmanc',
+    n: 'Elevaciones laterales con mancuernas',
+    c: 'De pie con una mancuerna en cada mano. Sube los brazos hacia los lados hasta la altura de los hombros y baja despacio.',
+    g: ['hom'],
+    pat: ['hom'],
+    fase: ['pri'],
+    f: 'r',
+    niv: 1,
+    mat: 'manc',
+    ms: 2600,
+    op: { manc: 1 },
+    k: [
+      edFr({ ...ED_DE_PIE, ln: [141, EP, -1], lf: [159, EP, 1], an: [-10, -6], af: [10, 6] }),
+      edFr({ ...ED_DE_PIE, ln: [141, EP, -1], lf: [159, EP, 1], an: [-84, -88], af: [84, 88] })
+    ]
+  },
+  {
+    id: 'frontal',
+    n: 'Elevación frontal con mancuernas',
+    c: 'De pie, mancuernas delante de los muslos. Sube los brazos estirados por delante hasta la altura de los hombros y baja.',
+    g: ['hom'],
+    pat: ['hom'],
+    fase: ['pri'],
+    f: 'r',
+    niv: 1,
+    mat: 'manc',
+    ms: 2600,
+    op: { manc: 1 },
+    k: [
+      edS({ x: 150, y: EP - 89, ln: [152, EP, -1], lf: [146, EP, -1], an: [8, 8], af: [4, 4] }),
+      edS({ x: 150, y: EP - 89, ln: [152, EP, -1], lf: [146, EP, -1], an: [88, 90], af: [84, 86] })
+    ]
+  },
+  {
+    id: 'tricext',
+    n: 'Extensión de tríceps con mancuerna',
+    c: 'De pie, sujeta una mancuerna con las dos manos por encima de la cabeza. Bájala detrás de la nuca doblando los codos y sube.',
+    g: ['bra'],
+    pat: ['bra'],
+    fase: ['pri'],
+    f: 'r',
+    niv: 1,
+    mat: 'manc',
+    ms: 2600,
+    op: { manc: 1 },
+    k: [
+      edS({ x: 150, y: EP - 89, ln: [152, EP, -1], lf: [146, EP, -1], an: [176, 180], af: [174, 178] }),
+      edS({ x: 150, y: EP - 89, ln: [152, EP, -1], lf: [146, EP, -1], an: [170, 338], af: [168, 336] })
+    ]
+  },
+  {
+    id: 'curlband',
+    n: 'Curl de bíceps con banda',
+    c: 'Pisa la banda con los pies y sujeta los extremos. Con los codos pegados al cuerpo, sube las manos doblando los codos y baja despacio.',
+    g: ['bra'],
+    pat: ['bra'],
+    fase: ['pri'],
+    f: 'r',
+    niv: 1,
+    mat: 'banda',
+    ms: 2400,
+    op: { banda: 'mp' },
+    k: [
+      edS({ x: 150, y: EP - 89, ln: [152, EP, -1], lf: [146, EP, -1], an: [4, 4], af: [0, 0] }),
+      edS({ x: 150, y: EP - 89, ln: [152, EP, -1], lf: [146, EP, -1], an: [4, 160], af: [0, 156] })
+    ]
+  },
+  {
+    id: 'nadador',
+    n: 'Nadador',
+    c: 'Boca abajo con los brazos estirados delante. Despega del suelo un brazo y la pierna contraria a la vez, y alterna como si nadaras.',
+    g: ['esp', 'glu'],
+    pat: ['tir'],
+    fase: ['pri'],
+    f: 't',
+    niv: 1,
+    ms: 1600,
+    rc: 2,
+    k: [
+      edS({ ...ED_BOCABAJO, t: 95, h: 4, ln: [-90, -90], lf: [-100, -100], an: [102, 100], af: [92, 91] }),
+      edS({ ...ED_BOCABAJO, t: 95, h: 4, ln: [-100, -100], lf: [-90, -90], an: [92, 91], af: [102, 100] })
+    ]
+  },
+  {
+    id: 'extesp',
+    n: 'Extensión de espalda',
+    c: 'Boca abajo con los brazos pegados al cuerpo. Despega el pecho del suelo mirando al suelo, aguanta un segundo y baja despacio.',
+    g: ['esp'],
+    pat: ['tir'],
+    fase: ['pri'],
+    f: 'r',
+    niv: 1,
+    ms: 2800,
+    k: [
+      edS({ ...ED_BOCABAJO, ln: [-90, -90], lf: [-89, -90], an: [-88, -88], af: [-87, -87] }),
+      edS({ ...ED_BOCABAJO, t: 106, h: 8, ln: [-90, -90], lf: [-89, -90], an: [-78, -78], af: [-77, -77] })
+    ]
+  },
+  {
+    id: 'buenosdias',
+    n: 'Buenos días',
+    c: 'De pie con los brazos cruzados sobre el pecho. Inclina el tronco hacia delante llevando la cadera atrás, con la espalda recta, y sube.',
+    g: ['esp', 'glu', 'pier'],
+    pat: ['tir', 'cad'],
+    fase: ['pri'],
+    f: 'r',
+    niv: 1,
+    ms: 3000,
+    k: [
+      edS({ x: 147, y: EP - 89, t: 181, h: -2, ln: [150, EP, -1], lf: [144, EP, -1], an: [24, 150], af: [20, 146] }),
+      edS({ x: 130, y: EP - 84, t: 112, h: -10, ln: [150, EP, -1], lf: [144, EP, -1], an: [-45, 81], af: [-49, 77] })
+    ]
+  },
+  {
+    id: 'patadapie',
+    n: 'Patada atrás de pie',
+    c: 'De pie con las manos en la cintura. Lleva una pierna estirada hacia atrás apretando el glúteo, sin arquear la espalda, y vuelve.',
+    g: ['glu'],
+    pat: ['glu'],
+    fase: ['pri'],
+    f: 'l',
+    niv: 1,
+    rm: 1.2,
+    ms: 2200,
+    k: [
+      edS({ x: 150, y: EP - 89, ln: [0, 0], lf: [-1, -1], ...ED_CINT }),
+      edS({ x: 152, y: EP - 89, t: 172, h: 4, ln: [-38, -34], lf: [-1, -1], ...ED_CINT })
+    ]
+  },
+  {
+    id: 'puentemarcha',
+    n: 'Puente con marcha',
+    c: 'Sube la cadera en puente y, sin bajarla, levanta una rodilla y luego la otra, como si marcharas.',
+    g: ['glu', 'core'],
+    pat: ['cad', 'glu'],
+    fase: ['pri'],
+    f: 'r',
+    niv: 2,
+    ms: 3200,
+    rc: 2,
+    k: [
+      edS({ ...ED_BOCARRIBA, y: EG - 44, t: 300, h: -22, ln: [192, EP, -1], lf: [186, EP, -1], an: [66, 92], af: [64, 90] }),
+      edS({ ...ED_BOCARRIBA, y: EG - 44, t: 300, h: -22, ln: [180, 136, -1], lf: [186, EP, -1], an: [66, 92], af: [64, 90] }),
+      edS({ ...ED_BOCARRIBA, y: EG - 44, t: 300, h: -22, ln: [192, EP, -1], lf: [186, EP, -1], an: [66, 92], af: [64, 90] }),
+      edS({ ...ED_BOCARRIBA, y: EG - 44, t: 300, h: -22, ln: [192, EP, -1], lf: [176, 134, -1], an: [66, 92], af: [64, 90] })
+    ]
+  },
+  {
+    id: 'pmuerto1',
+    n: 'Peso muerto a una pierna',
+    c: 'De pie sobre una pierna. Inclina el tronco hacia delante mientras la otra pierna sube estirada hacia atrás, y vuelve. Despacio, con equilibrio.',
+    g: ['glu', 'pier', 'esp'],
+    pat: ['cad'],
+    fase: ['pri'],
+    f: 'l',
+    niv: 2,
+    ms: 3400,
+    k: [
+      edS({ x: 147, y: EP - 89, t: 181, h: -2, ln: [148, EP - 2, -1], lf: [144, EP, -1], an: [2, 0], af: [0, -2] }),
+      edS({ x: 136, y: EP - 84, t: 100, h: -8, ln: [44, EP - 78, -1], lf: [144, EP, -1], an: [2, 0], af: [0, -2] })
+    ]
+  },
+  {
+    id: 'bulgara',
+    n: 'Sentadilla búlgara',
+    c: 'De espaldas a una silla, apoya el empeine de un pie en ella. Baja doblando la rodilla de delante y sube empujando con el talón.',
+    g: ['pier', 'glu'],
+    pat: ['zanc', 'sent'],
+    fase: ['pri'],
+    f: 'l',
+    niv: 2,
+    rm: 0.9,
+    ms: 3000,
+    op: { caja: [30, 92, 160] },
+    k: [
+      edS({ x: 140, y: EP - 84, h: 0, pd: 80, ln: [160, EP, -1], lf: [86, 156, -1], ...ED_CINT }),
+      edS({ x: 128, y: EP - 50, h: 2, pd: 80, ln: [162, EP, -1], lf: [86, 156, -1], ...ED_CINT })
+    ]
+  },
+  {
+    id: 'zanadel',
+    n: 'Zancada adelante',
+    c: 'Da un paso largo hacia delante y baja hasta que las dos rodillas formen un ángulo recto. Empuja con el pie de delante para volver.',
+    g: ['pier', 'glu'],
+    pat: ['zanc'],
+    fase: ['pri'],
+    f: 'l',
+    niv: 1,
+    ms: 3000,
+    k: [
+      edS({ x: 122, y: EP - 88, ln: [124, EP, -1], lf: [118, EP, -1], ...ED_CINT }),
+      edS({ x: 146, y: EP - 46, h: 2, ln: [190, EP, -1], lf: [112, EP - 1, -1], ...ED_CINT })
+    ]
+  },
+  {
+    id: 'subida',
+    n: 'Subida al escalón',
+    c: 'Delante de un escalón o un cajón firme. Sube un pie y empuja con él hasta quedar de pie arriba. Baja con control y repite.',
+    g: ['pier', 'glu'],
+    pat: ['sent', 'zanc'],
+    fase: ['pri'],
+    f: 'l',
+    niv: 1,
+    ms: 3200,
+    op: { caja: [172, 252, 184] },
+    k: [
+      edS({ x: 140, y: EP - 86, ln: [194, 182, -1], lf: [136, EP, -1], ...ED_CINT }),
+      edS({ x: 190, y: 182 - 89, ln: [196, 182, -1], lf: [172, 172, -1], ...ED_CINT })
+    ]
+  },
+  {
+    id: 'sentpulso',
+    n: 'Sentadilla con rebote',
+    c: 'Baja a sentadilla y, sin subir del todo, haz pequeños rebotes arriba y abajo. Peso en los talones y pecho arriba.',
+    g: ['pier', 'glu'],
+    pat: ['sent'],
+    fase: ['pri'],
+    f: 't',
+    niv: 2,
+    tm: 0.8,
+    ms: 900,
+    k: [
+      edS({ x: 116, y: EP - 52, t: 142, h: 26, ln: [150, EP, -1], lf: [144, EP, -1], an: [95, 92], af: [90, 88] }),
+      edS({ x: 112, y: EP - 46, t: 138, h: 28, ln: [150, EP, -1], lf: [144, EP, -1], an: [95, 92], af: [90, 88] })
+    ]
+  },
+  {
+    id: 'tijeras',
+    n: 'Tijeras',
+    c: 'Boca arriba con las manos bajo los glúteos. Sube un poco las piernas estiradas y crúzalas arriba y abajo sin tocar el suelo.',
+    g: ['core'],
+    pat: ['core'],
+    fase: ['pri'],
+    f: 't',
+    niv: 2,
+    tm: 0.8,
+    ms: 1000,
+    rc: 2,
+    k: [
+      edS({ ...ED_BOCARRIBA, h: -6, ln: [104, 104], lf: [120, 120], an: [92, 90], af: [90, 88] }),
+      edS({ ...ED_BOCARRIBA, h: -6, ln: [120, 120], lf: [104, 104], an: [92, 90], af: [90, 88] })
+    ]
+  },
+  {
+    id: 'bici',
+    n: 'Bicicleta',
+    c: 'Boca arriba con las manos detrás de la cabeza. Lleva un codo hacia la rodilla contraria mientras estiras la otra pierna, y alterna.',
+    g: ['core'],
+    pat: ['corel', 'core'],
+    fase: ['pri'],
+    f: 'r',
+    niv: 1,
+    ms: 2800,
+    rc: 2,
+    k: [
+      edS({ ...ED_BOCARRIBA, t: 248, h: -18, ln: [200, 96], lf: [104, 104], an: [272, 98], af: [262, 92] }),
+      edS({ ...ED_BOCARRIBA, t: 248, h: -18, ln: [104, 104], lf: [200, 96], an: [262, 92], af: [272, 98] })
+    ]
+  },
+  {
+    id: 'talonesab',
+    n: 'Toques de talón',
+    c: 'Boca arriba con las rodillas dobladas y los hombros despegados. Inclínate a un lado para tocar el talón con la mano y luego al otro.',
+    g: ['core'],
+    pat: ['corel'],
+    fase: ['pri'],
+    f: 'r',
+    niv: 1,
+    ms: 2000,
+    rc: 2,
+    k: [
+      edS({ ...ED_BOCARRIBA, t: 250, h: -16, ln: [194, EP, -1], lf: [188, EP, -1], an: [96, 92], af: [118, 112] }),
+      edS({ ...ED_BOCARRIBA, t: 250, h: -16, ln: [194, EP, -1], lf: [188, EP, -1], an: [118, 112], af: [96, 92] })
+    ]
+  },
+  {
+    id: 'barca',
+    n: 'Barca',
+    c: 'Sentada, inclínate hacia atrás con la espalda recta y sube las piernas dobladas. Brazos estirados delante. Aguanta en equilibrio.',
+    g: ['core'],
+    pat: ['core'],
+    fase: ['pri'],
+    f: 't',
+    niv: 2,
+    tm: 0.7,
+    ms: 4000,
+    k: [
+      edS({ x: 140, y: EG - 12, t: 220, h: -6, ln: [146, 98], lf: [144, 96], an: [116, 108], af: [112, 104] }),
+      edS({ x: 140, y: EG - 12, t: 223, h: -6, ln: [148, 100], lf: [146, 98], an: [118, 110], af: [114, 106] })
+    ]
+  },
+  {
+    id: 'giros',
+    n: 'Giros rusos',
+    c: 'Sentada con las rodillas dobladas y el tronco un poco hacia atrás. Gira el tronco llevando las manos juntas a un lado y al otro.',
+    g: ['core'],
+    pat: ['corel'],
+    fase: ['pri'],
+    f: 'r',
+    niv: 1,
+    ms: 2400,
+    rc: 2,
+    k: [
+      edFr({ x: 150, y: EG - 14, t: 186, h: 4, ln: [134, EG - 2, -1], lf: [166, EG - 2, 1], an: [-30, -80], af: [10, -64] }),
+      edFr({ x: 150, y: EG - 14, t: 174, h: -4, ln: [134, EG - 2, -1], lf: [166, EG - 2, 1], an: [-10, 64], af: [30, 80] })
+    ]
   }
 ];
 ENT_EJ.find(e => e.id === 'escaladorl').k = ENT_EJ.find(e => e.id === 'escalador').k;
@@ -852,37 +1261,53 @@ const ENT_G = {
 /* Rutinas de un día: huecos por tipo de movimiento (sent sentadilla, zanc zancada, cad cadera/puente, glu glúteo,
    gemelo, emp empujar, tir espalda, hom hombros, bra brazos, core abdomen, corel abdomen lateral, card cardio suave, mov movilidad). */
 const ENT_R = {
-  FA: { n: 'Cuerpo entero A', s: 'Más piernas', ic: 'dumbbell', sl: ['sent', 'emp', 'cad', 'core', 'tir', 'zanc', 'corel', 'card'] },
+  FA: {
+    n: 'Cuerpo entero A',
+    s: 'Más piernas',
+    ic: 'dumbbell',
+    sl: ['sent', 'emp', 'cad', 'core', 'tir', 'zanc', 'hom', 'corel', 'glu', 'bra', 'sent', 'card']
+  },
   FB: {
     n: 'Cuerpo entero B',
     s: 'Más glúteos y espalda',
     ic: 'dumbbell',
-    sl: ['cad', 'tir', 'zanc', 'core', 'emp', 'glu', 'corel', 'card']
+    sl: ['cad', 'tir', 'zanc', 'core', 'emp', 'glu', 'hom', 'corel', 'tir', 'sent', 'bra', 'card']
   },
   FC: {
     n: 'Cuerpo entero C',
     s: 'Más abdomen y brazos',
     ic: 'dumbbell',
-    sl: ['core', 'emp', 'sent', 'bra', 'corel', 'tir', 'glu', 'card']
+    sl: ['core', 'emp', 'sent', 'bra', 'corel', 'tir', 'glu', 'hom', 'zanc', 'core', 'cad', 'card']
+  },
+  FD: {
+    n: 'Cuerpo entero D',
+    s: 'Más hombros y piernas',
+    ic: 'dumbbell',
+    sl: ['zanc', 'hom', 'sent', 'tir', 'glu', 'emp', 'core', 'bra', 'cad', 'corel', 'hom', 'card']
   },
   PG: {
     n: 'Piernas y glúteos',
     s: 'Piernas y glúteos',
     ic: 'footprints',
-    sl: ['sent', 'cad', 'zanc', 'glu', 'sent', 'gemelo', 'glu', 'card']
+    sl: ['sent', 'cad', 'zanc', 'glu', 'sent', 'gemelo', 'glu', 'zanc', 'cad', 'sent', 'glu', 'card']
   },
-  AB: { n: 'Abdomen y core', s: 'Abdomen y espalda', ic: 'target', sl: ['core', 'corel', 'core', 'tir', 'core', 'card', 'corel', 'core'] },
+  AB: {
+    n: 'Abdomen y core',
+    s: 'Abdomen y espalda',
+    ic: 'target',
+    sl: ['core', 'corel', 'core', 'tir', 'core', 'corel', 'core', 'tir', 'core', 'card', 'corel', 'core']
+  },
   AR: {
     n: 'Parte de arriba',
     s: 'Brazos, hombros, pecho y espalda',
     ic: 'dumbbell',
-    sl: ['emp', 'tir', 'hom', 'bra', 'emp', 'core', 'hom', 'tir']
+    sl: ['emp', 'tir', 'hom', 'bra', 'emp', 'tir', 'hom', 'bra', 'core', 'emp', 'tir', 'hom']
   },
   MO: {
     n: 'Movilidad suave',
     s: 'Movilidad y estiramientos',
     ic: 'sparkles',
-    sl: ['mov', 'mov', 'tir', 'mov', 'core', 'mov', 'mov', 'mov'],
+    sl: ['mov', 'mov', 'tir', 'mov', 'core', 'mov', 'mov', 'mov', 'mov', 'mov'],
     suave: 1
   }
 };
@@ -890,27 +1315,27 @@ const ENT_R = {
 const ENT_FOCO = {
   full: {
     n: 'Cuerpo entero',
-    d: 'Todo el cuerpo cada día, con tres rutinas que se van turnando.',
-    q: { 2: ['FA', 'FB'], 3: ['FA', 'FB', 'FC'], 4: ['FA', 'MO', 'FB', 'FC'], 5: ['FA', 'AB', 'FB', 'MO', 'FC'] }
+    d: 'Todo el cuerpo cada día, con cuatro rutinas que se van turnando.',
+    q: { 2: ['FA', 'FB'], 3: ['FA', 'FB', 'FC'], 4: ['FA', 'FB', 'FC', 'FD'], 5: ['FA', 'FB', 'FC', 'FD', 'AB'] }
   },
   pier: {
     n: 'Piernas y glúteos',
-    d: 'Más días de piernas y glúteos, y uno de cuerpo entero para no descuidar el resto.',
-    q: { 2: ['PG', 'FB'], 3: ['PG', 'FC', 'PG'], 4: ['PG', 'AR', 'PG', 'AB'], 5: ['PG', 'AR', 'PG', 'AB', 'MO'] }
+    d: 'Más días de piernas y glúteos, y alguno de cuerpo entero para no descuidar el resto.',
+    q: { 2: ['PG', 'FB'], 3: ['PG', 'FC', 'PG'], 4: ['PG', 'AR', 'PG', 'AB'], 5: ['PG', 'AR', 'PG', 'AB', 'FB'] }
   },
   core: {
     n: 'Abdomen',
     d: 'Más días de abdomen y espalda, con piernas y brazos entre medias.',
-    q: { 2: ['AB', 'FA'], 3: ['AB', 'FA', 'AB'], 4: ['AB', 'PG', 'AB', 'AR'], 5: ['AB', 'PG', 'AB', 'AR', 'MO'] }
+    q: { 2: ['AB', 'FA'], 3: ['AB', 'FA', 'AB'], 4: ['AB', 'PG', 'AB', 'AR'], 5: ['AB', 'PG', 'AB', 'AR', 'FC'] }
   },
   arr: {
     n: 'Parte de arriba',
     d: 'Más días de brazos, hombros, pecho y espalda, con piernas entre medias.',
-    q: { 2: ['AR', 'FA'], 3: ['AR', 'PG', 'AR'], 4: ['AR', 'PG', 'AR', 'AB'], 5: ['AR', 'PG', 'AR', 'AB', 'MO'] }
+    q: { 2: ['AR', 'FA'], 3: ['AR', 'PG', 'AR'], 4: ['AR', 'PG', 'AR', 'AB'], 5: ['AR', 'PG', 'AR', 'AB', 'FD'] }
   },
   mov: {
     n: 'Movilidad suave',
-    d: 'Semana tranquila de movilidad y estiramientos, para recuperar.',
+    d: 'Semana tranquila de movilidad, para recuperar.',
     q: { 2: ['MO', 'MO'], 3: ['MO', 'AB', 'MO'], 4: ['MO', 'AB', 'MO', 'MO'], 5: ['MO', 'AB', 'MO', 'MO', 'MO'] }
   }
 };
@@ -1029,9 +1454,10 @@ function entRacha(hoy = TD()) {
 }
 
 /* ---------- Montar un entreno ----------
-   Calentamiento (3-4 ejercicios de 30 s), bloque principal en rondas (ejercicio, descanso, ejercicio…) y
-   estiramientos al final. Los ejercicios salen de la biblioteca según el nivel, el material, los saltos y los
-   quitados; cambian de una semana a otra pero son los mismos toda la semana para la misma rutina. */
+   Solo el bloque principal, en rondas (ejercicio, descanso, ejercicio…), con 10 s para prepararse al empezar.
+   Los ejercicios salen de la biblioteca según el nivel, el material, los saltos y los quitados. Dentro de una semana
+   no se repiten: cada entreno del plan evita los que ya salen en los días anteriores (mientras queden otros de ese tipo).
+   Cambian de una semana a otra y son siempre los mismos para el mismo día. */
 const entHash = s => [...String(s)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
 function entVale(e, c) {
   if (c.quitar.includes(e.id)) return false;
@@ -1070,6 +1496,24 @@ function entCuanto(e, c, semB, suave) {
     v = Math.max(4, Math.round((base + plus * (c.niv === 1 ? 1 : 2)) * (e.rm || 1)));
   return e.f === 'l' ? { f: 'l', v, s: Math.round(2 * v * seg + ENT_CAMBIO) } : { f: 'r', v, s: Math.round(v * seg) };
 }
+// Ejercicios que ya salen esta semana antes del día «d» (en los entrenos del plan); si «d» no está en el plan, los de toda la semana.
+const ENT_USC = new Map();
+function entSemUsados(d, c, dur) {
+  const lun = entLun(d),
+    plan = entPlan(lun, c),
+    k = [lun, d, dur, JSON.stringify(c), JSON.stringify((S.entreno || {}).cam || {})].join('|');
+  if (ENT_USC.has(k)) return ENT_USC.get(k);
+  const enPlan = plan.some(p => p.d === d),
+    usados = new Set();
+  for (const p of plan) {
+    if (enPlan && p.d >= d) break;
+    if (p.d === d) continue;
+    entSesion(p.tipo, { cfg: c, dur, d: p.d, prev: new Set(usados) }).pasos.forEach(x => x.k === 'pri' && usados.add(x.e));
+  }
+  if (ENT_USC.size > 200) ENT_USC.clear();
+  ENT_USC.set(k, usados);
+  return usados;
+}
 function entSesion(tipo, o = {}) {
   const c = o.cfg || entCfg(),
     dur = o.dur || c.dur,
@@ -1080,66 +1524,38 @@ function entSesion(tipo, o = {}) {
     sem = entNSem(hoy),
     suave = !!R.suave,
     S0 = ENT_SERIE[c.niv - 1],
+    prev = o.prev || entSemUsados(hoy, c, dur),
     semilla = entHash(tipo) + sem * 7 + (o.vez || 0) * 3;
-  const elegir = (pat, fase, j, usados) => {
-    const L = entCands(pat, fase, c, suave);
-    if (!L.length) return null;
-    for (let k = 0; k < L.length; k++) {
-      const e = L[(semilla + j * 5 + k) % L.length];
-      if (!usados.has(e.id)) return e;
-    }
-    return null; // ya han salido todos: ese hueco se queda sin ejercicio
-  };
   const usados = new Set();
-  // Calentamiento y estiramientos
-  const nCal = dur <= 10 ? 3 : 4,
-    nEst = dur <= 10 ? 3 : dur >= 30 ? 5 : 4,
-    cal = [],
-    est = [];
-  for (let j = 0; cal.length < nCal && j < 20; j++) {
-    const e = elegir(j === 0 ? 'cal' : j % 2 ? 'cal' : 'mov', 'cal', j, usados) || elegir('cal', 'cal', j + 7, usados);
-    if (e && !usados.has(e.id)) {
-      usados.add(e.id);
-      cal.push(e);
-    }
-  }
-  for (let j = 0; est.length < nEst && j < 20; j++) {
-    const e = elegir('mov', 'est', j + 11, usados);
-    if (e && !usados.has(e.id)) {
-      usados.add(e.id);
-      est.push(e);
-    }
-  }
-  const pasoDe = (e, fase) => ({ k: fase, e: e.id, ...(fase === 'pri' ? entCuanto(e, c, semB, suave) : entCuanto(e, c, semB, true)) });
-  const calP = cal.map(e => ({ ...pasoDe(e, 'cal'), f: 't', v: 30, s: 30 })),
-    estP = est.map(e => pasoDe(e, 'est'));
-  const tCal = calP.reduce((a, p) => a + p.s, 0) + 10,
-    tEst = estP.reduce((a, p) => a + p.s, 0) + 10;
-  // Bloque principal: los huecos de la rutina, en rondas, hasta llenar el tiempo que queda.
+  // Para cada hueco, el primero libre de su lista (que va rotando con la semana): mejor uno que no haya salido esta semana.
+  const elegir = (pat, j) => {
+    const L = entCands(pat, 'pri', c, suave);
+    if (!L.length) return null;
+    const orden = L.map((_, k) => L[(semilla + j * 5 + k) % L.length]);
+    return orden.find(e => !usados.has(e.id) && !prev.has(e.id)) || orden.find(e => !usados.has(e.id)) || null;
+  };
   const pri = [];
   R.sl.forEach((pat, j) => {
-    const e = elegir(pat, 'pri', j, usados);
+    const e = elegir(pat, j);
     if (e) {
       usados.add(e.id);
-      pri.push(pasoDe(e, 'pri'));
+      pri.push({ k: 'pri', e: e.id, ...entCuanto(e, c, semB, suave) });
     }
   });
   const d = suave ? 10 : S0.d,
     dr = suave ? 20 : S0.dr,
-    M = dur * 60 - tCal - tEst;
-  // Se elige cuántos ejercicios (k) y cuántas rondas (r) llenan mejor el tiempo, premiando un poco la variedad.
+    M = dur * 60 - 10;
+  // Se elige cuántos ejercicios (k) y cuántas rondas (r) llenan mejor el tiempo, premiando la variedad (más ejercicios).
   const tDe = (r, k) => r * pri.slice(0, k).reduce((a, p) => a + p.s + d, 0) - d + (r - 1) * (dr - d);
   let mejor = { r: 1, k: Math.min(4, pri.length), p: -1e9 };
-  for (let r = 1; r <= 6; r++)
+  for (let r = 1; r <= 5; r++)
     for (let k = Math.min(4, pri.length); k <= pri.length; k++) {
       const t = tDe(r, k),
-        p = t <= M ? t + k * 15 : -1e6 - t;
+        p = t <= M * 1.08 ? -Math.abs(M - t) + k * 30 : -1e6 - t;
       if (p > mejor.p) mejor = { r, k, p };
     }
   const ronda = pri.slice(0, mejor.k),
-    pasos = [{ k: 'prep', s: 10, e: calP[0] && calP[0].e }];
-  calP.forEach(p => pasos.push(p));
-  pasos.push({ k: 'des', s: 15, e: ronda[0] && ronda[0].e, txt: 'Empieza el entreno' });
+    pasos = [{ k: 'prep', s: 10, e: ronda[0] && ronda[0].e }];
   for (let r = 1; r <= mejor.r; r++) {
     ronda.forEach((p, j) => {
       pasos.push({ ...p, r, rs: mejor.r });
@@ -1148,12 +1564,8 @@ function entSesion(tipo, o = {}) {
       else if (r < mejor.r) pasos.push({ k: 'des', s: dr, e: ronda[0].e, txt: 'Fin de la ronda ' + r });
     });
   }
-  if (estP.length) {
-    pasos.push({ k: 'des', s: 15, e: estP[0].e, txt: 'Ahora, a estirar' });
-    estP.forEach(p => pasos.push(p));
-  }
   const seg = pasos.reduce((a, p) => a + p.s, 0),
-    g = [...new Set(ronda.flatMap(p => entEj(p.e).g))];
+    g = [...new Set(ronda.flatMap(p => entEj(p.e).g))].filter(x => x !== 'mov' || suave);
   return {
     tipo,
     n: R.n,

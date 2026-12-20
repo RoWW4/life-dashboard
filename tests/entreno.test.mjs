@@ -46,7 +46,7 @@ test('cada rutina se monta para todos los niveles y duraciones, y se ajusta al t
         const cfg = { ...x.entCfg(), niv, dur },
           s = x.entSesion(tipo, { cfg, d: '2026-12-23' });
         const fases = s.pasos.map(p => p.k);
-        assert.ok(fases.includes('cal') && fases.includes('pri') && fases.includes('est'), `${tipo} ${niv} ${dur}: faltan fases`);
+        assert.ok(fases.includes('pri') && !fases.includes('cal') && !fases.includes('est'), `${tipo} ${niv} ${dur}: fases raras`);
         assert.ok(s.nEj >= 4, `${tipo} ${niv} ${dur}: pocos ejercicios (${s.nEj})`);
         assert.ok(Math.abs(s.seg - dur * 60) <= dur * 60 * 0.25, `${tipo} niv ${niv} ${dur} min dura ${Math.round(s.seg / 60)} min`);
         for (const p of s.pasos) {
@@ -76,12 +76,17 @@ test('sin saltos, quitando ejercicios y con material', () => {
   assert.ok(conM.some(e => e.mat === 'manc'), 'con mancuernas no sale ningún ejercicio de mancuernas');
 });
 
-test('la rutina varía de una semana a otra pero no dentro de la misma semana', () => {
+test('la rutina varía de una semana a otra y no repite ejercicios dentro de la semana', () => {
   const x = carga();
-  const ids = d => x.entSesion('FA', { d }).pasos.filter(p => p.k === 'pri').map(p => p.e).join();
-  assert.equal(ids('2026-12-21'), ids('2026-12-25'));
-  const semanas = new Set(['2026-11-30', '2026-12-07', '2026-12-14', '2026-12-21'].map(ids));
-  assert.ok(semanas.size >= 2, 'siempre los mismos ejercicios');
+  const ids = (t, d) => x.entSesion(t, { d }).pasos.filter(p => p.k === 'pri').map(p => p.e);
+  assert.equal(ids('FB', '2026-12-23').join(), ids('FB', '2026-12-23').join(), 'el mismo día debe salir lo mismo');
+  const semanas = new Set(['2026-11-30', '2026-12-07', '2026-12-14', '2026-12-21'].map(d => ids('FA', d).join()));
+  assert.ok(semanas.size >= 3, 'siempre los mismos ejercicios');
+  // Plan de 3 días (L, X, V) de cuerpo entero: casi sin repetir en la semana.
+  for (const lun of ['2026-12-07', '2026-12-14', '2026-12-21']) {
+    const todos = x.entPlan(lun).flatMap(p => [...new Set(ids(p.tipo, p.d))]);
+    assert.ok(new Set(todos).size >= todos.length - 2, `semana del ${lun}: ${todos.length - new Set(todos).size} repetidos`);
+  }
 });
 
 test('plan semanal: días propuestos, entrenos hechos y atrasados', () => {

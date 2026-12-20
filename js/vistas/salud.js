@@ -1293,7 +1293,7 @@ function vSalud() {
   if (salSec === 'ent') Object.assign(C, entPaneles());
   VIS.salud = ord(
     'salud',
-    salSec === 'salud' ? ['seg', 'conf'] : salSec === 'sue' ? ['sue'] : salSec === 'ent' ? ['ent', 'esem', 'eest', 'ehis'] : ['act']
+    salSec === 'salud' ? ['seg', 'conf'] : salSec === 'sue' ? ['sue'] : salSec === 'ent' ? ['ent', 'eprog'] : ['act']
   );
   const tabs = `<div class="seg dtabs" role="tablist" aria-label="Salud">${[
     ['act', 'Actividad'],

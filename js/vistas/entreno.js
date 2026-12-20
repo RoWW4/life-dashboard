@@ -23,20 +23,44 @@ function entCuando(d, hoy = TD()) {
   return 'El ' + entDiaN(d) + (Math.abs(k) > 6 ? ' ' + +d.slice(8) : '');
 }
 
-/* ---------- Mi entrenamiento ---------- */
+/* ---------- Mi entrenamiento ----------
+   Un solo panel: la semana arriba (de lunes a domingo, con los hechos en verde), el entreno que toca en grande
+   con su botón y, debajo, los ejercicios que trae (se pueden tocar para ver cómo se hacen). */
+function entSemTira() {
+  const c = entCfg(),
+    hoy = TD(),
+    lun = entLun(hoy),
+    sem = entSemana(lun, hoy),
+    porDia = {};
+  sem.plan.forEach(p => (porDia[p.d] = p));
+  const cols = ENT_DL.map((l, i) => {
+    const d = entMas(lun, i),
+      p = porDia[d],
+      hecho = sem.plan.some(x => x.h && x.h.d === d) || sem.extra.some(h => h.d === d),
+      cls = hecho ? 'ok' : p ? (p.est === 'atras' ? 'atras' : 'plan') : 'desc',
+      ic = hecho ? I('check') : p ? (/^F/.test(p.tipo) ? p.tipo[1] : I(ENT_R[p.tipo].ic, 'sm')) : '';
+    const tit = p
+      ? `${cap(ENT_DN[i])}: ${ENT_R[p.tipo].n}${p.h ? ' (hecho)' : ''}`
+      : `${cap(ENT_DN[i])}: ${hecho ? 'Entreno extra' : 'Descanso'}`;
+    return `<button class="entd ${cls}${d === hoy ? ' hoy' : ''}" data-a="${p ? 'entver' : 'entnada'}" data-i="${p ? p.tipo + '|' + d : ''}" aria-label="${esc(tit)}" title="${esc(tit)}"><small>${l}</small><span>${ic}</span></button>`;
+  }).join('');
+  const n = sem.plan.length,
+    r = entRacha(hoy),
+    ok = sem.hechos >= n;
+  return `<div class="entsl"><div><b>${ok ? '¡Semana cumplida!' : `${sem.hechos} de ${n} entrenos`}</b><span class="mu">Esta semana · ${esc(ENT_FOCO[c.foco].n)}${r > 1 ? ` · ${I('flame', 'sm')} ${r} semanas seguidas` : ''}</span></div><button class="ib entcfgb" data-a="entcfg" aria-label="Mi plan" title="Mi plan">${I('settings')}</button></div>
+  <div class="entwk">${cols}</div>`;
+}
 function entHeroHTML() {
   const c = entCfg(),
     hoy = TD(),
     run = typeof entRunLeer === 'function' ? entRunLeer() : null;
   if (run) {
     const p = run.pasos[run.i] || {},
-      hechos = run.pasos.filter((x, j) => j < run.i && x.e && x.k !== 'des' && x.k !== 'prep').length,
-      tot = run.pasos.filter(x => x.e && x.k !== 'des' && x.k !== 'prep').length;
-    return `<div class="enth"><div class="entfig">${edCaja('', ` data-ej="${esc(p.e || run.foto)}"`)}<span class="entbadge">${I('timer', 'sm')} A medias</span></div>
-    <div class="entb"><div class="entsub">${esc(ENT_R[run.tipo] ? ENT_R[run.tipo].s : '')}</div><h3 class="entt">${esc(run.n)}</h3>
-    <div class="entmeta"><span>${hechos} de ${tot} ejercicios</span><span>${entMin(run.act)} min hechos</span></div>
-    <div class="entbar"><i style="width:${Math.round((hechos / Math.max(1, tot)) * 100)}%"></i></div>
-    <button class="entgo" data-a="entsigue">${I('play', 'fill')} CONTINUAR ENTRENAMIENTO</button>
+      hechos = run.pasos.filter((x, j) => j < run.i && x.k === 'pri').length,
+      tot = run.pasos.filter(x => x.k === 'pri').length;
+    return `${entSemTira()}<div class="enthero"><div class="entfig">${edCaja('', ` data-ej="${esc(p.e || run.foto)}"`)}<span class="entbadge">${I('timer', 'sm')} A medias</span></div>
+    <div class="entb"><div class="enttit"><small>${esc(ENT_R[run.tipo] ? ENT_R[run.tipo].s : '')}</small><h3>${esc(run.n)}</h3></div><div class="entbar"><i style="width:${Math.round((hechos / Math.max(1, tot)) * 100)}%"></i></div><div class="mu">${hechos} de ${tot} ejercicios · ${entMin(run.act)} min hechos</div>
+    <button class="entgo" data-a="entsigue">${I('play', 'fill')} CONTINUAR</button>
     <button class="link entver mu" data-a="entdesc">Descartar este entreno</button></div></div>`;
   }
   const t = entToca(hoy),
@@ -44,123 +68,75 @@ function entHeroHTML() {
     tipo = extra ? entExtra : t.p.tipo,
     d = extra ? hoy : t.p.d,
     dur = entDurV || c.dur,
-    s = entSesion(tipo, { dur, d: extra ? hoy : t.p.d }),
+    s = entSesion(tipo, { dur, d }),
     R = ENT_R[tipo];
   const badge = {
-    hoy: `${I('calendar-check', 'sm')} Hoy · ${cap(entDiaN(hoy))}`,
+    hoy: `${I('calendar-check', 'sm')} Hoy`,
     atras: `${I('clock', 'sm')} Pendiente del ${entDiaN(d)}`,
-    descanso: `${I('moon', 'sm')} Hoy toca descanso`,
-    hecha: `${I('check', 'sm')} ¡Semana completada!`
+    descanso: `${I('moon', 'sm')} Hoy descansas`,
+    hecha: `${I('check', 'sm')} Entreno extra`
   }[t.modo];
   const nota =
     t.modo === 'descanso'
-      ? `<div class="entnota">${cap(entCuando(d))} toca este entreno. Descansar también es parte del plan, pero si te apetece puedes hacerlo hoy.</div>`
+      ? `<div class="entnota">${cap(entCuando(d))} toca este. Si te apetece, puedes hacerlo hoy.</div>`
       : t.modo === 'hecha'
-        ? `<div class="entnota">Ya has hecho todos los entrenos de esta semana. Si quieres uno más, elige cuál:</div><div class="entext">${Object.entries(
-            ENT_R
-          )
+        ? `<div class="entnota">Has hecho todos los de la semana. ¿Uno más?</div><div class="entext">${Object.entries(ENT_R)
             .map(([k, r]) => `<button class="chip${k === tipo ? ' on' : ''}" data-a="entext" data-i="${k}">${r.n}</button>`)
             .join('')}</div>`
         : t.modo === 'atras'
-          ? `<div class="entnota">Te quedó pendiente. Puedes hacerlo hoy y cuenta igual para la semana.</div>`
+          ? `<div class="entnota">Te quedó pendiente: si lo haces hoy cuenta igual.</div>`
           : '';
   const durs = [10, 15, 20, 30]
     .map(m => `<button class="${m === dur ? 'on' : ''}" data-a="entdur" data-i="${m}" aria-pressed="${m === dur}">${m} min</button>`)
     .join('');
-  return `<div class="enth"><div class="entfig">${edCaja('', ` data-ej="${esc(s.foto)}"`)}<span class="entbadge">${badge}</span></div>
-    <div class="entb"><div class="entsub">${esc(R.s)} · Semana ${s.semB} de 4</div><h3 class="entt">${esc(R.n)}</h3>
-    <div class="entmeta"><span>${I('clock', 'sm')} ${s.min} min</span><span>${I('dumbbell', 'sm')} ${s.nEj} ejercicios${s.rondas > 1 ? ' × ' + s.rondas + ' rondas' : ''}</span><span>${ENT_NIV[c.niv - 1]}</span></div>
-    <div class="entz">${s.g.map(entChipG).join('')}</div>${nota}
-    <div class="seg entdur" role="group" aria-label="Duración">${durs}</div>
-    <button class="entgo" data-a="entgo" data-i="${tipo}|${d}">${t.modo === 'descanso' ? 'ENTRENAR HOY IGUALMENTE' : t.modo === 'hecha' ? 'EMPEZAR ENTRENO EXTRA' : 'EMPEZAR ENTRENAMIENTO'}</button>
-    <button class="link entver" data-a="entver" data-i="${tipo}|${d}">Ver los ejercicios</button></div></div>`;
-}
-
-/* ---------- Mi semana ---------- */
-function entSemanaHTML() {
-  const c = entCfg(),
-    hoy = TD(),
-    lun = entLun(hoy),
-    sem = entSemana(lun, hoy),
-    F = ENT_FOCO[c.foco],
-    semB = entSemBloque(lun, c),
-    porDia = {};
-  sem.plan.forEach(p => (porDia[p.d] = p));
-  const extraDia = d => sem.extra.filter(h => h.d === d);
-  const cols = ENT_DL.map((l, i) => {
-    const d = entMas(lun, i),
-      p = porDia[d],
-      ex = extraDia(d),
-      hecho = (p && p.h && p.h.d === d) || ex.length || sem.plan.some(x => x.h && x.h.d === d),
-      cls = hecho ? 'ok' : p ? (p.est === 'atras' ? 'atras' : 'plan') : 'desc',
-      ic = hecho ? I('check') : p ? (/^F/.test(p.tipo) ? `<b>${p.tipo[1]}</b>` : I(ENT_R[p.tipo].ic, 'sm')) : '';
-    const tit = p
-      ? `${cap(ENT_DN[i])}: ${ENT_R[p.tipo].n}${p.h ? ' (hecho)' : ''}`
-      : `${cap(ENT_DN[i])}: ${hecho ? 'Entreno extra' : 'Descanso'}`;
-    return `<button class="entd ${cls}${d === hoy ? ' hoy' : ''}" data-a="${p ? 'entver' : 'entnada'}" data-i="${p ? p.tipo + '|' + d : ''}" aria-label="${esc(tit)}" title="${esc(tit)}"><small>${l}</small><span>${ic}</span></button>`;
-  }).join('');
-  const filas = sem.plan
-    .map(p => {
-      const R = ENT_R[p.tipo],
-        est = p.h
-          ? `<span class="entok">${I('check', 'sm')} Hecho${p.h.d !== p.d ? ' el ' + entDiaN(p.h.d) : ''}</span>`
-          : p.est === 'hoy'
-            ? '<span class="enthoy">Hoy</span>'
-            : p.est === 'atras'
-              ? '<span class="entatr">Pendiente</span>'
-              : `<span class="mu">${entCuando(p.d, hoy)}</span>`;
-      return `<li class="entpl${p.h ? ' ok' : ''}" data-a="entver" data-i="${p.tipo}|${p.d}" role="button" tabindex="0"><span class="entpli">${I(R.ic, 'sm')}</span><div><small>${cap(entDiaN(p.d))}</small><b>${esc(R.n)}</b></div>${est}</li>`;
-    })
+  const ejs = s.pasos.filter(p => p.k === 'pri' && p.r === 1);
+  const lista = ejs
+    .map(
+      p =>
+        `<button class="entec" data-a="entej" data-i="${p.e}"><span class="entecf">${edCaja('mini', ` data-ej="${p.e}" data-quieto`)}</span><b>${esc(entEj(p.e).n)}</b><small>${entValTxt(p)}</small></button>`
+    )
     .join('');
-  const n = sem.plan.length,
-    r = entRacha(hoy),
-    seg = [...Array(n)].map((_, i) => `<i class="${i < sem.hechos ? 'ok' : ''}"></i>`).join('');
-  return `<div class="entsl"><div><b>${c.dsem.length} días · ${esc(F.n)}</b><span class="mu">${ENT_NIV[c.niv - 1]} · Semana ${semB} de 4</span></div><button class="btn ghost sm" data-a="entcfg">${I('settings', 'sm')} Plan</button></div>
-  <div class="entwk">${cols}</div>
-  <div class="fobjl${sem.hechos >= n ? ' ok' : ''}"><div class="fobjt"><b>${sem.hechos} de ${n} entrenos</b><span class="${sem.hechos >= n ? 'okt' : ''}">${sem.hechos >= n ? I('check', 'sm') + ' ¡Semana cumplida!' : 'Esta semana'}</span></div><div class="fobjseg">${seg}</div>${r > 1 || (r === 1 && sem.hechos >= n) ? `<div class="fobjrr"><span class="fobjr">${I('flame', 'sm')} ${r} ${r === 1 ? 'semana' : 'semanas seguidas'}</span></div>` : ''}</div>
-  <ul class="entpls">${filas}</ul>${sem.extra.length ? `<div class="mu entxx">${I('sparkles', 'sm')} Y ${sem.extra.length === 1 ? 'un entreno extra' : sem.extra.length + ' entrenos extra'} esta semana.</div>` : ''}`;
+  return `${entSemTira()}<div class="enthero"><div class="entfig">${edCaja('', ` data-ej="${esc(s.foto)}"`)}<span class="entbadge">${badge}</span></div>
+    <div class="entb"><div class="enttit"><small>${esc(R.s)} · Semana ${s.semB} de 4</small><h3>${esc(R.n)}</h3></div><div class="entkpi"><div><b>${s.min}</b><small>Minutos</small></div><div><b>${s.nEj}</b><small>Ejercicios</small></div><div><b>${s.rondas}</b><small>${s.rondas === 1 ? 'Ronda' : 'Rondas'}</small></div></div>
+    <div class="entz">${s.g.slice(0, 4).map(entChipG).join('')}${s.g.length > 4 ? `<span class="entg mas">+${s.g.length - 4}</span>` : ''}</div>${nota}
+    <div class="seg entdur" role="group" aria-label="Duración">${durs}</div>
+    <button class="entgo" data-a="entgo" data-i="${tipo}|${d}">${I('play', 'fill')} ${t.modo === 'descanso' ? 'ENTRENAR HOY' : 'EMPEZAR'}</button></div></div>
+    <div class="entsec2"><b>Ejercicios${s.rondas > 1 ? ` <span class="mu">× ${s.rondas} rondas</span>` : ''}</b><button class="link entver" data-a="entver" data-i="${tipo}|${d}">Ver todos</button></div>
+    <div class="entecs">${lista}</div>`;
 }
 
-/* ---------- Estadísticas ---------- */
+/* ---------- Mi progreso: resumen, calendario del mes y minutos por semana ---------- */
 function entStatsHTML() {
   const H = entHechos(),
     hoy = TD(),
     mes = hoy.slice(0, 7);
-  if (!H.length) return empty('Cuando termines tu primer entreno, aquí verás tus días entrenados, los minutos y las zonas que trabajas.');
+  if (!H.length) return '';
   const HM = H.filter(h => h.d.startsWith(mes)),
     dias = new Set(HM.map(h => h.d)).size,
     min = entMin(HM.reduce((a, h) => a + (h.seg || 0), 0)),
-    ej = HM.reduce((a, h) => a + (h.ej || 0), 0),
     r = entRacha(hoy);
-  const tile = (v, k, sub) => `<div class="entst"><b>${v}</b><span>${k}</span>${sub ? `<small>${sub}</small>` : ''}</div>`;
-  // Minutos de las últimas 8 semanas (una barra por semana; la actual, más marcada).
+  const tile = (ic, v, k) => `<div class="entst">${I(ic, 'sm')}<b>${v}</b><span>${k}</span></div>`;
   const lun = entLun(hoy),
     W = [...Array(8)].map((_, i) => {
       const l = entMas(lun, (i - 7) * 7),
         f = entMas(l, 6),
         hs = H.filter(h => h.d >= l && h.d <= f);
-      return { l, n: hs.length, m: entMin(hs.reduce((a, h) => a + (h.seg || 0), 0)) * (hs.length ? 1 : 0) };
+      return { l, n: hs.length, m: hs.length ? entMin(hs.reduce((a, h) => a + (h.seg || 0), 0)) : 0 };
     }),
     mx = Math.max(10, ...W.map(w => w.m));
   const barras = W.map(
     (w, i) =>
       `<div class="entbw${i === 7 ? ' cur' : ''}" title="Semana del ${+w.l.slice(8)}/${+w.l.slice(5, 7)}: ${w.n} ${w.n === 1 ? 'entreno' : 'entrenos'}, ${w.m} min"><span class="entbv">${w.m || ''}</span><i style="height:${w.m ? Math.max(4, (w.m / mx) * 100) : 0}%"></i><small>${+w.l.slice(8)}/${+w.l.slice(5, 7)}</small></div>`
   ).join('');
-  // Zonas trabajadas en los últimos 30 días (cuántos entrenos han tocado cada una).
   const d30 = entMas(hoy, -29),
     Z = Object.keys(ENT_G)
+      .filter(g => g !== 'mov')
       .map(g => [g, H.filter(h => h.d >= d30 && (h.g || []).includes(g)).length])
-      .filter(([, n]) => n),
-    zmx = Math.max(1, ...Z.map(([, n]) => n));
-  const zonas = Z.sort((a, b) => b[1] - a[1])
-    .map(
-      ([g, n]) =>
-        `<div class="entzr" title="${ENT_G[g][0]}: ${n} ${n === 1 ? 'entreno' : 'entrenos'}"><span>${ENT_G[g][0]}</span><div><i style="width:${(n / zmx) * 100}%"></i></div><b>${n}</b></div>`
-    )
-    .join('');
-  return `<div class="entsts">${tile(dias, dias === 1 ? 'Día entrenado' : 'Días entrenados', 'Este mes')}${tile(min, 'Minutos', 'Este mes')}${tile(ej, 'Ejercicios', 'Este mes')}${tile(r, r === 1 ? 'Semana seguida' : 'Semanas seguidas', 'Cumpliendo el plan')}</div>
+      .filter(([, n]) => n)
+      .sort((a, b) => b[1] - a[1]);
+  return `<div class="entsts">${tile('flame', r, r === 1 ? 'Semana seguida' : 'Semanas seguidas')}${tile('calendar-check', dias, dias === 1 ? 'Día este mes' : 'Días este mes')}${tile('clock', min, 'Min este mes')}</div>
   <div class="entsec">Minutos por semana</div><div class="entbars" role="img" aria-label="Minutos entrenados en las últimas 8 semanas: ${W.map(w => w.m).join(', ')}">${barras}</div>
-  ${zonas ? `<div class="entsec">Zonas trabajadas · Últimos 30 días</div><div class="entzs">${zonas}</div>` : ''}`;
+  ${Z.length ? `<div class="entsec">Zonas trabajadas · Últimos 30 días</div><div class="entz">${Z.map(([g, n]) => `<span class="entg" style="--c:${ENT_G[g][1]}">${ENT_G[g][0]} <b>${n}</b></span>`).join('')}</div>` : ''}`;
 }
 
 /* ---------- Historial (calendario del mes) ---------- */
@@ -218,11 +194,15 @@ function entHistHTML() {
 function entPaneles() {
   entDatos();
   setTimeout(() => edVivos());
+  const st = entStatsHTML();
   return {
     ent: panel('salud', 'ent', `${I('dumbbell')} Mi entrenamiento`, `<div id="entho">${entHeroHTML()}</div>`, 'wide'),
-    esem: panel('salud', 'esem', `${I('calendar-days')} Mi semana`, entSemanaHTML()),
-    eest: panel('salud', 'eest', `${I('trending-up')} Estadísticas`, entStatsHTML()),
-    ehis: panel('salud', 'ehis', `${I('calendar-check')} Historial`, `<div id="enthis">${entHistHTML()}</div>`)
+    eprog: panel(
+      'salud',
+      'eprog',
+      `${I('trending-up')} Mi progreso`,
+      `<div id="enthis">${entHistHTML()}</div>${st || `<p class="mu entvac">Cuando termines tu primer entreno, aquí verás tus días, minutos y zonas trabajadas.</p>`}`
+    )
   };
 }
 
