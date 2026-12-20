@@ -2207,3 +2207,7 @@ body.locked{overflow:hidden}body.locked .app,body.locked .fabs{visibility:hidden
 .recmap .rutly{z-index:502}.recmap .rutlym{position:absolute;right:54px;top:calc(-104px - env(safe-area-inset-top));overflow:auto;min-width:168px}
 .rutlym small{padding:8px 12px 3px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--mu);border-top:1px solid var(--bd);margin-top:4px}
 @media (min-width:900px){.recbrj{top:auto;bottom:72px;right:420px}}
+
+.nugr{display:flex;align-items:center;gap:4px}.nugr .nuit{flex:1;min-width:0}.nugr .nuit .g .mu{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nugsv{all:unset;cursor:pointer;display:flex;align-items:center;gap:6px;margin-top:8px;padding:6px 2px 2px;font-size:13px;color:var(--ac2)}
+.nugck{display:flex;align-items:flex-start;gap:10px}.nugck>span{flex:1;min-width:0;line-height:1.35}.nucopy+.nucopy{padding-top:2px}.nugt{margin-top:4px}

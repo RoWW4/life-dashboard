@@ -13,6 +13,8 @@ Object.assign(A, {
     render();
   },
   nuadd: m => nuAdd(m || undefined),
+  nugsave: m => nuGrupoForm(m),
+  nugput: i => nuPutGrupo(i),
   nuobj: () => nuObjForm(),
   nupesos: () => nuPesoLista(),
   nupesoc: () => nuPesoCadaForm(),

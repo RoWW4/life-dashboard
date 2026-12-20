@@ -509,10 +509,16 @@ function nuMealCard([m, l, e, , col]) {
             `<button class="nuit" data-a="nued" data-i="${x.id}"><span class="e">${x.e || '🍽️'}</span><span class="g"><b>${esc(x.n)}</b><span class="mu">${nuQty(x)}</span></span><span class="k">${x.kcal} kcal</span></button>`
         ).join(
           ''
-        )}<div class="numf"><span style="--m:${NU_COL.c}">Hidratos <b>${Math.round(T.c)} g</b></span><span style="--m:${NU_COL.p}">Proteínas <b>${Math.round(T.p)} g</b></span><span style="--m:${NU_COL.g}">Grasas <b>${Math.round(T.g)} g</b></span></div></div>`
-      : ayer && ayer.length
-        ? `<button class="nucopy" data-a="nucopy" data-i="${m}">${I('repeat', 'sm')} Repetir lo de ayer · ${nuSum(ayer).kcal} kcal</button>`
-        : ''
+        )}<div class="numf"><span style="--m:${NU_COL.c}">Hidratos <b>${Math.round(T.c)} g</b></span><span style="--m:${NU_COL.p}">Proteínas <b>${Math.round(T.p)} g</b></span><span style="--m:${NU_COL.g}">Grasas <b>${Math.round(T.g)} g</b></span></div><button class="nugsv" data-a="nugsave" data-i="${m}">${I('layers', 'sm')} Guardar como grupo</button></div>`
+      : (ayer && ayer.length
+          ? `<button class="nucopy" data-a="nucopy" data-i="${m}">${I('repeat', 'sm')} Repetir lo de ayer · ${nuSum(ayer).kcal} kcal</button>`
+          : '') +
+        nuGrupos(m)
+          .slice(0, 3)
+          .map(
+            g => `<button class="nucopy" data-a="nugput" data-i="${esc(g.id)}">${I('layers', 'sm')} ${esc(g.n)} · ${nuGrK(g)} kcal</button>`
+          )
+          .join('')
   }</div>`;
 }
 /* Últimos 7 días: barras de calorías frente al objetivo y la media de los días apuntados. */

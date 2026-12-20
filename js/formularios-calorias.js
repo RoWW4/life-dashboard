@@ -96,6 +96,7 @@ function nuAdd(m = nuMealNow()) {
   const paint = () => {
     const k = nt(q).trim(),
       rec = nuRecent(meal),
+      gr = nuGrupos(meal),
       mis = NU().mis,
       tab = NU_FOOD.map(nuFromTab);
     byId.clear();
@@ -107,6 +108,10 @@ function nuAdd(m = nuMealNow()) {
       const seen = new Set(),
         L = [...rec, ...recAll, ...mis, ...tab].filter(f => hit(f) && !seen.has(nt(f.n)) && seen.add(nt(f.n))).slice(0, 40);
       list.innerHTML =
+        gr
+          .filter(g => nt(g.n).includes(k))
+          .map(nuGrRow)
+          .join('') +
         (L.length ? L.map(f => nuRow(f, nuSub(f))).join('') : '') +
         `<h4 class="ckgh2">${I('shopping-cart', 'sm')} En supermercados</h4><div class="nuoff">${k.length < 3 ? '<p class="mu cksm">Escribe un poco más para buscar productos de supermercado.</p>' : '<p class="mu cksm nuoffw">Buscando productos…</p>'}</div>`;
       mark();
@@ -114,6 +119,7 @@ function nuAdd(m = nuMealNow()) {
       return;
     }
     list.innerHTML =
+      (gr.length ? `<h4 class="ckgh2">${I('layers', 'sm')} Tus grupos</h4>${gr.map(nuGrRow).join('')}` : '') +
       (rec.length
         ? `<h4 class="ckgh2">${I('clock', 'sm')} Recientes en ${NU_MEAL.find(x => x[0] === meal)[1]}</h4>${rec
             .slice(0, 8)
@@ -169,6 +175,10 @@ function nuAdd(m = nuMealNow()) {
       o.querySelectorAll('[data-m]').forEach(b => b.classList.toggle('on', b === mb));
       return paint(); // los recientes cambian con la comida
     }
+    const ge = e.target.closest('[data-ge]');
+    if (ge) return nuGrupoForm(meal, ge.dataset.ge, () => nuAdd(meal));
+    const gb = e.target.closest('[data-g]');
+    if (gb) return nuPutGrupo(gb.dataset.g);
     const fb = e.target.closest('[data-f]');
     if (fb) {
       const f = byId.get(fb.dataset.f);
@@ -331,6 +341,67 @@ function nuPut(x, nuevo) {
   else if (antes && antes !== x.m) toast(`${x.e} ${x.n} · Pasado a ${NU_MEAL.find(m => m[0] === x.m)[1]}`);
 }
 /* Varios apuntes nuevos de una vez (con «Deshacer» para quitarlos todos). */
+/* ---------- Grupos ---------- */
+/* Grupos de alimentos guardados con su nombre («Desayuno de tostadas»): S.nutri.grupos = [{id, n, m, it}], con it = los
+   apuntes sin id ni comida. Cada grupo sale solo en su comida y se añade entero con un toque. */
+const nuGrupos = m =>
+  (Array.isArray(NU().grupos) ? NU().grupos : []).filter(g => g && g.id && Array.isArray(g.it) && g.it.length && (!m || g.m === m));
+const nuGrK = g => nuSum(g.it).kcal.toLocaleString('es-ES');
+const nuGrRow = g =>
+  `<div class="nugr"><button class="nuit" data-g="${esc(g.id)}"><span class="e">${(NU_MEAL.find(x => x[0] === g.m) || [])[2] || '🍽️'}</span><span class="g"><b>${esc(g.n)}</b><span class="mu">${nuGrK(g)} kcal · ${esc(cap(g.it.map(x => x.n).join(', ')))}</span></span><span class="nuplus">${I('plus', 'sm')}</span></button><button class="ib" data-ge="${esc(g.id)}" aria-label="Editar ${esc(g.n)}">${I('pencil', 'sm')}</button></div>`;
+/* Añade todos los alimentos de un grupo al día que se está viendo (en su comida). */
+function nuPutGrupo(gid) {
+  const g = nuGrupos().find(x => x.id === gid);
+  if (g) nuPutMany(g.it.map(x => ({ ...x, id: id(), m: g.m })));
+}
+/* Guardar lo apuntado en una comida como grupo (m = comida) o editar un grupo (gid): nombre y qué alimentos lleva.
+   back = qué abrir al terminar (p. ej. volver a «Añadir»). */
+function nuGrupoForm(m, gid, back) {
+  const s = NU(),
+    g = gid && nuGrupos().find(x => x.id === gid),
+    L = g ? g.it : nuDayL(nuDay).filter(x => x.m === m),
+    meal = g ? g.m : m,
+    ml = (NU_MEAL.find(x => x[0] === meal) || [])[1] || '';
+  if (!L.length) return;
+  const o = modal(`<h3>${g ? 'Editar grupo' : 'Guardar como grupo'}</h3><div class="fs">
+    <label>Nombre <input id="gn" class="in" value="${g ? esc(g.n) : ''}" placeholder="Por ejemplo: ${esc(ml)} de tostadas" autocomplete="off"></label>
+    <div><div class="mu cksm" style="margin-bottom:6px">Alimentos del grupo</div>${L.map((x, i) => `<label class="chk nugck"><input type="checkbox" class="ck" data-k="${i}" checked> <span>${x.e || '🍽️'} ${esc(x.n)} <span class="mu">· ${nuQty(x)} · ${x.kcal} kcal</span></span></label>`).join('')}</div>
+    <p class="mu cksm nugt"></p></div>
+    <div class="acts">${g ? `<button class="btn ghost danger" data-x="del">${I('trash-2', 'sm')} Borrar</button>` : ''}<span class="sp"></span><button class="btn ghost" data-close>Cancelar</button><button class="btn" id="ok">Guardar</button></div>`);
+  const pick = () => L.filter((_, i) => o.querySelector(`[data-k="${i}"]`).checked);
+  const tot = () =>
+    (o.querySelector('.nugt').textContent = pick().length
+      ? `Saldrá en ${ml} · ${pick().length} alimento${pick().length === 1 ? '' : 's'} · ${nuSum(pick()).kcal.toLocaleString('es-ES')} kcal`
+      : 'Marca al menos un alimento');
+  tot();
+  o.addEventListener('change', tot);
+  if (!g) setTimeout(() => o.querySelector('#gn').focus(), 50);
+  const done = () => (back ? back() : document.querySelectorAll('.ov').forEach(v => v.remove()));
+  o.addEventListener('click', e => {
+    if ((e.target.closest('[data-x]') || {}).dataset?.x !== 'del') return;
+    const i = s.grupos.indexOf(g);
+    s.grupos.splice(i, 1);
+    ch();
+    done();
+    toast(`Borrado: ${g.n}`, () => {
+      s.grupos.splice(i, 0, g);
+      ch();
+    });
+  });
+  o.querySelector('#ok').onclick = () => {
+    const n = o.querySelector('#gn').value.trim(),
+      it = pick().map(({ id: _i, m: _m, ...r }) => r);
+    if (!n) return toast('Pon un nombre al grupo');
+    if (!it.length) return toast('Marca al menos un alimento');
+    if (!Array.isArray(s.grupos)) s.grupos = [];
+    if (g) Object.assign(g, { n: cap(n), it });
+    else s.grupos.push({ id: id(), n: cap(n), m: meal, it });
+    ch();
+    done();
+    toast(g ? 'Grupo guardado' : `Guardado · Saldrá al añadir en ${ml}`);
+  };
+}
+
 function nuPutMany(X) {
   const s = NU(),
     d = nuDay,
