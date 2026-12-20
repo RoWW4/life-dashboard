@@ -545,7 +545,7 @@ const ENT_EJ = [
     };
   })(),
   (() => {
-    const A = edRecto(102, EP - 1, 30, 1),
+    const A = edRecto(102, EP - 1, 35, 1),
       B = edRecto(102, EP - 1, 9, 1);
     return {
       id: 'flexrod',
@@ -559,8 +559,8 @@ const ENT_EJ = [
       rm: 0.8,
       ms: 2600,
       k: [
-        edS({ ...A, h: -10, ln: [A.lp, -118], lf: [A.lp - 1, -122], an: [188, EM, -1], af: [182, EM, -1] }),
-        edS({ ...B, h: -10, ln: [B.lp, -128], lf: [B.lp - 1, -132], an: [188, EM, -1], af: [182, EM, -1] })
+        edS({ ...A, h: -10, ln: [A.lp, -118], lf: [A.lp - 1, -122], an: [186, EM, -1], af: [181, EM, -1] }),
+        edS({ ...B, h: -10, ln: [B.lp, -128], lf: [B.lp - 1, -132], an: [186, EM, -1], af: [181, EM, -1] })
       ]
     };
   })(),
