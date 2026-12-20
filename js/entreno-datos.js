@@ -1509,8 +1509,10 @@ const entD = s => new Date(s + 'T12:00'),
   entNSem = s => Math.round((entD(entLun(s)) - entD('2024-01-01')) / 6048e5); // número de semana (para ir variando)
 // Semana del bloque de 4 (1 a 4) en que está «lun».
 const entSemBloque = (lun, c = entCfg()) => {
-  const ini = c.ini && /^\d{4}-\d\d-\d\d$/.test(c.ini) ? entLun(c.ini) : lun,
-    n = Math.max(0, Math.round((entD(lun) - entD(ini)) / 6048e5));
+  let ini = c.ini && /^\d{4}-\d\d-\d\d$/.test(c.ini) ? entLun(c.ini) : lun;
+  // Si en la semana en que se creó el plan ya no quedaba ningún entreno, el bloque empieza la siguiente.
+  if (!entPlan(ini, c).length) ini = entMas(ini, 7);
+  const n = Math.max(0, Math.round((entD(lun) - entD(ini)) / 6048e5));
   return (n % 4) + 1;
 };
 

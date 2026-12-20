@@ -2241,9 +2241,6 @@ body.locked{overflow:hidden}body.locked .app,body.locked .fabs{visibility:hidden
 .entg{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;padding:2px 9px 2px 7px;border-radius:99px;background:color-mix(in srgb,var(--c) 15%,transparent);color:var(--tx)}
 .entg::before{content:'';width:7px;height:7px;border-radius:50%;background:var(--c)}
 .entg.mas{--c:var(--mu)}.entg.mas::before{display:none}
-/* En el móvil, 4 zonas y «+N»; en pantallas grandes caben todas. */
-.entz .entg.ext{display:none}
-@media (min-width:760px){.entz .entg.ext{display:inline-flex}.entz .entg.mas{display:none}}
 .entg b{font-variant-numeric:tabular-nums;margin-left:2px}
 .entnota{font-size:13px;color:var(--mu);line-height:1.4}
 .entext{display:flex;flex-wrap:wrap;gap:6px}.entext .chip{cursor:pointer;font-size:12.5px;padding:4px 10px;border:0}.entext .chip.on{background:var(--tx);color:var(--bg);box-shadow:none}
