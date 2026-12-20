@@ -343,9 +343,31 @@ function entPintaFin() {
       .filter(g => ENT_G[g])
       .map(entChipG)
       .join('')}</div>
+    ${entQueTalHTML(h)}
     <p class="mu entfint">${h.ok ? 'Ya está apuntado en tu calendario y cuenta para tu objetivo de la semana.' : 'Se ha guardado lo que has hecho, pero no cuenta como entreno completo.'}</p>
     <button class="entgo" data-a="entpok">HECHO</button>`;
 }
+// «¿Qué tal?» al acabar: cómo le ha parecido y si ha tenido alguna molestia; y, si toca, la propuesta de ajustar.
+function entQueTalHTML(h) {
+  const b = (k, t) =>
+      `<button class="${h.sen === k ? 'on' : ''}" data-a="entsen" data-i="${k}" aria-pressed="${h.sen === k}">${t}</button>`,
+    sg = h.ok ? entSugAj() : 0,
+    c = entCfg(),
+    sube = c.aj < 2 ? 'Subir un poco' : 'Pasar a ' + ENT_NIV[c.niv].toLowerCase(),
+    baja = c.aj > -2 ? 'Bajar un poco' : 'Pasar a ' + ENT_NIV[c.niv - 2].toLowerCase();
+  return `<div class="entqt"><b>¿Qué tal?</b><div class="seg entqts" role="group" aria-label="¿Qué tal?">${Object.entries(ENT_SEN)
+    .map(([k, t]) => b(k, t))
+    .join('')}</div>
+    <button class="entmol${h.mol ? ' on' : ''}" data-a="entmol" aria-pressed="${!!h.mol}">${I(h.mol ? 'check' : 'plus', 'sm')} He notado alguna molestia</button>
+    ${h.mol ? '<div class="entnota">Si es un dolor fuerte o no se pasa, para ese ejercicio y consúltalo con un profesional. Puedes cambiarlo o quitarlo desde su ficha.</div>' : ''}
+    ${
+      sg
+        ? `<div class="entsug"><span>${sg > 0 ? 'Los últimos 3 entrenos te han parecido fáciles. ¿Subimos un poco la intensidad?' : 'Los últimos 3 entrenos te han parecido duros. ¿Bajamos un poco la intensidad?'}</span><div><button class="entsugb" data-a="entaj" data-i="0">Así está bien</button><button class="entsugb pri" data-a="entaj" data-i="${sg}">${sg > 0 ? sube : baja}</button></div></div>`
+        : ''
+    }</div>`;
+}
+// El entreno recién guardado (para apuntar cómo ha ido).
+const entFinH = () => ENR && ENR.fin && entHechos().find(h => h.id === ENR.fin.id);
 // Detalle por ejercicio para poder ver la evolución: {id: [forma, cantidad por serie, series hechas, series previstas]}
 // (forma: r repeticiones, l repeticiones por lado, t segundos, lt segundos por lado).
 function entDetalle() {
@@ -559,6 +581,8 @@ function entPlanVentana() {
         bajo: !!v.bajo,
         quitar: v.quitar,
         son: !!v.son,
+        aj: v.niv !== c.niv ? 0 : c.aj,
+        ajd: e.cfg.ajd,
         ini: nuevoBloque ? entLun(TD()) : e.cfg.ini,
         desde: e.cfg.desde || entDesde()
       };
@@ -574,7 +598,7 @@ function entPlanVentana() {
 function entFichaHecho(h) {
   const hora = h.at ? new Date(h.at).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' }) : '';
   modal(`<div class="entverh"><h3>${I('dumbbell')} ${esc(entNom(h))}</h3><button class="ib" data-close aria-label="Cerrar">${I('x')}</button></div>
-    <div class="mu">${cap(entCuando(h.d))}${hora ? ' · ' + hora : ''} · ${ENT_NIV[(h.niv || 1) - 1]}</div>
+    <div class="mu">${cap(entCuando(h.d))}${hora ? ' · ' + hora : ''} · ${ENT_NIV[(h.niv || 1) - 1]}${h.sen ? ' · ' + ENT_SEN[h.sen] : ''}${h.mol ? ' · Con alguna molestia' : ''}</div>
     <div class="entsts fin"><div class="entst"><b>${entMin(h.seg)}</b><span>Minutos</span></div><div class="entst"><b>${h.ej || 0}</b><span>Ejercicios</span></div></div>
     <div class="entz">${(h.g || [])
       .filter(g => ENT_G[g])
@@ -780,6 +804,44 @@ Object.assign(A, {
     entCerrar();
     render();
     toast('Entreno descartado');
+  },
+  entsen: k => {
+    const h = entFinH();
+    if (!h || !ENT_SEN[k]) return;
+    if (h.sen === k) delete h.sen;
+    else h.sen = k;
+    ENR.fin = h;
+    save();
+    entPintaFin();
+  },
+  entmol: () => {
+    const h = entFinH();
+    if (!h) return;
+    if (h.mol) delete h.mol;
+    else h.mol = 1;
+    ENR.fin = h;
+    save();
+    entPintaFin();
+  },
+  // Ajustar la intensidad (solo si ella lo acepta): dentro del nivel y, al llegar al tope, el nivel siguiente.
+  entaj: v => {
+    const e = entDatos(),
+      c = entCfg(),
+      d = +v;
+    let { aj, niv } = c;
+    if (d > 0) aj < 2 ? aj++ : niv < 3 && ((niv += 1), (aj = 0));
+    if (d < 0) aj > -2 ? aj-- : niv > 1 && ((niv -= 1), (aj = 0));
+    e.cfg = { ...e.cfg, aj, niv, ajd: new Date().toISOString(), ...(niv !== c.niv ? { ini: entLun(TD()) } : {}) };
+    save();
+    if (d)
+      toast(
+        niv !== c.niv
+          ? 'Ahora estás en ' + ENT_NIV[niv - 1].toLowerCase()
+          : d > 0
+            ? 'Intensidad un poco más alta'
+            : 'Intensidad un poco más baja'
+      );
+    entPintaFin();
   },
   entpok: () => {
     ENR = null;

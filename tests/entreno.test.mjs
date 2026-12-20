@@ -13,7 +13,7 @@ function carga(S = {}, hoy = '2026-12-23') {
   vm.createContext(ctx);
   for (const f of ['js/entreno-dibujo.js', 'js/entreno-datos.js']) vm.runInContext(readFileSync(f, 'utf8'), ctx, { filename: f });
   vm.runInContext(
-    'globalThis.__x = { ENT_EJ, ENT_R, ENT_FOCO, entEj, entCfg, entSesion, entSemana, entToca, entRacha, entPlan, edPose, edEn, edSvg };',
+    'globalThis.__x = { __ctx: globalThis, ENT_EJ, ENT_R, ENT_FOCO, entEj, entCfg, entSesion, entSemana, entToca, entRacha, entPlan, edPose, edEn, edSvg };',
     ctx
   );
   return ctx.__x;
@@ -157,4 +157,48 @@ test('cambiar la rutina de un día y otros objetivos', () => {
   const x = carga(S, '2026-12-22');
   assert.deepEqual(j(x.entPlan('2026-12-21').map(p => p.tipo)), ['PG', 'MO']);
   for (const f of Object.keys(x.ENT_FOCO)) for (const n of [2, 3, 4, 5]) assert.equal(x.ENT_FOCO[f].q[n].length, n, `${f} con ${n} días`);
+});
+
+test('los ejercicios base no cambian en el bloque de 4 semanas y la 4.ª semana es más suave', () => {
+  const S = { entreno: { cfg: { dsem: [0, 2, 4], foco: 'full', niv: 2, dur: 30, ini: '2027-01-04' }, hechos: [], cam: {}, cej: {} } };
+  const x = carga(S, '2027-01-04');
+  const base = (tipo, d) => {
+    const s = x.entSesion(tipo, { d });
+    return { s, fijos: s.pasos.filter(p => p.k === 'pri' && p.r === 1 && p.fijo).map(p => p.e + '=' + p.v) };
+  };
+  const w = [0, 1, 2, 3].map(i => base('FA', ['2027-01-04', '2027-01-11', '2027-01-18', '2027-01-25'][i]));
+  const ids = w.map(o => o.fijos.map(f => f.split('=')[0]).join());
+  assert.equal(w[0].fijos.length, 4);
+  assert.ok(ids.every(v => v === ids[0]), 'los base cambian dentro del bloque');
+  assert.deepEqual(j(w.map(o => o.s.fase)), ['Adaptación', 'Progresión', 'Progresión', 'Semana suave']);
+  assert.deepEqual(w[3].fijos, w[0].fijos, 'la semana suave vuelve a las cantidades de la primera');
+  assert.notDeepEqual(w[2].fijos, w[0].fijos, 'la semana 3 tiene que subir');
+  // Siguiente bloque: otros base.
+  assert.notEqual(base('FA', '2027-02-01').fijos.map(f => f.split('=')[0]).join(), ids[0]);
+  // Ninguno de los base se repite en los huecos que varían de los otros días de la semana.
+  const sem = ['FA', 'FB', 'FC'].map((t, i) => x.entSesion(t, { d: ['2027-01-04', '2027-01-06', '2027-01-08'][i] }));
+  const fijos = new Set(sem.flatMap(s => s.pasos.filter(p => p.fijo).map(p => p.e)));
+  for (const s of sem) for (const p of s.pasos) if (p.k === 'pri' && !p.fijo) assert.ok(!fijos.has(p.e), 'base repetido: ' + p.e);
+});
+
+test('el ajuste de intensidad solo se propone tras 3 respuestas iguales', () => {
+  const h = (sen, n) => ({ id: 'h' + n, d: '2027-01-0' + n, fin: '2027-01-0' + n + 'T10:00:00.000Z', tipo: 'FA', ok: true, sen });
+  const S = { entreno: { cfg: { niv: 1, dur: 15 }, hechos: [h('f', 1), h('f', 2)], cam: {}, cej: {} } };
+  const x = carga(S, '2027-01-04');
+  const sug = () => x.__ctx.entSugAj();
+  assert.equal(sug(), 0);
+  S.entreno.hechos.push(h('f', 3));
+  assert.equal(sug(), 1);
+  S.entreno.cfg.ajd = '2027-01-03T12:00:00.000Z';
+  assert.equal(sug(), 0, 'después de responder, se vuelve a contar');
+  S.entreno.hechos = [h('d', 4), h('d', 5), h('d', 6)];
+  assert.equal(sug(), -1);
+  S.entreno.cfg.aj = -2;
+  assert.equal(sug(), 0, 'en principiante con el ajuste al mínimo no se puede bajar más');
+  // El ajuste cambia las cantidades.
+  const v = aj => {
+    S.entreno.cfg.aj = aj;
+    return x.entSesion('FA', { d: '2027-01-04', semB: 1 }).pasos.find(p => p.k === 'pri').v;
+  };
+  assert.ok(v(1) > v(0));
 });

@@ -1469,8 +1469,8 @@ const ENT_SERIE = [
 const ENT_CAMBIO = 5; // segundos para cambiar de lado
 
 /* ---------- Lo guardado: S.entreno ----------
-   cfg: {dsem: [días 0-6], foco, niv (1-3), dur (min), mat: {manc, banda}, bajo (sin saltos), quitar: [ids], son (sonidos), ini (lunes en que empezó el bloque de 4 semanas), desde (día en que se creó el plan)}
-   hechos: [{id, d (día), at, fin, tipo, n, seg (segundos entrenando), ej (ejercicios hechos), g: [zonas], niv, dur, ok (completo), det: {ejercicio: [forma, cantidad, series hechas, series previstas]} (desde 12/2026)}]
+   cfg: {dsem: [días 0-6], foco, niv (1-3), dur (min), mat: {manc, banda}, bajo (sin saltos), quitar: [ids], son (sonidos), ini (lunes en que empezó el bloque de 4 semanas), desde (día en que se creó el plan), aj (ajuste de intensidad -2 a 2), ajd (cuándo se ajustó o se respondió a la propuesta)}
+   hechos: [{id, d (día), at, fin, tipo, n, seg (segundos entrenando), ej (ejercicios hechos), g: [zonas], niv, dur, ok (completo), det: {ejercicio: [forma, cantidad, series hechas, series previstas]} (desde 12/2026), sen (cómo le pareció: f fácil, b bien, d duro), mol (tuvo alguna molestia)}]
    cam: {día: tipo} (rutina cambiada para ese día), cej: {día: {ejercicio: el que lo sustituye}} (cambios de un día). */
 const ENT_CFG0 = { dsem: [0, 2, 4], foco: 'full', niv: 1, dur: 15, mat: {}, bajo: false, quitar: [], son: true, ini: null };
 function entDatos() {
@@ -1490,8 +1490,21 @@ const entCfg = () => {
   if (![15, 20, 30, 40].includes(+c.dur)) c.dur = 15;
   c.mat = c.mat && typeof c.mat === 'object' ? c.mat : {};
   c.quitar = Array.isArray(c.quitar) ? c.quitar : [];
+  c.aj = Math.min(2, Math.max(-2, Math.round(+c.aj || 0))); // ajuste de intensidad dentro del nivel (lo acepta ella)
   return c;
 };
+// Propuesta de ajuste según cómo le han parecido los últimos entrenos (nunca se aplica sola):
+// 1 subir, -1 bajar, 0 nada. Solo cuentan los entrenos desde el último ajuste o respuesta a la propuesta.
+const ENT_SEN = { f: 'Fácil', b: 'Bien', d: 'Duro' };
+function entSugAj(c = entCfg()) {
+  const U = ((S.entreno || {}).hechos || [])
+    .filter(h => h && h.sen && h.ok !== false && (!c.ajd || (h.fin || h.at || '') > c.ajd))
+    .slice(-3);
+  if (U.length < 3) return 0;
+  if (U.every(h => h.sen === 'f') && (c.aj < 2 || c.niv < 3)) return 1;
+  if (U.every(h => h.sen === 'd') && (c.aj > -2 || c.niv > 1)) return -1;
+  return 0;
+}
 // Nombre de un entreno hecho: el actual de su rutina (por si se ha renombrado) o el guardado.
 const entNom = h => (h && ENT_R[h.tipo] ? ENT_R[h.tipo].n : (h && h.n) || 'Entreno');
 const entHechos = () => ((S.entreno || {}).hechos || []).filter(h => h && h.d);
@@ -1507,14 +1520,19 @@ const entD = s => new Date(s + 'T12:00'),
   entLun = s => entMas(s, -((entD(s).getDay() + 6) % 7)),
   entDow = s => (entD(s).getDay() + 6) % 7,
   entNSem = s => Math.round((entD(entLun(s)) - entD('2024-01-01')) / 6048e5); // número de semana (para ir variando)
-// Semana del bloque de 4 (1 a 4) en que está «lun».
-const entSemBloque = (lun, c = entCfg()) => {
+// Semanas que han pasado desde que empezó el plan (el bloque de 4 semanas empieza cuando se crea el plan).
+const entBloqueN = (lun, c = entCfg()) => {
   let ini = c.ini && /^\d{4}-\d\d-\d\d$/.test(c.ini) ? entLun(c.ini) : lun;
   // Si en la semana en que se creó el plan ya no quedaba ningún entreno, el bloque empieza la siguiente.
   if (!entPlan(ini, c).length) ini = entMas(ini, 7);
-  const n = Math.max(0, Math.round((entD(lun) - entD(ini)) / 6048e5));
-  return (n % 4) + 1;
+  return Math.max(0, Math.round((entD(lun) - entD(ini)) / 6048e5));
 };
+// Semana del bloque de 4 (1 a 4) en que está «lun», y número de bloque (0, 1, 2…).
+const entSemBloque = (lun, c = entCfg()) => (entBloqueN(lun, c) % 4) + 1,
+  entNBloque = (lun, c = entCfg()) => Math.floor(entBloqueN(lun, c) / 4);
+// Qué toca cada semana del bloque: adaptarse, subir dos semanas y una semana más suave para recuperar.
+const ENT_FASE = ['Adaptación', 'Progresión', 'Progresión', 'Semana suave'],
+  ENT_FASE_PLUS = [0, 1, 2, 0];
 
 /* ---------- Plan de una semana ----------
    Lista de entrenos previstos [{d, tipo, i}] y su estado: hecho (con qué entreno), pendiente o perdido.
@@ -1613,7 +1631,7 @@ function entCands(pat, fase, c, suave) {
 // Duración de un ejercicio (segundos) y lo que se ve: segundos o repeticiones.
 function entCuanto(e, c, semB, suave) {
   const S0 = ENT_SERIE[c.niv - 1],
-    plus = semB - 1,
+    plus = (ENT_FASE_PLUS[semB - 1] || 0) + (c.aj || 0),
     seg = e.ms / (e.rc || 1) / 1000;
   if (suave || (e.fase.includes('est') && !e.fase.includes('pri'))) {
     const s = e.f === 'lt' || e.f === 'l' ? 25 : 40;
@@ -1678,6 +1696,34 @@ function entMaterial(ids) {
   });
   return [...L];
 }
+// Ejercicios fijos («base») de cada rutina durante un bloque de 4 semanas: los primeros huecos de cada rutina no
+// cambian en todo el bloque, para poder ver si se progresa en ellos; el resto va variando cada semana.
+const ENT_NFIJOS = 4,
+  ENT_ANC = new Map();
+function entAnclas(c, blq) {
+  const k = blq + '|' + c.niv + '|' + JSON.stringify(c.mat || null);
+  if (ENT_ANC.has(k)) return ENT_ANC.get(k);
+  const todos = new Set(),
+    res = {};
+  Object.keys(ENT_R).forEach(tipo => {
+    const R = ENT_R[tipo];
+    if (R.suave) return (res[tipo] = []);
+    const mios = new Set();
+    res[tipo] = R.sl.slice(0, ENT_NFIJOS).map((pat, j) => {
+      const L = entCands(pat, 'pri', c, false);
+      if (!L.length) return null;
+      const orden = L.map((_, i) => L[(entHash(tipo) + blq * 13 + j * 5 + i) % L.length]),
+        // Mejor uno que no sea fijo en otra rutina (para no repetirlo en la semana); si no queda, uno que no esté ya en esta.
+        e = orden.find(x => !todos.has(x.id) && !mios.has(x.id)) || orden.find(x => !mios.has(x.id));
+      if (!e) return null;
+      mios.add(e.id);
+      todos.add(e.id);
+      return e.id;
+    });
+  });
+  ENT_ANC.set(k, res);
+  return res;
+}
 function entSesion(tipo, o = {}) {
   const c = o.cfg || entCfg(),
     dur = o.dur || c.dur,
@@ -1685,32 +1731,50 @@ function entSesion(tipo, o = {}) {
     hoy = o.d || TD(),
     lun = entLun(hoy),
     semB = o.semB || entSemBloque(lun, c),
+    blq = o.blq != null ? o.blq : entNBloque(lun, c),
     sem = entNSem(hoy),
     suave = !!R.suave,
     S0 = ENT_SERIE[c.niv - 1],
     prev = o.prev || entSemUsados(hoy, c, dur),
     semilla = entHash(tipo) + sem * 7 + (o.vez || 0) * 3;
-  const usados = new Set();
+  const usados = new Set(),
+    AN = suave ? {} : entAnclas(c, blq),
+    fijos = AN[tipo] || [],
+    // Los fijos de las rutinas de esta semana no salen en los huecos que van variando.
+    fijSem = new Set(
+      (o.plan || entPlan(lun, c))
+        .flatMap(x => AN[x.tipo] || [])
+        .concat(fijos)
+        .filter(Boolean)
+    );
   // Para cada hueco, el primero libre de su lista (que va rotando con la semana): mejor uno que no haya salido esta semana.
   const elegir = (pat, j) => {
     const L = entCands(pat, 'pri', c, suave);
     if (!L.length) return null;
-    const orden = L.map((_, k) => L[(semilla + j * 5 + k) % L.length]);
-    return orden.find(e => !usados.has(e.id) && !prev.has(e.id)) || orden.find(e => !usados.has(e.id)) || null;
+    const orden = L.map((_, k) => L[(semilla + j * 5 + k) % L.length]),
+      libre = e => !usados.has(e.id);
+    return (
+      orden.find(e => libre(e) && !prev.has(e.id) && !fijSem.has(e.id)) ||
+      orden.find(e => libre(e) && !fijSem.has(e.id)) ||
+      orden.find(libre) ||
+      null
+    );
   };
   const pri = [],
     cej = ((S.entreno || {}).cej || {})[hoy] || {};
   R.sl.forEach((pat, j) => {
-    let e = elegir(pat, j);
+    const f = j < ENT_NFIJOS && fijos[j] && entEj(fijos[j]);
+    let e = f && entVale(f, c) && !usados.has(f.id) ? f : elegir(pat, j);
     // Ejercicio cambiado a mano para este día.
     const n = e && cej[e.id] && entEj(cej[e.id]);
     if (n && entVale(n, c) && !usados.has(n.id)) e = n;
     if (e) {
       usados.add(e.id);
-      pri.push({ k: 'pri', e: e.id, ...entCuanto(e, c, semB, suave) });
+      pri.push({ k: 'pri', e: e.id, ...entCuanto(e, c, semB, suave), ...(e === f ? { fijo: 1 } : {}) });
     }
   });
-  const d = suave ? 10 : S0.d,
+  // En la semana suave del bloque, algo más de descanso.
+  const d = suave ? 10 : S0.d + (semB === 4 ? 5 : 0),
     dr = suave ? 20 : S0.dr,
     M = dur * 60 - 10;
   // Se elige cuántos ejercicios (k) y cuántas rondas (r) llenan mejor el tiempo, premiando la variedad (más ejercicios)
@@ -1746,6 +1810,7 @@ function entSesion(tipo, o = {}) {
     dur,
     niv: c.niv,
     semB,
+    fase: suave ? '' : ENT_FASE[semB - 1],
     pasos,
     seg,
     min: Math.round(seg / 60),

@@ -96,12 +96,12 @@ function entHeroHTML() {
   const lista = ejs
     .map(
       p =>
-        `<button class="entec" data-a="entej" data-i="${p.e}|${tipo}|${d}|"><span class="entecf">${edCaja('mini', ` data-ej="${p.e}" data-quieto`)}</span><b>${esc(entEj(p.e).n)}</b><small>${entValTxt(p)}</small></button>`
+        `<button class="entec" data-a="entej" data-i="${p.e}|${tipo}|${d}|"><span class="entecf">${p.fijo ? '<span class="entfijo" title="Se repite las 4 semanas del bloque para ver cómo progresas">Base</span>' : ''}${edCaja('mini', ` data-ej="${p.e}" data-quieto`)}</span><b>${esc(entEj(p.e).n)}</b><small>${entValTxt(p)}</small></button>`
     )
     .join('');
   return `${entSemTira()}<div class="enthero"><div class="entfig">${edCaja('', ` data-ej="${esc(s.foto)}"`)}<span class="entbadge">${badge}</span></div>
-    <div class="entb"><div class="enttit"><small>${esc(R.s)} · Semana ${s.semB} de 4</small><h3>${esc(R.n)}</h3></div><div class="entkpi"><div><b>${s.min}</b><small>Minutos</small></div><div><b>${s.nEj}</b><small>Ejercicios</small></div><div><b>${s.rondas}</b><small>${s.rondas === 1 ? 'Ronda' : 'Rondas'}</small></div></div>
-    <div class="entz">${s.g.map(entChipG).join('')}</div>${entMatHTML(s.mat)}${nota}
+    <div class="entb"><div class="enttit"><small>${esc(R.s)}${s.fase ? ` · Semana ${s.semB} de 4 · ${s.fase}` : ''}</small><h3>${esc(R.n)}</h3></div><div class="entkpi"><div><b>${s.min}</b><small>Minutos</small></div><div><b>${s.nEj}</b><small>Ejercicios</small></div><div><b>${s.rondas}</b><small>${s.rondas === 1 ? 'Ronda' : 'Rondas'}</small></div></div>
+    <div class="entz">${s.g.map(entChipG).join('')}</div>${entMatHTML(s.mat)}${s.semB === 4 && s.fase ? '<div class="entnota">Semana suave: algo menos de esfuerzo para recuperar y empezar el siguiente bloque con más fuerza.</div>' : ''}${nota}
     <div class="seg entdur" role="group" aria-label="Duración">${durs}</div>
     <button class="entgo" data-a="entgo" data-i="${tipo}|${d}">${I('play', 'fill')} ${t.modo === 'descanso' ? 'ENTRENAR HOY' : 'EMPEZAR'}</button></div></div>
     <div class="entsec2"><b>Ejercicios${s.rondas > 1 ? ` <span class="mu">× ${s.rondas} rondas</span>` : ''}</b><button class="link entver" data-a="entver" data-i="${tipo}|${d}">Ver todos</button></div>
