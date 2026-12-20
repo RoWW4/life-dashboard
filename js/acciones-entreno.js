@@ -346,6 +346,18 @@ function entPintaFin() {
     <p class="mu entfint">${h.ok ? 'Ya está apuntado en tu calendario y cuenta para tu objetivo de la semana.' : 'Se ha guardado lo que has hecho, pero no cuenta como entreno completo.'}</p>
     <button class="entgo" data-a="entpok">HECHO</button>`;
 }
+// Detalle por ejercicio para poder ver la evolución: {id: [forma, cantidad por serie, series hechas, series previstas]}
+// (forma: r repeticiones, l repeticiones por lado, t segundos, lt segundos por lado).
+function entDetalle() {
+  const det = {};
+  ENR.pasos.forEach((p, j) => {
+    if (!entEsEj(p) || p.k !== 'pri') return;
+    const x = (det[p.e] = det[p.e] || [p.f, p.v, 0, 0]);
+    x[3]++;
+    if (ENR.hechos.includes(j)) x[2]++;
+  });
+  return det;
+}
 // Guarda el entreno (ok = completo) y enseña la pantalla final.
 function entGuardar(ok) {
   if (!ENR) return;
@@ -364,7 +376,8 @@ function entGuardar(ok) {
       g,
       niv: ENR.niv,
       dur: ENR.dur,
-      ok: !!ok
+      ok: !!ok,
+      det: entDetalle()
     };
   entDatos().hechos.push(h);
   save();
@@ -684,7 +697,22 @@ Object.assign(A, {
     entRunGuardar();
     entPinta();
   },
-  entpsig: () => entAvanza(false),
+  entpsig: () => {
+    if (!ENR) return;
+    // En los ejercicios por lado, «Hecho» en el primer lado pasa al cambio de lado y, en el cambio, al segundo lado
+    // (no se salta el segundo lado).
+    const p = ENR.pasos[ENR.i],
+      now = ENR.pau || Date.now(),
+      F = entEsEj(p) ? entFase(p, now - ENR.ini) : {};
+    if (F.lado === 1 || F.cambio) {
+      const lado = p.f === 'l' ? p.v * entRt(entEj(p.e)) : p.v * 1000;
+      ENR.ini = now - lado - (F.cambio ? ENT_CAMBIO * 1000 : 0);
+      ENR._rk = null;
+      entRunGuardar();
+      return entVivo();
+    }
+    entAvanza(false);
+  },
   entpant: () => {
     if (!ENR) return;
     let j = ENR.i - 1;
