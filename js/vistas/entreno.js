@@ -172,7 +172,7 @@ function entHistHTML() {
       ? sel
           .map(
             h =>
-              `<li class="entli"><span class="entpli">${I(h.ok === false ? 'clock' : 'check', 'sm')}</span><div><b>${esc(h.n || 'Entreno')}</b><span class="mu">${entMin(h.seg)} min · ${h.ej || 0} ejercicios${h.ok === false ? ' · A medias' : ''}</span><div class="entz">${(
+              `<li class="entli"><span class="entpli">${I(h.ok === false ? 'clock' : 'check', 'sm')}</span><div><b>${esc(entNom(h))}</b><span class="mu">${entMin(h.seg)} min · ${h.ej || 0} ejercicios${h.ok === false ? ' · A medias' : ''}</span><div class="entz">${(
                 h.g || []
               )
                 .filter(g => ENT_G[g])
@@ -235,7 +235,7 @@ function entUnir() {
           start_at: h.at,
           end_at: h.fin || null,
           type: 'STRENGTH_TRAINING',
-          name: h.n,
+          name: entNom(h),
           dur_min: entMin(h.seg),
           kcal: null,
           dist_m: null,

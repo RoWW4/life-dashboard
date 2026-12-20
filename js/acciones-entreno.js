@@ -318,7 +318,7 @@ function entPintaFin() {
     h = ENR.fin,
     sem = entSemana(entLun(TD()));
   pf.className = 'entpf fin';
-  pf.innerHTML = `<div class="entfinc"><div class="entfinok">${I('check')}</div><b>${h.ok ? '¡Entreno completado!' : 'Entreno guardado'}</b><span>${esc(h.n)}</span></div>`;
+  pf.innerHTML = `<div class="entfinc"><div class="entfinok">${I('check')}</div><b>${h.ok ? '¡Entreno completado!' : 'Entreno guardado'}</b><span>${esc(entNom(h))}</span></div>`;
   pb.innerHTML = `<div class="entsts fin"><div class="entst"><b>${entMin(h.seg)}</b><span>Minutos</span></div><div class="entst"><b>${h.ej}</b><span>Ejercicios</span></div><div class="entst"><b>${sem.hechos}/${sem.plan.length}</b><span>Esta semana</span></div></div>
     <div class="entz">${(h.g || [])
       .filter(g => ENT_G[g])
@@ -520,7 +520,7 @@ function entPlanVentana() {
 // Ficha de un entreno hecho (al tocarlo en Actividad).
 function entFichaHecho(h) {
   const hora = h.at ? new Date(h.at).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' }) : '';
-  modal(`<div class="entverh"><h3>${I('dumbbell')} ${esc(h.n || 'Entreno')}</h3><button class="ib" data-close aria-label="Cerrar">${I('x')}</button></div>
+  modal(`<div class="entverh"><h3>${I('dumbbell')} ${esc(entNom(h))}</h3><button class="ib" data-close aria-label="Cerrar">${I('x')}</button></div>
     <div class="mu">${cap(entCuando(h.d))}${hora ? ' · ' + hora : ''} · ${ENT_NIV[(h.niv || 1) - 1]}</div>
     <div class="entsts fin"><div class="entst"><b>${entMin(h.seg)}</b><span>Minutos</span></div><div class="entst"><b>${h.ej || 0}</b><span>Ejercicios</span></div></div>
     <div class="entz">${(h.g || [])

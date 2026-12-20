@@ -1262,25 +1262,25 @@ const ENT_G = {
    gemelo, emp empujar, tir espalda, hom hombros, bra brazos, core abdomen, corel abdomen lateral, card cardio suave, mov movilidad). */
 const ENT_R = {
   FA: {
-    n: 'Cuerpo entero A',
+    n: 'Full body A',
     s: 'Más piernas',
     ic: 'dumbbell',
     sl: ['sent', 'emp', 'cad', 'core', 'tir', 'zanc', 'hom', 'corel', 'glu', 'bra', 'sent', 'card']
   },
   FB: {
-    n: 'Cuerpo entero B',
+    n: 'Full body B',
     s: 'Más glúteos y espalda',
     ic: 'dumbbell',
     sl: ['cad', 'tir', 'zanc', 'core', 'emp', 'glu', 'hom', 'corel', 'tir', 'sent', 'bra', 'card']
   },
   FC: {
-    n: 'Cuerpo entero C',
+    n: 'Full body C',
     s: 'Más abdomen y brazos',
     ic: 'dumbbell',
     sl: ['core', 'emp', 'sent', 'bra', 'corel', 'tir', 'glu', 'hom', 'zanc', 'core', 'cad', 'card']
   },
   FD: {
-    n: 'Cuerpo entero D',
+    n: 'Full body D',
     s: 'Más hombros y piernas',
     ic: 'dumbbell',
     sl: ['zanc', 'hom', 'sent', 'tir', 'glu', 'emp', 'core', 'bra', 'cad', 'corel', 'hom', 'card']
@@ -1314,13 +1314,13 @@ const ENT_R = {
 /* Objetivo de la semana: qué rutina toca cada día según cuántos días se entrena. */
 const ENT_FOCO = {
   full: {
-    n: 'Cuerpo entero',
+    n: 'Full body',
     d: 'Todo el cuerpo cada día, con cuatro rutinas que se van turnando.',
     q: { 2: ['FA', 'FB'], 3: ['FA', 'FB', 'FC'], 4: ['FA', 'FB', 'FC', 'FD'], 5: ['FA', 'FB', 'FC', 'FD', 'AB'] }
   },
   pier: {
     n: 'Piernas y glúteos',
-    d: 'Más días de piernas y glúteos, y alguno de cuerpo entero para no descuidar el resto.',
+    d: 'Más días de piernas y glúteos, y alguno de full body para no descuidar el resto.',
     q: { 2: ['PG', 'FB'], 3: ['PG', 'FC', 'PG'], 4: ['PG', 'AR', 'PG', 'AB'], 5: ['PG', 'AR', 'PG', 'AB', 'FB'] }
   },
   core: {
@@ -1373,6 +1373,8 @@ const entCfg = () => {
   c.quitar = Array.isArray(c.quitar) ? c.quitar : [];
   return c;
 };
+// Nombre de un entreno hecho: el actual de su rutina (por si se ha renombrado) o el guardado.
+const entNom = h => (h && ENT_R[h.tipo] ? ENT_R[h.tipo].n : (h && h.n) || 'Entreno');
 const entHechos = () => ((S.entreno || {}).hechos || []).filter(h => h && h.d);
 
 /* ---------- Fechas ---------- */
