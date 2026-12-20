@@ -89,9 +89,9 @@ const entReloj = s => {
   return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
 };
 // Estado del paso actual a «el» ms de empezar: lado, repeticiones y tiempo que queda.
-function entClink() {
-  entPip(1320, 0.12, 0, 0.12);
-  entPip(1980, 0.09, 0, 0.06);
+function entClink(cuando = 0) {
+  entPip(1320, 0.12, cuando, 0.12);
+  entPip(1980, 0.09, cuando, 0.06);
 }
 
 function entFase(p, el) {
@@ -250,17 +250,22 @@ function entVivo() {
   if (svg && svg._ej) {
     svg._pausa = !!ENR.pau || !!F.cambio;
     const fase = F.cambio ? 'c' : F.lado || 0;
-    if (svg._fase !== fase) {
+    const t0 = performance.now() - (F.elL || 0);
+    if (svg._fase !== fase || (F.elL != null && !svg._pausa && Math.abs(svg._t0 - t0) > 60)) {
       svg._fase = fase;
-      svg._t0 = performance.now() - (F.elL || 0);
+      svg._t0 = t0;
     }
   }
-  // «Clink» en cada repetición terminada, para seguir el ritmo sin mirar la pantalla.
-  if (entEsEj(p) && F.rep && (p.f === 'r' || p.f === 'l')) {
-    const k = ENR.i + '-' + (F.lado || 0);
-    if (!ENR.pau && ENR._rk === k && F.rep > ENR._rn) entClink();
-    ENR._rk = k;
-    ENR._rn = F.rep;
+  // «Clink» justo al terminar cada repetición (cuando el dibujo vuelve a la postura del principio), para seguir
+  // el ritmo sin mirar la pantalla. Se programa con el reloj del audio para que caiga en el momento exacto.
+  if (!ENR.pau && entEsEj(p) && F.rep && F.rep < p.v && (p.f === 'r' || p.f === 'l')) {
+    const rt = entRt(entEj(p.e)),
+      falta = rt - (F.elL % rt),
+      k = ENR.i + '-' + (F.lado || 0) + '-' + F.rep;
+    if (falta <= 400 && ENR._rk !== k) {
+      ENR._rk = k;
+      entClink(falta / 1000);
+    }
   }
   // Pitidos de los 3 últimos segundos (en los pasos por tiempo, en cada lado y en los descansos).
   const qs = Math.ceil((F.cambio || F.lado ? F.qL : F.queda) / 1000);
