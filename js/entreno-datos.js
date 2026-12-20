@@ -191,7 +191,7 @@ const ENT_EJ = [
     fase: ['pri'],
     f: 'r',
     niv: 1,
-    ms: 2800,
+    ms: 3200,
     k: [
       edS({ x: 146, y: EP - 88, t: 182, h: -4, ln: [150, EP, -1], lf: [144, EP, -1], an: [8, 4], af: [4, 0] }),
       edS({ x: 114, y: EP - 50, t: 140, h: 28, ln: [150, EP, -1], lf: [144, EP, -1], an: [95, 92], af: [90, 88] })
@@ -206,7 +206,7 @@ const ENT_EJ = [
     fase: ['pri'],
     f: 'r',
     niv: 1,
-    ms: 2800,
+    ms: 3200,
     k: [
       edFr({ x: 150, y: EP - 86, ln: [120, EP, -1], lf: [180, EP, 1], ...ED_PECHO_F(EP - 86 - 40) }),
       edFr({ x: 150, y: EP - 50, ln: [120, EP, -1], lf: [180, EP, 1], ...ED_PECHO_F(EP - 50 - 40) })
@@ -287,7 +287,7 @@ const ENT_EJ = [
     fase: ['pri'],
     f: 'r',
     niv: 1,
-    ms: 2800,
+    ms: 3200,
     k: [
       edS({ ...ED_BOCARRIBA, ln: [192, EP, -1], lf: [186, EP, -1], an: [92, 90], af: [90, 88] }),
       edS({ ...ED_BOCARRIBA, y: EG - 44, t: 300, h: -22, ln: [192, EP, -1], lf: [186, EP, -1], an: [66, 92], af: [64, 90] })
@@ -537,7 +537,7 @@ const ENT_EJ = [
       f: 'r',
       niv: 2,
       rm: 0.7,
-      ms: 2600,
+      ms: 3000,
       k: [
         edS({ ...A, h: -8, ln: [A.lp, A.lp], lf: [A.lp - 1, A.lp - 1], an: [194, EM, 1], af: [189, EM, 1] }),
         edS({ ...B, h: -8, ln: [B.lp, B.lp], lf: [B.lp - 1, B.lp - 1], an: [194, EM, 1], af: [189, EM, 1] })
@@ -557,7 +557,7 @@ const ENT_EJ = [
       f: 'r',
       niv: 1,
       rm: 0.8,
-      ms: 2600,
+      ms: 3000,
       k: [
         edS({ ...A, h: -10, pd: 60, ln: [A.lp, -118], lf: [A.lp - 1, -122], an: [194, EM, 1], af: [190, EM, 1] }),
         edS({ ...B, h: -10, pd: 60, ln: [B.lp, -128], lf: [B.lp - 1, -132], an: [194, EM, 1], af: [190, EM, 1] })
@@ -581,7 +581,7 @@ const ENT_EJ = [
       fase: ['pri'],
       f: 'r',
       niv: 1,
-      ms: 2600,
+      ms: 3000,
       op: { pared: { x: 238, d: 'd' } },
       k: [pose(19), pose(31)]
     };
@@ -906,7 +906,7 @@ const ENT_EJ = [
       fase: ['pri'],
       f: 'r',
       niv: 1,
-      ms: 2600,
+      ms: 3000,
       op: { caja: [216, 272, 176] },
       k: [
         edS({ ...A, h: -6, ln: [A.lp, A.lp], lf: [A.lp - 1, A.lp - 1], an: [228, 176, 1], af: [223, 176, 1] }),
@@ -927,7 +927,7 @@ const ENT_EJ = [
       f: 'r',
       niv: 2,
       rm: 0.8,
-      ms: 2600,
+      ms: 3000,
       k: [
         edS({ ...A, h: -10, pd: 60, ln: [A.lp, -118], lf: [A.lp - 1, -122], an: [194, EM, 1], af: [191, EM, 1] }),
         edS({ ...B, h: -10, pd: 60, ln: [B.lp, -128], lf: [B.lp - 1, -132], an: [194, EM, 1], af: [191, EM, 1] })
@@ -1241,7 +1241,125 @@ const ENT_EJ = [
       edFr({ x: 150, y: EG - 14, t: 186, h: 4, ln: [134, EG - 2, -1], lf: [166, EG - 2, 1], an: [-30, -80], af: [10, -64] }),
       edFr({ x: 150, y: EG - 14, t: 174, h: -4, ln: [134, EG - 2, -1], lf: [166, EG - 2, 1], an: [-10, 64], af: [30, 80] })
     ]
-  }
+  },
+  // ---- Más difíciles (nivel avanzado) ----
+  (() => {
+    // Pies sobre un cajón: el peso carga más en el pecho y los hombros.
+    const [fx, fy] = edPie(194, EM - EL.ua - EL.fa, -5),
+      A = edRecto(fx, fy, -5),
+      B = edRecto(fx, fy, -15);
+    return {
+      id: 'flexdecl',
+      n: 'Flexión con pies en alto',
+      c: 'Pies sobre un cajón o un sofá y manos en el suelo bajo los hombros. Baja el pecho con el cuerpo recto y empuja.',
+      g: ['pecho', 'hom', 'bra', 'core'],
+      pat: ['emp'],
+      fase: ['pri'],
+      f: 'r',
+      niv: 3,
+      rm: 0.6,
+      ms: 3000,
+      op: { caja: [Math.round(fx) - 30, Math.round(fx) + 16, Math.round(fy) + 4] },
+      k: [
+        edS({ ...A, h: -8, ln: [A.lp, A.lp], lf: [A.lp - 1, A.lp - 1], an: [196, EM, 1], af: [191, EM, 1] }),
+        edS({ ...B, h: -8, ln: [B.lp, B.lp], lf: [B.lp - 1, B.lp - 1], an: [196, EM, 1], af: [191, EM, 1] })
+      ]
+    };
+  })(),
+  (() => {
+    const A = edRecto(fxL(), EP, 22),
+      B = edRecto(fxL(), EP, 7);
+    function fxL() {
+      return edPie(190, EM - EL.ua - EL.fa, 22)[0];
+    }
+    const k = (P, d) => edS({ ...P, h: -8, ln: [P.lp, P.lp], lf: [P.lp - 1, P.lp - 1], an: [194, EM, 1], af: [189, EM, 1] });
+    return {
+      id: 'flexlenta',
+      n: 'Flexión lenta con pausa',
+      c: 'Como una flexión, pero baja despacio, aguanta un momento abajo sin apoyar el pecho y sube con fuerza.',
+      g: ['pecho', 'bra', 'hom', 'core'],
+      pat: ['emp'],
+      fase: ['pri'],
+      f: 'r',
+      niv: 3,
+      rm: 0.5,
+      ms: 4500,
+      k: [k(A), k(B), k(B)]
+    };
+  })(),
+  {
+    id: 'sentlenta',
+    n: 'Sentadilla con pausa',
+    c: 'Baja despacio a la sentadilla, aguanta un momento abajo con la espalda recta y sube empujando con los talones.',
+    g: ['pier', 'glu'],
+    pat: ['sent'],
+    fase: ['pri'],
+    f: 'r',
+    niv: 2,
+    rm: 0.7,
+    ms: 4500,
+    k: [
+      edS({ x: 146, y: EP - 88, t: 182, h: -4, ln: [150, EP, -1], lf: [144, EP, -1], an: [80, 78], af: [76, 74] }),
+      edS({ x: 112, y: EP - 46, t: 140, h: 28, ln: [150, EP, -1], lf: [144, EP, -1], an: [95, 92], af: [90, 88] }),
+      edS({ x: 112, y: EP - 46, t: 140, h: 28, ln: [150, EP, -1], lf: [144, EP, -1], an: [95, 92], af: [90, 88] })
+    ]
+  },
+  {
+    id: 'pistolcaja',
+    n: 'Sentadilla a una pierna',
+    c: 'De espaldas a una silla o cajón, con una pierna estirada delante. Baja con la otra hasta rozar el asiento y sube sin impulsarte.',
+    g: ['pier', 'glu', 'core'],
+    pat: ['sent'],
+    fase: ['pri'],
+    f: 'l',
+    niv: 3,
+    rm: 0.6,
+    ms: 3600,
+    op: { caja: [66, 116, 166] },
+    k: [
+      edS({ x: 140, y: EP - 88, t: 178, h: -4, ln: [146, EP, -1], lf: [210, EP - 44, -1], an: [80, 78], af: [76, 74] }),
+      edS({ x: 112, y: 160, t: 150, h: 18, ln: [146, EP, -1], lf: [198, EP - 30, -1], an: [95, 92], af: [90, 88] })
+    ]
+  },
+  {
+    id: 'vup',
+    n: 'Navaja',
+    c: 'Boca arriba con brazos y piernas estirados. Sube a la vez el tronco y las piernas hasta tocar o acercar las manos a los pies, y baja despacio.',
+    g: ['core'],
+    pat: ['core'],
+    fase: ['pri'],
+    f: 'r',
+    niv: 3,
+    rm: 0.6,
+    ms: 3200,
+    k: [
+      edS({ ...ED_BOCARRIBA, ln: [100, 100], lf: [99, 99], an: [252, 254], af: [250, 252] }),
+      edS({ ...ED_BOCARRIBA, y: EG - 12, t: 220, h: 10, ln: [138, 138], lf: [137, 137], an: [140, 140], af: [138, 138] })
+    ]
+  },
+  (() => {
+    // Arriba, como la plancha lateral; abajo, el hombro se queda donde está y baja la cadera.
+    const b = edRecto(60, EP, 17),
+      hy = b.y + 14,
+      sh = [b.x + Math.sin((b.t * Math.PI) / 180) * EL.tor, b.y + Math.cos((b.t * Math.PI) / 180) * EL.tor],
+      a = { x: b.x + 1, y: hy, t: edAng(sh[0] - b.x - 1, sh[1] - hy), lp: edAng(60 - b.x - 1, EP - hy) };
+    return {
+      id: 'planlatcad',
+      n: 'Plancha lateral con elevación de cadera',
+      c: 'En plancha lateral sobre el antebrazo. Baja la cadera casi hasta el suelo y súbela hasta dejar el cuerpo recto.',
+      g: ['core', 'glu'],
+      pat: ['corel'],
+      fase: ['pri'],
+      f: 'l',
+      niv: 3,
+      rm: 0.7,
+      ms: 2800,
+      k: [
+        edFr({ ...a, h: -10, ln: [a.lp, a.lp], lf: [a.lp, a.lp], an: [-70, -70], af: [0, 70] }),
+        edFr({ ...b, h: -10, ln: [b.lp, b.lp], lf: [b.lp, b.lp], an: [-70, -70], af: [0, 70] })
+      ]
+    };
+  })()
 ];
 ENT_EJ.find(e => e.id === 'escaladorl').k = ENT_EJ.find(e => e.id === 'escalador').k;
 const ENT_POR_ID = Object.fromEntries(ENT_EJ.map(e => [e.id, e]));
@@ -1581,13 +1699,16 @@ function entSesion(tipo, o = {}) {
   const d = suave ? 10 : S0.d,
     dr = suave ? 20 : S0.dr,
     M = dur * 60 - 10;
-  // Se elige cuántos ejercicios (k) y cuántas rondas (r) llenan mejor el tiempo, premiando la variedad (más ejercicios).
+  // Se elige cuántos ejercicios (k) y cuántas rondas (r) llenan mejor el tiempo, premiando la variedad (más ejercicios)
+  // y que trabajen todas las zonas; y, como recomiendan las guías de fuerza, 2 o 3 series de cada ejercicio (rondas)
+  // mejor que una sola.
   const tDe = (r, k) => r * pri.slice(0, k).reduce((a, p) => a + p.s + d, 0) - d + (r - 1) * (dr - d);
+  const zonas = k => new Set(pri.slice(0, k).flatMap(p => entEj(p.e).g)).size;
   let mejor = { r: 1, k: Math.min(4, pri.length), p: -1e9 };
-  for (let r = 1; r <= 5; r++)
+  for (let r = 1; r <= 3; r++)
     for (let k = Math.min(4, pri.length); k <= pri.length; k++) {
       const t = tDe(r, k),
-        p = t <= M * 1.08 ? -Math.abs(M - t) + k * 30 : -1e6 - t;
+        p = t <= M * 1.08 ? -Math.abs(M - t) + k * 30 + (r >= 2 && !suave ? 400 : 0) + zonas(k) * 60 : -1e6 - t;
       if (p > mejor.p) mejor = { r, k, p };
     }
   const ronda = pri.slice(0, mejor.k),
