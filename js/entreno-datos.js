@@ -389,7 +389,7 @@ const ENT_EJ = [
       tm: 0.7,
       ms: 4000,
       k: [
-        edFr({ ...b, h: -10, ln: [b.lp, b.lp], lf: [b.lp, b.lp], an: [-70, -70], af: [0, 70] }),
+        edFr({ ...b, h: -10, ln: [b.lp, b.lp], lf: [b.lp, b.lp], an: [178, 178], af: [0, 70] }),
         edFr({ ...b, y: b.y - 1, h: -10, ln: [b.lp, b.lp], lf: [b.lp, b.lp], an: [178, 178], af: [0, 70] })
       ]
     };
@@ -408,7 +408,7 @@ const ENT_EJ = [
       tm: 0.7,
       ms: 4000,
       k: [
-        edFr({ ...b, h: -10, ln: [b.lp, -96], lf: [b.lp, -92], an: [-60, -60], af: [0, 70] }),
+        edFr({ ...b, h: -10, ln: [b.lp, -96], lf: [b.lp, -92], an: [178, 178], af: [0, 70] }),
         edFr({ ...b, y: b.y - 1, h: -10, ln: [b.lp, -96], lf: [b.lp, -92], an: [178, 178], af: [0, 70] })
       ]
     };
