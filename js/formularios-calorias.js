@@ -2,16 +2,17 @@
 /* Ventanas de la pestaña «Calorías» (vistas/calorias.js): añadir lo comido (buscar, recientes, tus alimentos,
    escanear o «rápido»), elegir la cantidad, editar un apunte, crear un alimento y calcular el objetivo. */
 
-/* Alimentos que se han apuntado en los últimos 30 días (el último de cada nombre), los más usados primero. */
-function nuRecent() {
+/* Alimentos que se han apuntado en los últimos 60 días en la comida m (o en todas, sin m), el último de cada nombre,
+   los más usados primero. Así en Desayuno no salen los de la Cena. */
+function nuRecent(m) {
   const c = new Map(),
     dia = NU().dia;
   Object.keys(dia)
-    .filter(d => d >= addD(TD(), -30))
+    .filter(d => d >= addD(TD(), -60))
     .sort()
     .forEach(d =>
       dia[d].forEach(x => {
-        if (!x.b) return;
+        if (!x.b || (m && x.m !== m)) return;
         const k = nt(x.n),
           o = c.get(k);
         c.set(k, { x, n: (o ? o.n : 0) + 1 });
@@ -94,15 +95,17 @@ function nuAdd(m = nuMealNow()) {
   };
   const paint = () => {
     const k = nt(q).trim(),
-      rec = nuRecent(),
+      rec = nuRecent(meal),
       mis = NU().mis,
       tab = NU_FOOD.map(nuFromTab);
     byId.clear();
-    [...rec, ...mis, ...tab].forEach(f => byId.set(f.id, f));
+    // Al buscar, también lo apuntado en otras comidas (detrás de lo de esta).
+    const recAll = k ? nuRecent() : [];
+    [...recAll, ...rec, ...mis, ...tab].forEach(f => byId.set(f.id, f));
     const hit = f => nt(f.n).includes(k);
     if (k) {
       const seen = new Set(),
-        L = [...rec, ...mis, ...tab].filter(f => hit(f) && !seen.has(nt(f.n)) && seen.add(nt(f.n))).slice(0, 40);
+        L = [...rec, ...recAll, ...mis, ...tab].filter(f => hit(f) && !seen.has(nt(f.n)) && seen.add(nt(f.n))).slice(0, 40);
       list.innerHTML =
         (L.length ? L.map(f => nuRow(f, nuSub(f))).join('') : '') +
         `<h4 class="ckgh2">${I('shopping-cart', 'sm')} En supermercados</h4><div class="nuoff">${k.length < 3 ? '<p class="mu cksm">Escribe un poco más para buscar productos de supermercado.</p>' : '<p class="mu cksm nuoffw">Buscando productos…</p>'}</div>`;
@@ -112,7 +115,7 @@ function nuAdd(m = nuMealNow()) {
     }
     list.innerHTML =
       (rec.length
-        ? `<h4 class="ckgh2">${I('clock', 'sm')} Recientes</h4>${rec
+        ? `<h4 class="ckgh2">${I('clock', 'sm')} Recientes en ${NU_MEAL.find(x => x[0] === meal)[1]}</h4>${rec
             .slice(0, 8)
             .map(f => nuRow(f, nuSub(f)))
             .join('')}`
@@ -164,7 +167,7 @@ function nuAdd(m = nuMealNow()) {
     if (mb) {
       meal = mb.dataset.m;
       o.querySelectorAll('[data-m]').forEach(b => b.classList.toggle('on', b === mb));
-      return;
+      return paint(); // los recientes cambian con la comida
     }
     const fb = e.target.closest('[data-f]');
     if (fb) {
