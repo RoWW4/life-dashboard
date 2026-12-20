@@ -614,7 +614,7 @@ function fitFila(e) {
     e.kcal ? `<b>${hlN(e.kcal)}</b><small>kcal</small>` : '',
     e.avg_hr ? `<span>${I('heart-pulse', 'sm')} ${e.avg_hr} ppm</span>` : ''
   ].join('');
-  return `<li class="fitli" style="--c:${t.c}" data-a="fitver" data-i="${esc(e.id)}" role="button" tabindex="0"><span class="fitic">${I(t.ic)}</span><div class="fitn"><small>${fitDia(e.day)}</small><b>${t.n}</b><span>${dat.join(' · ')}</span></div><div class="fitr">${der}</div></li>`;
+  return `<li class="fitli" style="--c:${t.c}" data-a="fitver" data-i="${esc(e.id)}" role="button" tabindex="0"><span class="fitic">${I(t.ic)}</span><div class="fitn"><small>${fitDia(e.day)}</small><b>${e._ent && e._ent.n ? esc(e._ent.n) : t.n}</b><span>${dat.join(' · ')}</span></div><div class="fitr">${der}</div></li>`;
 }
 /* ---------- Ficha de un entreno (al tocarlo) ----------
    Datos básicos de la tabla y, si el script de Google Health ya guarda el detalle (det: {m: resumen de Google,
