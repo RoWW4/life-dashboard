@@ -297,6 +297,7 @@ function entPinta() {
       ? `<video class="entvid" src="${esc(e.vid)}" autoplay loop muted playsinline></video>`
       : edCaja(esEj ? '' : 'entdes', e ? ` data-e="${esc(e.id)}"` : '');
   pf.className = 'entpf' + (esEj ? '' : ' des');
+  pf.parentNode.classList.toggle('entdesw', p.k === 'des');
   pf.innerHTML = `${media}<button class="entpx" data-a="entpx" aria-label="Salir del entreno">${I('x')}</button>${tag ? `<span class="entptag">${tag}${esEj ? ` · ${pos + 1} de ${ejs.length}` : ''}</span>` : ''}<button class="entpson${entCfg().son ? '' : ' off'}" data-a="entpson" aria-label="${entCfg().son ? 'Quitar los sonidos' : 'Poner los sonidos'}" aria-pressed="${!!entCfg().son}" title="${entCfg().son ? 'Sonidos puestos' : 'Sonidos quitados'}">${I('bell')}</button>`;
   const svg = pf.querySelector('svg.edsvg');
   if (svg && e) {
@@ -330,6 +331,7 @@ function entPinta() {
   entVivo();
 }
 function entPintaFin() {
+  document.querySelector('.entpw')?.classList.remove('entdesw');
   const pf = document.getElementById('entpf'),
     pb = document.getElementById('entpb'),
     h = ENR.fin,
