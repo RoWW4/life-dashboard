@@ -86,7 +86,7 @@ function entHeroHTML() {
         : t.modo === 'atras'
           ? `<div class="entnota">Te quedó pendiente: si lo haces hoy cuenta igual.</div>`
           : '';
-  const durs = [10, 15, 20, 30]
+  const durs = [15, 20, 30, 40]
     .map(m => `<button class="${m === dur ? 'on' : ''}" data-a="entdur" data-i="${m}" aria-pressed="${m === dur}">${m} min</button>`)
     .join('');
   const ejs = s.pasos.filter(p => p.k === 'pri' && p.r === 1);

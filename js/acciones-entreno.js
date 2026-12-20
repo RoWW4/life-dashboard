@@ -235,7 +235,7 @@ function entVivo() {
     sub = 'Cambia de lado';
   } else if (entEsEj(p) && (p.f === 'r' || p.f === 'l')) {
     big = `${F.rep}<small>/${p.v}</small>`;
-    sub = (p.f === 'l' ? `Lado ${F.lado} · ` : '') + 'Sigue el ritmo del dibujo';
+    sub = p.f === 'l' ? `Lado ${F.lado} de 2 · Todas con el mismo lado` : 'Sigue el ritmo del dibujo';
   } else {
     big = entReloj((F.lado ? F.qL : F.queda) / 1000);
     sub = F.lado ? `Lado ${F.lado} de 2` : '';
@@ -437,6 +437,7 @@ function entFicha(idE, x = entFichaX) {
     modal(`<div class="entfig entfigm">${edCaja('', ` data-ej="${e.id}"`)}<button class="entfx" data-close aria-label="Cerrar" title="Cerrar">${I('x')}</button></div>
     <h3>${esc(e.n)}</h3><p>${esc(e.c)}</p>
     <div class="entz">${e.g.map(entChipG).join('')}<span class="chip">${ENT_NIV[e.niv - 1]}</span>${e.mat ? `<span class="chip">${e.mat === 'manc' ? 'Mancuernas' : 'Banda elástica'}</span>` : ''}${e.imp ? '<span class="chip">Con saltos</span>' : ''}</div>
+    ${e.f === 'l' || e.f === 'lt' ? `<p class="mu">${I('repeat', 'sm')} Primero ${e.f === 'l' ? 'todas las repeticiones' : 'todo el tiempo'} con un lado y luego con el otro: el entreno te avisa cuando toca cambiar.</p>` : ''}
     ${alt ? `<p class="mu">Sin saltos, se cambia por <b>${esc(alt.n)}</b>.</p>` : ''}
     <p class="mu entnota">${x && !q ? '«Cambiar» lo sustituye solo en este entreno; «Quitar siempre» hace que no vuelva a salir. ' : ''}Si notas dolor o molestias, para. Si tienes alguna lesión o duda, consulta antes con un profesional.</p>
     <div class="acts">${x && x.lista ? `<button class="btn ghost" data-a="entver" data-i="${x.tipo}|${x.d}">${I('chevron-left', 'sm')} Volver</button>` : ''}<span class="sp"></span><button class="btn ghost" data-a="entquita" data-i="${e.id}">${q ? 'Volver a incluirlo' : 'Quitar siempre'}</button>${x && !q ? `<button class="btn" data-a="entotros" data-i="${ctx}">${I('shuffle', 'sm')} Cambiar</button>` : ''}</div>`);
@@ -497,7 +498,7 @@ function entPlanVentana() {
       )}
       <div class="entfl">Duración habitual</div>${seg(
         'dur',
-        [10, 15, 20, 30].map(m => [m, m + ' min'])
+        [15, 20, 30, 40].map(m => [m, m + ' min'])
       )}
       <div class="entfl">Material</div><div class="entchk"><label><input type="checkbox" checked disabled> Sin material</label><label><input type="checkbox" data-m="manc"${v.mat.manc ? ' checked' : ''}> Mancuernas</label><label><input type="checkbox" data-m="banda"${v.mat.banda ? ' checked' : ''}> Banda elástica</label></div>
       <div class="entchk"><label><input type="checkbox" data-b="bajo"${v.bajo ? ' checked' : ''}> Sin saltos (menos impacto)</label><label><input type="checkbox" data-b="son"${v.son ? ' checked' : ''}> Sonidos durante el entreno</label></div>

@@ -45,7 +45,7 @@ test('cada rutina se monta para todos los niveles y duraciones, y se ajusta al t
   const x = carga();
   for (const tipo of Object.keys(x.ENT_R))
     for (const niv of [1, 2, 3])
-      for (const dur of [10, 15, 20, 30]) {
+      for (const dur of [15, 20, 30, 40]) {
         const cfg = { ...x.entCfg(), niv, dur },
           s = x.entSesion(tipo, { cfg, d: '2026-12-23' });
         const fases = s.pasos.map(p => p.k);

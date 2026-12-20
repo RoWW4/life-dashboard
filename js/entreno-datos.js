@@ -1487,7 +1487,7 @@ const entCfg = () => {
   c.dsem = [...new Set(c.dsem.map(Number).filter(n => n >= 0 && n <= 6))].sort();
   if (!ENT_FOCO[c.foco]) c.foco = 'full';
   c.niv = Math.min(3, Math.max(1, +c.niv || 1));
-  if (![10, 15, 20, 30].includes(+c.dur)) c.dur = 15;
+  if (![15, 20, 30, 40].includes(+c.dur)) c.dur = 15;
   c.mat = c.mat && typeof c.mat === 'object' ? c.mat : {};
   c.quitar = Array.isArray(c.quitar) ? c.quitar : [];
   return c;
@@ -1707,7 +1707,7 @@ function entSesion(tipo, o = {}) {
   const tDe = (r, k) => r * pri.slice(0, k).reduce((a, p) => a + p.s + d, 0) - d + (r - 1) * (dr - d);
   const zonas = k => new Set(pri.slice(0, k).flatMap(p => entEj(p.e).g)).size;
   let mejor = { r: 1, k: Math.min(4, pri.length), p: -1e9 };
-  for (let r = 1; r <= 3; r++)
+  for (let r = 1; r <= (dur >= 40 ? 5 : 3); r++)
     for (let k = Math.min(4, pri.length); k <= pri.length; k++) {
       const t = tDe(r, k),
         p = t <= M * 1.08 ? -Math.abs(M - t) + k * 30 + (r >= 2 && !suave ? 400 : 0) + zonas(k) * 60 : -1e6 - t;
