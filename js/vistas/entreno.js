@@ -12,6 +12,9 @@ let entDurV = null, // duración elegida en la tarjeta de hoy (sin guardar)
   entDiaV = null; // día tocado en el historial
 
 const entMin = s => Math.max(1, Math.round((s || 0) / 60));
+// Aviso del material que hace falta (antes de empezar).
+const entMatHTML = L =>
+  L && L.length ? `<div class="entmat">${I('dumbbell', 'sm')}<span>Necesitas: <b>${L.map(esc).join(' · ')}</b></span></div>` : '';
 const entChipG = g => `<span class="entg" style="--c:${ENT_G[g][1]}">${ENT_G[g][0]}</span>`;
 const entDiaN = d => ENT_DN[entDow(d)];
 // Texto de un día respecto a hoy: «Hoy», «Mañana», «El viernes», «El lunes 21».
@@ -98,7 +101,7 @@ function entHeroHTML() {
     .join('');
   return `${entSemTira()}<div class="enthero"><div class="entfig">${edCaja('', ` data-ej="${esc(s.foto)}"`)}<span class="entbadge">${badge}</span></div>
     <div class="entb"><div class="enttit"><small>${esc(R.s)} · Semana ${s.semB} de 4</small><h3>${esc(R.n)}</h3></div><div class="entkpi"><div><b>${s.min}</b><small>Minutos</small></div><div><b>${s.nEj}</b><small>Ejercicios</small></div><div><b>${s.rondas}</b><small>${s.rondas === 1 ? 'Ronda' : 'Rondas'}</small></div></div>
-    <div class="entz">${s.g.map(entChipG).join('')}</div>${nota}
+    <div class="entz">${s.g.map(entChipG).join('')}</div>${entMatHTML(s.mat)}${nota}
     <div class="seg entdur" role="group" aria-label="Duración">${durs}</div>
     <button class="entgo" data-a="entgo" data-i="${tipo}|${d}">${I('play', 'fill')} ${t.modo === 'descanso' ? 'ENTRENAR HOY' : 'EMPEZAR'}</button></div></div>
     <div class="entsec2"><b>Ejercicios${s.rondas > 1 ? ` <span class="mu">× ${s.rondas} rondas</span>` : ''}</b><button class="link entver" data-a="entver" data-i="${tipo}|${d}">Ver todos</button></div>

@@ -1666,6 +1666,18 @@ function entOtros(idE, tipo, d, dur) {
   const comun = x => x.g.filter(g => e.g.includes(g)).length;
   return L.filter(x => x.id !== idE && !ya.has(x.id)).sort((a, b) => comun(b) - comun(a) || a.n.localeCompare(b.n));
 }
+// Material que hace falta para unos ejercicios (para avisar antes de empezar).
+function entMaterial(ids) {
+  const L = new Set();
+  ids.forEach(id => {
+    const e = entEj(id);
+    if (!e) return;
+    if (e.mat === 'manc') L.add('Mancuernas');
+    if (e.mat === 'banda') L.add('Banda elástica');
+    if (e.op && e.op.caja) L.add('Una silla o un cajón firme');
+  });
+  return [...L];
+}
 function entSesion(tipo, o = {}) {
   const c = o.cfg || entCfg(),
     dur = o.dur || c.dur,
@@ -1714,7 +1726,9 @@ function entSesion(tipo, o = {}) {
       if (p > mejor.p) mejor = { r, k, p };
     }
   const ronda = pri.slice(0, mejor.k),
-    pasos = [{ k: 'prep', s: 10, e: ronda[0] && ronda[0].e }];
+    mat = entMaterial(ronda.map(p => p.e)),
+    // Si hace falta material, un poco más de tiempo para prepararlo antes de empezar.
+    pasos = [{ k: 'prep', s: mat.length ? 20 : 10, e: ronda[0] && ronda[0].e }];
   for (let r = 1; r <= mejor.r; r++) {
     ronda.forEach((p, j) => {
       pasos.push({ ...p, r, rs: mejor.r });
@@ -1738,6 +1752,7 @@ function entSesion(tipo, o = {}) {
     nEj: ronda.length,
     rondas: mejor.r,
     g,
+    mat,
     foto: ronda[0] && ronda[0].e
   };
 }

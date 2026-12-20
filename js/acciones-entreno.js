@@ -310,9 +310,8 @@ function entPinta() {
   const nom = p.k === 'prep' ? 'Prepárate' : p.k === 'des' ? p.txt || 'Descansa' : e.n,
     como =
       p.k === 'prep' || p.k === 'des'
-        ? e
-          ? `A continuación: <b>${esc(e.n)}</b> · ${entValTxt(ENR.pasos.slice(ENR.i).find(entEsEj) || p)}`
-          : ''
+        ? (e ? `A continuación: <b>${esc(e.n)}</b> · ${entValTxt(ENR.pasos.slice(ENR.i).find(entEsEj) || p)}` : '') +
+          (p.k === 'prep' ? entMatHTML(entMaterial(ENR.pasos.filter(entEsEj).map(x => x.e))) : '')
         : esc(e.c),
     val = esEj ? `<div class="entpval">${entValTxt(p)}</div>` : '';
   const bts = esEj
@@ -415,7 +414,7 @@ function entVer(tipo, d) {
   const o =
     modal(`<div class="entverh"><h3>${I(R.ic)} ${esc(R.n)}</h3><button class="ib" data-close aria-label="Cerrar">${I('x')}</button></div>
     <div class="mu">${plan ? cap(entCuando(d)) + ' · ' : ''}${s.min} min · ${s.nEj} ejercicios${s.rondas > 1 ? ' × ' + s.rondas + ' rondas' : ''} · ${ENT_NIV[c.niv - 1]}</div>
-    <div class="entz">${s.g.map(entChipG).join('')}</div>
+    <div class="entz">${s.g.map(entChipG).join('')}</div>${entMatHTML(s.mat)}
     ${grupo('Calentamiento', cal)}${grupo('Ejercicios' + (s.rondas > 1 ? ' · ' + s.rondas + ' rondas' : ''), pri)}${grupo('Estiramientos', est)}
     <div class="mu entnota">Descansos de ${ENT_SERIE[c.niv - 1].d} s entre ejercicios${s.rondas > 1 ? ' y de ' + ENT_SERIE[c.niv - 1].dr + ' s entre rondas' : ''}. Toca un ejercicio para ver cómo se hace.</div>
     ${cambiar}<div class="acts"><span class="sp"></span><button class="btn ghost" data-close>Cerrar</button><button class="btn" data-a="entgo" data-i="${tipo}|${d}">${I('play', 'fill')} Empezar</button></div>`);

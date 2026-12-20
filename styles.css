@@ -2241,6 +2241,8 @@ body.locked{overflow:hidden}body.locked .app,body.locked .fabs{visibility:hidden
 .entg{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;padding:2px 9px 2px 7px;border-radius:99px;background:color-mix(in srgb,var(--c) 15%,transparent);color:var(--tx)}
 .entg::before{content:'';width:7px;height:7px;border-radius:50%;background:var(--c)}
 .entg.mas{--c:var(--mu)}.entg.mas::before{display:none}
+.entmat{display:flex;align-items:center;gap:8px;margin-top:10px;padding:8px 12px;border-radius:var(--rs);background:color-mix(in srgb,var(--wa) 14%,transparent);font-size:13.5px}.entmat .i{color:var(--wa);flex-shrink:0}
+.entpc .entmat{background:#fbe3cf;color:#2a2629}.entpc .entmat .i{color:#d9774b}
 .entg b{font-variant-numeric:tabular-nums;margin-left:2px}
 .entnota{font-size:13px;color:var(--mu);line-height:1.4}
 .entext{display:flex;flex-wrap:wrap;gap:6px}.entext .chip{cursor:pointer;font-size:12.5px;padding:4px 10px;border:0}.entext .chip.on{background:var(--tx);color:var(--bg);box-shadow:none}
