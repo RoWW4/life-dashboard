@@ -2371,4 +2371,30 @@ body.locked{overflow:hidden}body.locked .app,body.locked .fabs{visibility:hidden
 .entov .entg{color:#2a2629}
 .entfint{text-align:center;font-size:13.5px;color:#7a6f68;margin:4px 0 8px}
 .entov .entgo{background:#2a2629;color:#fff}
-@media (min-width:900px){.entpw{border-radius:0}.entpf{flex-basis:50%}}
+/* Pantallas grandes (ordenador, tablet en horizontal): dibujo grande a la izquierda y tiempo muy grande a la derecha, para verlo desde la esterilla. */
+@media (min-width:900px) and (min-aspect-ratio:5/4){
+  .entpw{flex-direction:row;max-width:none}
+  .entpf{flex:1 1 58%;min-height:0;height:100dvh}
+  .entpf .edsvg,.entpf .entvid{object-fit:contain}
+  .entpb{flex:0 0 clamp(400px,40vw,640px);max-height:none;height:100dvh;box-sizing:border-box;padding:clamp(24px,4vh,48px) clamp(28px,3vw,56px);justify-content:center;gap:14px}
+  .entpn{font-size:clamp(34px,3.6vw,56px)}
+  .entpval{font-size:clamp(18px,1.7vw,26px)}
+  .entpc{font-size:clamp(16px,1.35vw,21px)}
+  .entpt b{font-size:clamp(20px,1.8vw,28px)}.entpt small{font-size:12px}
+  .entpt{grid-template-columns:1fr 1fr;row-gap:4px}.entpt .entpbig{grid-column:1/-1;grid-row:1;text-align:center}
+  .entpbig{font-size:clamp(100px,11vw,190px)}.entpbig small{font-size:.45em}
+  .entpsub{font-size:clamp(14px,1.2vw,18px)}.entpsub.cam{font-size:clamp(18px,1.6vw,24px)}
+  .entpprog{height:6px}.entpbar i{height:6px}
+  .entpbt button{font-size:16px;padding:18px 8px}
+  .entpbt .entpb2{width:68px;height:60px}
+  .entpsig b{font-size:17px}.entpsig .edsvg.mini{width:64px;height:54px}
+  .entpdesc{font-size:15px}
+  .entfinc b{font-size:34px}.entfinc span{font-size:19px}.entfinok{width:110px;height:110px}.entfinok .i{width:58px;height:58px}
+  .entpb .entgo{min-height:60px;font-size:17px}.entfint{font-size:15px}
+  .entpp{top:auto;bottom:calc(100% + 12px)}
+  .entpb .entsts.fin{grid-template-columns:repeat(auto-fit,minmax(110px,1fr))}.entpb .entst b{font-size:32px}
+  .entptag{font-size:15px;padding:7px 16px;left:20px;bottom:20px}
+  .entpx,.entpson{width:48px;height:48px}
+  .entpmenu>div{max-width:480px;border-radius:22px;margin:auto;padding:24px}
+  .entpmenu{justify-content:center}
+}

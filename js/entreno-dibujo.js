@@ -167,12 +167,17 @@ function edPierna(p, hip, [k, a], cerca) {
   const r = cerca ? EDC.ropa : EDC.ropa2,
     pi = cerca ? EDC.piel : EDC.piel2,
     s = edNor([a[0] - k[0], a[1] - k[1]]);
-  // Pie: de perfil, hacia delante (girado si va de puntillas); de frente, corto y un poco hacia fuera.
+  // Pie: de perfil, talón detrás del tobillo y punta hacia delante (girado si va de puntillas);
+  // de frente, ancho y apoyado, con la punta un poco hacia fuera.
   const pie = p.f
-    ? edCap(edAdd(a, edMul(s, -1)), edAdd(edAdd(a, edMul(s, 6)), edMul(p.n, hip === p.hL ? -2.5 : 2.5)), 3.8, 3, pi)
+    ? (() => {
+        const o = edMul(p.n, hip === p.hL ? -1 : 1);
+        return edCap(edAdd(edAdd(a, edMul(s, 2)), edMul(o, -2.5)), edAdd(edAdd(a, edMul(s, 3)), edMul(o, 5.5)), 3.6, 3.3, pi);
+      })()
     : (() => {
-        const f = edRot([s[1], -s[0]], p.P.pd || 0);
-        return edCap(edAdd(a, edMul(f, -2)), edAdd(a, edMul(f, 12)), 3.9, 2.6, pi);
+        const f = edRot([s[1], -s[0]], p.P.pd || 0),
+          b = edAdd(a, edMul(s, 1.5));
+        return edCap(edAdd(b, edMul(f, -4)), edAdd(b, edMul(f, 13)), 4, 2.4, pi);
       })();
   return edCap(hip, k, p.f ? 9 : 10, 6.5, r) + edCap(k, a, 6.3, 3.8, pi) + edCap(k, edAdd(k, edMul(s, EL.sh * 0.8)), 6.5, 4.6, r) + pie;
 }

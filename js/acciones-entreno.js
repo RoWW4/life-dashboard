@@ -89,6 +89,11 @@ const entReloj = s => {
   return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
 };
 // Estado del paso actual a «el» ms de empezar: lado, repeticiones y tiempo que queda.
+function entClink() {
+  entPip(1320, 0.12, 0, 0.12);
+  entPip(1980, 0.09, 0, 0.06);
+}
+
 function entFase(p, el) {
   const tot = p.s * 1000,
     queda = Math.max(0, tot - el);
@@ -250,6 +255,13 @@ function entVivo() {
       svg._t0 = performance.now() - (F.elL || 0);
     }
   }
+  // «Clink» en cada repetición terminada, para seguir el ritmo sin mirar la pantalla.
+  if (entEsEj(p) && F.rep && (p.f === 'r' || p.f === 'l')) {
+    const k = ENR.i + '-' + (F.lado || 0);
+    if (!ENR.pau && ENR._rk === k && F.rep > ENR._rn) entClink();
+    ENR._rk = k;
+    ENR._rn = F.rep;
+  }
   // Pitidos de los 3 últimos segundos (en los pasos por tiempo, en cada lado y en los descansos).
   const qs = Math.ceil((F.cambio || F.lado ? F.qL : F.queda) / 1000);
   if (!ENR.pau && qs <= 3 && qs >= 1 && ENR._pip !== qs + '' + fase0(F) && !(entEsEj(p) && (p.f === 'r' || (p.f === 'l' && !F.cambio)))) {
@@ -319,7 +331,7 @@ function entPintaFin() {
     sem = entSemana(entLun(TD()));
   pf.className = 'entpf fin';
   pf.innerHTML = `<div class="entfinc"><div class="entfinok">${I('check')}</div><b>${h.ok ? '¡Entreno completado!' : 'Entreno guardado'}</b><span>${esc(entNom(h))}</span></div>`;
-  pb.innerHTML = `<div class="entsts fin"><div class="entst"><b>${entMin(h.seg)}</b><span>Minutos</span></div><div class="entst"><b>${h.ej}</b><span>Ejercicios</span></div><div class="entst"><b>${sem.hechos}/${sem.plan.length}</b><span>Esta semana</span></div></div>
+  pb.innerHTML = `<div class="entsts fin"><div class="entst"><b>${entMin(h.seg)}</b><span>Minutos</span></div><div class="entst"><b>${h.ej}</b><span>Ejercicios</span></div>${sem.plan.length ? `<div class="entst"><b>${sem.hechos}/${sem.plan.length}</b><span>Esta semana</span></div>` : ''}</div>
     <div class="entz">${(h.g || [])
       .filter(g => ENT_G[g])
       .map(entChipG)
