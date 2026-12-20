@@ -539,14 +539,14 @@ const ENT_EJ = [
       rm: 0.7,
       ms: 2600,
       k: [
-        edS({ ...A, h: -8, ln: [A.lp, A.lp], lf: [A.lp - 1, A.lp - 1], an: [190, EM, -1], af: [184, EM, -1] }),
-        edS({ ...B, h: -8, ln: [B.lp, B.lp], lf: [B.lp - 1, B.lp - 1], an: [190, EM, -1], af: [184, EM, -1] })
+        edS({ ...A, h: -8, ln: [A.lp, A.lp], lf: [A.lp - 1, A.lp - 1], an: [194, EM, 1], af: [189, EM, 1] }),
+        edS({ ...B, h: -8, ln: [B.lp, B.lp], lf: [B.lp - 1, B.lp - 1], an: [194, EM, 1], af: [189, EM, 1] })
       ]
     };
   })(),
   (() => {
     const A = edRecto(102, EP - 1, 35, 1),
-      B = edRecto(102, EP - 1, 9, 1);
+      B = edRecto(102, EP - 1, 13, 1);
     return {
       id: 'flexrod',
       n: 'Flexión con rodillas',
@@ -559,8 +559,8 @@ const ENT_EJ = [
       rm: 0.8,
       ms: 2600,
       k: [
-        edS({ ...A, h: -10, pd: 60, ln: [A.lp, -118], lf: [A.lp - 1, -122], an: [186, EM, -1], af: [181, EM, -1] }),
-        edS({ ...B, h: -10, pd: 60, ln: [B.lp, -128], lf: [B.lp - 1, -132], an: [186, EM, -1], af: [181, EM, -1] })
+        edS({ ...A, h: -10, pd: 60, ln: [A.lp, -118], lf: [A.lp - 1, -122], an: [194, EM, 1], af: [190, EM, 1] }),
+        edS({ ...B, h: -10, pd: 60, ln: [B.lp, -128], lf: [B.lp - 1, -132], an: [194, EM, 1], af: [190, EM, 1] })
       ]
     };
   })(),
@@ -896,7 +896,7 @@ const ENT_EJ = [
     const sh = [204, 96],
       [fx] = edPie(sh[0], sh[1], 36),
       A = edRecto(fx, EP, 36),
-      B = edRecto(fx, EP, 25);
+      B = edRecto(fx, EP, 26);
     return {
       id: 'flexinc',
       n: 'Flexión inclinada',
@@ -907,10 +907,10 @@ const ENT_EJ = [
       f: 'r',
       niv: 1,
       ms: 2600,
-      op: { caja: [216, 272, 152] },
+      op: { caja: [216, 272, 176] },
       k: [
-        edS({ ...A, h: -6, ln: [A.lp, A.lp], lf: [A.lp - 1, A.lp - 1], an: [228, 150, -1], af: [223, 150, -1] }),
-        edS({ ...B, h: -6, ln: [B.lp, B.lp], lf: [B.lp - 1, B.lp - 1], an: [228, 150, -1], af: [223, 150, -1] })
+        edS({ ...A, h: -6, ln: [A.lp, A.lp], lf: [A.lp - 1, A.lp - 1], an: [228, 176, 1], af: [223, 176, 1] }),
+        edS({ ...B, h: -6, ln: [B.lp, B.lp], lf: [B.lp - 1, B.lp - 1], an: [228, 176, 1], af: [223, 176, 1] })
       ]
     };
   })(),
@@ -929,8 +929,8 @@ const ENT_EJ = [
       rm: 0.8,
       ms: 2600,
       k: [
-        edS({ ...A, h: -10, pd: 60, ln: [A.lp, -118], lf: [A.lp - 1, -122], an: [184, EM, -1], af: [180, EM, -1] }),
-        edS({ ...B, h: -10, pd: 60, ln: [B.lp, -128], lf: [B.lp - 1, -132], an: [184, EM, -1], af: [180, EM, -1] })
+        edS({ ...A, h: -10, pd: 60, ln: [A.lp, -118], lf: [A.lp - 1, -122], an: [194, EM, 1], af: [191, EM, 1] }),
+        edS({ ...B, h: -10, pd: 60, ln: [B.lp, -128], lf: [B.lp - 1, -132], an: [194, EM, 1], af: [191, EM, 1] })
       ]
     };
   })(),
