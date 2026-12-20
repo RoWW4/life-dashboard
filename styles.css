@@ -2292,7 +2292,7 @@ body.locked{overflow:hidden}body.locked .app,body.locked .fabs{visibility:hidden
 .entdlg .entz{margin:10px 0 2px}
 .entdlg .entnota{margin-top:12px}
 .entfigm{margin:-6px -6px 14px;aspect-ratio:300/220}
-.entcam{display:flex;flex-direction:column;gap:6px;margin-top:14px;font-size:13px;color:var(--mu)}
+.entcam{display:flex;flex-direction:column;gap:6px;margin:16px 0 22px;font-size:13px;color:var(--mu)}
 .entcam select{padding:9px 10px;border-radius:10px;border:1px solid var(--bd2);background:var(--card);color:var(--tx);font:inherit;font-size:14px}
 .entfl{margin:16px 0 8px;font-size:13px;font-weight:650;color:var(--tx2)}
 .seg.entseg{display:flex}.seg.entseg button{flex:1;text-align:center;padding:7px 6px}
