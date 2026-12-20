@@ -169,12 +169,20 @@ test('los ejercicios base no cambian en el bloque de 4 semanas y la 4.ª semana 
   const w = [0, 1, 2, 3].map(i => base('FA', ['2027-01-04', '2027-01-11', '2027-01-18', '2027-01-25'][i]));
   const ids = w.map(o => o.fijos.map(f => f.split('=')[0]).join());
   assert.equal(w[0].fijos.length, 4);
-  assert.ok(ids.every(v => v === ids[0]), 'los base cambian dentro del bloque');
+  assert.ok(
+    ids.every(v => v === ids[0]),
+    'los base cambian dentro del bloque'
+  );
   assert.deepEqual(j(w.map(o => o.s.fase)), ['Adaptación', 'Progresión', 'Progresión', 'Semana suave']);
   assert.deepEqual(w[3].fijos, w[0].fijos, 'la semana suave vuelve a las cantidades de la primera');
   assert.notDeepEqual(w[2].fijos, w[0].fijos, 'la semana 3 tiene que subir');
   // Siguiente bloque: otros base.
-  assert.notEqual(base('FA', '2027-02-01').fijos.map(f => f.split('=')[0]).join(), ids[0]);
+  assert.notEqual(
+    base('FA', '2027-02-01')
+      .fijos.map(f => f.split('=')[0])
+      .join(),
+    ids[0]
+  );
   // Ninguno de los base se repite en los huecos que varían de los otros días de la semana.
   const sem = ['FA', 'FB', 'FC'].map((t, i) => x.entSesion(t, { d: ['2027-01-04', '2027-01-06', '2027-01-08'][i] }));
   const fijos = new Set(sem.flatMap(s => s.pasos.filter(p => p.fijo).map(p => p.e)));
@@ -201,4 +209,31 @@ test('el ajuste de intensidad solo se propone tras 3 respuestas iguales', () => 
     return x.entSesion('FA', { d: '2027-01-04', semB: 1 }).pasos.find(p => p.k === 'pri').v;
   };
   assert.ok(v(1) > v(0));
+});
+
+test('historial de un ejercicio a partir del detalle guardado', () => {
+  const S = {
+    entreno: {
+      cfg: { dsem: [0, 2, 4], foco: 'full', niv: 1, dur: 15, ini: '2027-01-04' },
+      hechos: [
+        { id: 'b', d: '2027-01-06', at: '2027-01-06T10:00', tipo: 'FB', det: { sentadilla: ['r', 11, 1, 2] } },
+        { id: 'a', d: '2027-01-04', at: '2027-01-04T10:00', tipo: 'FA', det: { sentadilla: ['r', 10, 2, 2] } },
+        { id: 'c', d: '2027-01-05', tipo: 'FA' }
+      ],
+      cam: {},
+      cej: {}
+    }
+  };
+  const x = carga(S, '2027-01-08');
+  const H = j(x.__ctx.entHistEj('sentadilla'));
+  assert.deepEqual(
+    H.map(h => [h.d, h.v, h.ok]),
+    [
+      ['2027-01-04', 10, true],
+      ['2027-01-06', 11, false]
+    ]
+  );
+  const B = j(x.__ctx.entBasesSemana('2027-01-08'));
+  assert.equal(B.length, new Set(B).size);
+  assert.ok(B.length >= 4);
 });

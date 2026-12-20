@@ -1530,6 +1530,8 @@ const entBloqueN = (lun, c = entCfg()) => {
 // Semana del bloque de 4 (1 a 4) en que está «lun», y número de bloque (0, 1, 2…).
 const entSemBloque = (lun, c = entCfg()) => (entBloqueN(lun, c) % 4) + 1,
   entNBloque = (lun, c = entCfg()) => Math.floor(entBloqueN(lun, c) / 4);
+// Lunes en que empezó el bloque de 4 semanas en que está «lun».
+const entIniBloque = (lun, c = entCfg()) => entMas(lun, -7 * (entBloqueN(lun, c) % 4));
 // Qué toca cada semana del bloque: adaptarse, subir dos semanas y una semana más suave para recuperar.
 const ENT_FASE = ['Adaptación', 'Progresión', 'Progresión', 'Semana suave'],
   ENT_FASE_PLUS = [0, 1, 2, 0];
@@ -1723,6 +1725,23 @@ function entAnclas(c, blq) {
   });
   ENT_ANC.set(k, res);
   return res;
+}
+// Ejercicios base de las rutinas de la semana de «hoy» (sin repetir, en el orden del plan).
+function entBasesSemana(hoy = TD(), c = entCfg()) {
+  const lun = entLun(hoy),
+    AN = entAnclas(c, entNBloque(lun, c));
+  return [...new Set(entPlan(lun, c).flatMap(p => (ENT_R[p.tipo] && !ENT_R[p.tipo].suave && AN[p.tipo]) || []))].filter(Boolean);
+}
+// Veces que se ha hecho un ejercicio (de «det» de cada entreno), de la más antigua a la más reciente:
+// [{d, f, v, hs (series hechas), ps (series previstas), ok (todas hechas)}].
+function entHistEj(idE) {
+  return entHechos()
+    .filter(h => h.det && Array.isArray(h.det[idE]))
+    .sort((a, b) => (a.d + (a.at || '')).localeCompare(b.d + (b.at || '')))
+    .map(h => {
+      const [f, v, hs, ps] = h.det[idE];
+      return { d: h.d, f, v: +v || 0, hs: +hs || 0, ps: +ps || 0, ok: hs >= ps && ps > 0 };
+    });
 }
 function entSesion(tipo, o = {}) {
   const c = o.cfg || entCfg(),

@@ -137,9 +137,93 @@ function entStatsHTML() {
       .map(g => [g, H.filter(h => h.d >= d30 && (h.g || []).includes(g)).length])
       .filter(([, n]) => n)
       .sort((a, b) => b[1] - a[1]);
-  return `<div class="entsts">${tile('flame', r, r === 1 ? 'Semana seguida' : 'Semanas seguidas')}${tile('calendar-check', dias, dias === 1 ? 'Día este mes' : 'Días este mes')}${tile('clock', min, 'Min este mes')}</div>
+  return `${entSemResHTML(hoy)}${entBasesHTML(hoy)}<div class="entsts">${tile('flame', r, r === 1 ? 'Semana seguida' : 'Semanas seguidas')}${tile('calendar-check', dias, dias === 1 ? 'Día este mes' : 'Días este mes')}${tile('clock', min, 'Min este mes')}</div>
   <div class="entsec">Minutos por semana</div><div class="entbars" role="img" aria-label="Minutos entrenados en las últimas 8 semanas: ${W.map(w => w.m).join(', ')}">${barras}</div>
   ${Z.length ? `<div class="entsec">Zonas trabajadas · Últimos 30 días</div><div class="entz">${Z.map(([g, n]) => `<span class="entg" style="--c:${ENT_G[g][1]}">${ENT_G[g][0]} <b>${n}</b></span>`).join('')}</div>` : ''}`;
+}
+
+/* ---------- Esta semana comparada con la anterior ---------- */
+function entSemResHTML(hoy = TD()) {
+  const lun = entLun(hoy),
+    c = entCfg(),
+    sem = l => {
+      const fin = entMas(l, 6),
+        hs = entHechos().filter(h => h.d >= l && h.d <= fin && h.ok !== false),
+        S0 = entSemana(l, hoy);
+      return { hs, n: S0.hechos, p: S0.plan.length, min: entMin(hs.reduce((a, h) => a + (h.seg || 0), 0)) };
+    },
+    a = sem(lun),
+    b = sem(entMas(lun, -7));
+  if (!a.hs.length && !b.hs.length) return '';
+  const dif = a.min - b.min,
+    sen = Object.keys(ENT_SEN)
+      .map(k => [k, a.hs.filter(h => h.sen === k).length])
+      .filter(([, n]) => n),
+    cel = (v, k, cmp) => `<div><b>${v}</b><span>${k}</span><small>${cmp}</small></div>`;
+  const falta =
+    c.foco === 'full' && a.hs.length ? Object.keys(ENT_G).filter(g => g !== 'mov' && !a.hs.some(h => (h.g || []).includes(g))) : [];
+  const lista = L => (L.length > 1 ? L.slice(0, -1).join(', ') + ' y ' + L[L.length - 1] : L[0] || '');
+  return `<div class="entsec">Esta semana</div><div class="entres">${cel(
+    a.p ? `${a.n}/${a.p}` : a.hs.length,
+    'Entrenos',
+    b.p ? `Semana pasada: ${b.n}/${b.p}` : `Semana pasada: ${b.hs.length}`
+  )}${cel(a.min, 'Minutos', b.hs.length ? (dif > 0 ? `${dif} más que la pasada` : dif < 0 ? `${-dif} menos que la pasada` : 'Igual que la pasada') : 'Semana pasada: 0')}${
+    sen.length
+      ? cel(
+          ENT_SEN[sen.reduce((m, x) => (x[1] > m[1] ? x : m))[0]],
+          'Sensación',
+          sen.map(([k, n]) => `${n} ${ENT_SEN[k].toLowerCase()}`).join(' · ')
+        )
+      : ''
+  }</div>${falta.length ? `<p class="mu entfalta">Aún no has trabajado esta semana: ${lista(falta.map(g => ENT_G[g][0].toLowerCase()))}.</p>` : ''}`;
+}
+
+/* ---------- Ejercicios base: cómo vas en cada uno durante el bloque ---------- */
+const entUd = f => (f === 'r' ? ' rep.' : f === 'l' ? ' por lado' : f === 'lt' ? ' s por lado' : ' s');
+function entBasesHTML(hoy = TD()) {
+  const c = entCfg(),
+    lun = entLun(hoy),
+    ini = entIniBloque(lun, c),
+    ids = entBasesSemana(hoy, c);
+  if (!ids.length) return '';
+  const fila = id => {
+    const e = entEj(id);
+    if (!e) return '';
+    const H = entHistEj(id).filter(x => x.d >= ini),
+      OK = H.filter(x => x.ok),
+      ult = H.slice(-8),
+      mx = Math.max(1, ...ult.map(x => x.v));
+    let txt = 'Aún no lo has hecho en este bloque',
+      dif = '';
+    if (OK.length) {
+      const p = OK[0],
+        u = OK[OK.length - 1],
+        d = u.f === p.f ? u.v - p.v : 0;
+      txt =
+        OK.length > 1
+          ? u.f === p.f
+            ? `De ${p.v} a ${u.v}${entUd(u.f)}`
+            : `Ahora ${u.v}${entUd(u.f)}`
+          : `Primera vez: ${u.v}${entUd(u.f)}`;
+      if (OK.length > 1) dif = `<span class="entdif${d > 0 ? ' up' : ''}">${d > 0 ? '+' + d : d < 0 ? '−' + -d : '='}</span>`;
+    } else if (H.length) txt = 'Aún sin completar todas las series';
+    const barras = ult.length
+      ? `<span class="entspk" role="img" aria-label="Últimas veces: ${ult.map(x => x.v + (x.ok ? '' : ' (incompleto)')).join(', ')}">${ult
+          .map(
+            x =>
+              `<i class="${x.ok ? '' : 'med'}" style="height:${Math.max(18, (x.v / mx) * 100)}%" title="${+x.d.slice(8)}/${+x.d.slice(5, 7)}: ${x.v}${entUd(x.f)}${x.ok ? '' : ' (incompleto)'}"></i>`
+          )
+          .join('')}</span>`
+      : '';
+    return `<li class="entbr" data-a="entej" data-i="${id}" role="button" tabindex="0"><span class="entbrf">${edCaja('mini', ` data-ej="${id}" data-quieto`)}</span><div><b>${esc(e.n)}</b><small>${txt}</small></div>${barras}${dif}</li>`;
+  };
+  return `<div class="entsec">Ejercicios base · Del ${+ini.slice(8)}/${+ini.slice(5, 7)} al ${+entMas(ini, 27).slice(8)}/${+entMas(ini, 27).slice(5, 7)}</div>
+  <p class="mu entbrn">${entSemBloque(lun, c) === 4 ? 'Esta semana es suave: es normal que las cantidades bajen un poco.' : 'Se repiten las 4 semanas del bloque para que veas si vas a más.'}</p>
+  <ul class="entbrs">${ids.slice(0, 4).map(fila).join('')}</ul>${
+    ids.length > 4
+      ? `<details class="entbrm"><summary>Ver los ${ids.length} ejercicios base</summary><ul class="entbrs">${ids.slice(4).map(fila).join('')}</ul></details>`
+      : ''
+  }`;
 }
 
 /* ---------- Historial (calendario del mes) ---------- */
