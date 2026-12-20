@@ -1351,7 +1351,7 @@ const ENT_SERIE = [
 const ENT_CAMBIO = 5; // segundos para cambiar de lado
 
 /* ---------- Lo guardado: S.entreno ----------
-   cfg: {dsem: [días 0-6], foco, niv (1-3), dur (min), mat: {manc, banda}, bajo (sin saltos), quitar: [ids], son (sonidos), ini (lunes en que empezó el bloque de 4 semanas)}
+   cfg: {dsem: [días 0-6], foco, niv (1-3), dur (min), mat: {manc, banda}, bajo (sin saltos), quitar: [ids], son (sonidos), ini (lunes en que empezó el bloque de 4 semanas), desde (día en que se creó el plan)}
    hechos: [{id, d (día), at, fin, tipo, n, seg (segundos entrenando), ej (ejercicios hechos), g: [zonas], niv, dur, ok (completo)}]
    cam: {día: tipo} (rutina cambiada para ese día). */
 const ENT_CFG0 = { dsem: [0, 2, 4], foco: 'full', niv: 1, dur: 15, mat: {}, bajo: false, quitar: [], son: true, ini: null };
@@ -1396,16 +1396,26 @@ const entSemBloque = (lun, c = entCfg()) => {
 /* ---------- Plan de una semana ----------
    Lista de entrenos previstos [{d, tipo, i}] y su estado: hecho (con qué entreno), pendiente o perdido.
    Un entreno hecho cuenta para el previsto de la misma rutina de esa semana (aunque sea otro día); si no hay, para el primero pendiente. */
+// Día desde el que cuenta el plan (los anteriores no salen como pendientes): el guardado al crear el plan o, si no, el
+// primer entreno hecho; sin ninguno de los dos, hoy.
+const entDesde = (c = entCfg()) => {
+  if (c.desde && /^\d{4}-\d\d-\d\d$/.test(c.desde)) return c.desde;
+  const H = entHechos();
+  return H.length ? H.reduce((m, h) => (h.d < m ? h.d : m), H[0].d) : TD();
+};
 function entPlan(lun, c = entCfg()) {
   const q = ENT_FOCO[c.foco].q,
     n = c.dsem.length,
     seq = q[Math.min(5, Math.max(2, n))] || q[3],
-    cam = (S.entreno || {}).cam || {};
-  return c.dsem.map((w, i) => {
-    const d = entMas(lun, w),
-      tipo = ENT_R[cam[d]] ? cam[d] : seq[i % seq.length];
-    return { d, tipo, i };
-  });
+    cam = (S.entreno || {}).cam || {},
+    desde = entDesde(c);
+  return c.dsem
+    .map((w, i) => {
+      const d = entMas(lun, w),
+        tipo = ENT_R[cam[d]] ? cam[d] : seq[i % seq.length];
+      return { d, tipo, i };
+    })
+    .filter(p => p.d >= desde);
 }
 function entSemana(lun, hoy = TD()) {
   const plan = entPlan(lun),
@@ -1435,6 +1445,8 @@ function entToca(hoy = TD()) {
     hoyP = sem.plan.find(p => p.d === hoy && !p.h),
     atras = sem.plan.find(p => p.est === 'atras'),
     sig = sem.plan.find(p => p.est === 'luego');
+  // Plan recién creado y sin días que queden esta semana: el primero de la semana que viene.
+  if (!sem.plan.length) return { sem, p: entPlan(entMas(entLun(hoy), 7))[0], modo: 'descanso' };
   if (hoyP) return { sem, p: hoyP, modo: 'hoy' };
   if (atras) return { sem, p: atras, modo: 'atras' };
   if (sig) return { sem, p: sig, modo: 'descanso' };

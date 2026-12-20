@@ -12,7 +12,10 @@ function carga(S = {}, hoy = '2026-12-23') {
   const ctx = { S, TD: () => hoy, console };
   vm.createContext(ctx);
   for (const f of ['js/entreno-dibujo.js', 'js/entreno-datos.js']) vm.runInContext(readFileSync(f, 'utf8'), ctx, { filename: f });
-  vm.runInContext('globalThis.__x = { ENT_EJ, ENT_R, ENT_FOCO, entEj, entCfg, entSesion, entSemana, entToca, entRacha, entPlan, edPose, edEn, edSvg };', ctx);
+  vm.runInContext(
+    'globalThis.__x = { ENT_EJ, ENT_R, ENT_FOCO, entEj, entCfg, entSesion, entSemana, entToca, entRacha, entPlan, edPose, edEn, edSvg };',
+    ctx
+  );
   return ctx.__x;
 }
 
@@ -66,19 +69,37 @@ test('cada rutina se monta para todos los niveles y duraciones, y se ajusta al t
 test('sin saltos, quitando ejercicios y con material', () => {
   const x = carga();
   const base = x.entCfg();
-  const todos = tipo => x.entSesion(tipo, { cfg: { ...base, niv: 3, bajo: true, quitar: ['sentadilla', 'plancha'] }, d: '2026-12-23' }).pasos.filter(p => p.e).map(p => x.entEj(p.e));
+  const todos = tipo =>
+    x
+      .entSesion(tipo, { cfg: { ...base, niv: 3, bajo: true, quitar: ['sentadilla', 'plancha'] }, d: '2026-12-23' })
+      .pasos.filter(p => p.e)
+      .map(p => x.entEj(p.e));
   for (const t of Object.keys(x.ENT_R))
     for (const e of todos(t)) {
       assert.ok(!e.imp, `${t}: ${e.id} tiene saltos`);
       assert.ok(!['sentadilla', 'plancha'].includes(e.id), `${t}: sale ${e.id}, que se ha quitado`);
     }
-  const conM = Object.keys(x.ENT_R).flatMap(t => [0, 1, 2, 3].flatMap(w => x.entSesion(t, { cfg: { ...base, mat: { manc: true } }, d: '2026-12-' + (10 + w * 7) }).pasos.filter(p => p.e).map(p => x.entEj(p.e))));
-  assert.ok(conM.some(e => e.mat === 'manc'), 'con mancuernas no sale ningún ejercicio de mancuernas');
+  const conM = Object.keys(x.ENT_R).flatMap(t =>
+    [0, 1, 2, 3].flatMap(w =>
+      x
+        .entSesion(t, { cfg: { ...base, mat: { manc: true } }, d: '2026-12-' + (10 + w * 7) })
+        .pasos.filter(p => p.e)
+        .map(p => x.entEj(p.e))
+    )
+  );
+  assert.ok(
+    conM.some(e => e.mat === 'manc'),
+    'con mancuernas no sale ningún ejercicio de mancuernas'
+  );
 });
 
 test('la rutina varía de una semana a otra y no repite ejercicios dentro de la semana', () => {
-  const x = carga();
-  const ids = (t, d) => x.entSesion(t, { d }).pasos.filter(p => p.k === 'pri').map(p => p.e);
+  const x = carga({ entreno: { cfg: { desde: '2026-01-01' } } });
+  const ids = (t, d) =>
+    x
+      .entSesion(t, { d })
+      .pasos.filter(p => p.k === 'pri')
+      .map(p => p.e);
   assert.equal(ids('FB', '2026-12-23').join(), ids('FB', '2026-12-23').join(), 'el mismo día debe salir lo mismo');
   const semanas = new Set(['2026-11-30', '2026-12-07', '2026-12-14', '2026-12-21'].map(d => ids('FA', d).join()));
   assert.ok(semanas.size >= 3, 'siempre los mismos ejercicios');
@@ -90,7 +111,7 @@ test('la rutina varía de una semana a otra y no repite ejercicios dentro de la 
 });
 
 test('plan semanal: días propuestos, entrenos hechos y atrasados', () => {
-  const S = { entreno: { cfg: { dsem: [0, 2, 4], foco: 'full' }, hechos: [] } };
+  const S = { entreno: { cfg: { dsem: [0, 2, 4], foco: 'full', desde: '2026-12-01' }, hechos: [] } };
   let x = carga(S, '2026-12-23'); // miércoles
   let sem = x.entSemana('2026-12-21', '2026-12-23');
   assert.deepEqual(j(sem.plan.map(p => p.d + ':' + p.tipo)), ['2026-12-21:FA', '2026-12-23:FB', '2026-12-25:FC']);
@@ -117,10 +138,23 @@ test('plan semanal: días propuestos, entrenos hechos y atrasados', () => {
   assert.equal(x.entRacha('2026-12-25'), 1);
 });
 
+test('los días de antes de crear el plan no cuentan como pendientes', () => {
+  const S = { entreno: { cfg: { dsem: [0, 2, 4], foco: 'full' }, hechos: [] } };
+  const x = carga(S, '2026-12-24'); // jueves, plan recién creado
+  const t = x.entToca('2026-12-24');
+  assert.equal(x.entSemana('2026-12-21', '2026-12-24').plan.length, 1, 'solo el viernes');
+  assert.equal(t.modo, 'descanso');
+  assert.equal(t.p.d, '2026-12-25');
+  // Creado en domingo: no queda nada esta semana y propone el lunes siguiente.
+  const y = carga({ entreno: { cfg: { dsem: [0, 2, 4] }, hechos: [] } }, '2026-12-27');
+  const u = y.entToca('2026-12-27');
+  assert.equal(u.modo, 'descanso');
+  assert.equal(u.p.d, '2026-12-28');
+});
+
 test('cambiar la rutina de un día y otros objetivos', () => {
   const S = { entreno: { cfg: { dsem: [1, 3], foco: 'pier' }, hechos: [], cam: { '2026-12-24': 'MO' } } };
   const x = carga(S, '2026-12-22');
   assert.deepEqual(j(x.entPlan('2026-12-21').map(p => p.tipo)), ['PG', 'MO']);
-  for (const f of Object.keys(x.ENT_FOCO))
-    for (const n of [2, 3, 4, 5]) assert.equal(x.ENT_FOCO[f].q[n].length, n, `${f} con ${n} días`);
+  for (const f of Object.keys(x.ENT_FOCO)) for (const n of [2, 3, 4, 5]) assert.equal(x.ENT_FOCO[f].q[n].length, n, `${f} con ${n} días`);
 });

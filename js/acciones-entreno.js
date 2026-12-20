@@ -274,13 +274,13 @@ function entPinta() {
     sig = ENR.pasos.slice(ENR.i + 1).find(entEsEj),
     se = sig ? entEj(sig.e) : null;
   const fases = { prep: 'Prepárate', cal: 'Calentamiento', est: 'Estiramientos', des: 'Descanso' },
-    tag = p.k === 'pri' ? (p.rs > 1 ? `Ronda ${p.r} de ${p.rs}` : 'Entreno') : fases[p.k];
+    tag = p.k === 'pri' ? (p.rs > 1 ? `Ronda ${p.r} de ${p.rs}` : 'Entreno') : p.k === 'prep' ? '' : fases[p.k];
   const media =
     e && e.vid && esEj
       ? `<video class="entvid" src="${esc(e.vid)}" autoplay loop muted playsinline></video>`
       : edCaja(esEj ? '' : 'entdes', e ? ` data-e="${esc(e.id)}"` : '');
   pf.className = 'entpf' + (esEj ? '' : ' des');
-  pf.innerHTML = `${media}<button class="entpx" data-a="entpx" aria-label="Salir del entreno">${I('x')}</button><span class="entptag">${tag}${esEj ? ` · ${pos + 1} de ${ejs.length}` : ''}</span><button class="entpson" data-a="entpson" aria-label="${entCfg().son ? 'Quitar los sonidos' : 'Poner los sonidos'}" title="Sonidos">${I(entCfg().son ? 'bell' : 'eye-off')}</button>`;
+  pf.innerHTML = `${media}<button class="entpx" data-a="entpx" aria-label="Salir del entreno">${I('x')}</button>${tag ? `<span class="entptag">${tag}${esEj ? ` · ${pos + 1} de ${ejs.length}` : ''}</span>` : ''}<button class="entpson${entCfg().son ? '' : ' off'}" data-a="entpson" aria-label="${entCfg().son ? 'Quitar los sonidos' : 'Poner los sonidos'}" aria-pressed="${!!entCfg().son}" title="${entCfg().son ? 'Sonidos puestos' : 'Sonidos quitados'}">${I('bell')}</button>`;
   const svg = pf.querySelector('svg.edsvg');
   if (svg && e) {
     edAnima(svg, e, { ...(e.op || {}) });
@@ -429,7 +429,7 @@ function entPlanVentana() {
     const box = o.querySelector('#entcf');
     if (lista) {
       const porZona = Object.keys(ENT_G)
-        .map(g => [g, ENT_EJ.filter(e => e.g[0] === g)])
+        .map(g => [g, ENT_EJ.filter(e => e.g[0] === g && e.fase.includes('pri'))])
         .filter(([, L]) => L.length);
       box.innerHTML = `<h3>Ejercicios que no quiero hacer</h3><p class="mu">Los marcados no saldrán en tus rutinas: se cambian por otros del mismo tipo.</p>
         ${porZona.map(([g, L]) => `<div class="entsec">${ENT_G[g][0]}</div><div class="entqs">${L.map(e => `<label class="entq">${edCaja('mini', ` data-ej="${e.id}" data-quieto`)}<span>${esc(e.n)}</span><input type="checkbox" data-q="${e.id}"${v.quitar.includes(e.id) ? ' checked' : ''}></label>`).join('')}</div>`).join('')}
@@ -506,7 +506,8 @@ function entPlanVentana() {
         bajo: !!v.bajo,
         quitar: v.quitar,
         son: !!v.son,
-        ini: nuevoBloque ? entLun(TD()) : e.cfg.ini
+        ini: nuevoBloque ? entLun(TD()) : e.cfg.ini,
+        desde: e.cfg.desde || entDesde()
       };
       entDurV = null;
       o.remove();
@@ -536,7 +537,7 @@ Object.assign(A, {
     entRepintaHoy();
   },
   entext: k => {
-    entExtra = ENT_R[k] ? k : 'MO';
+    entExtra = ENT_R[k] ? k : 'FA';
     entRepintaHoy();
   },
   entgo: i => {

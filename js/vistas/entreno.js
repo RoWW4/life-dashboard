@@ -7,7 +7,7 @@
 const ENT_DL = ['L', 'M', 'X', 'J', 'V', 'S', 'D'],
   ENT_DN = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'];
 let entDurV = null, // duración elegida en la tarjeta de hoy (sin guardar)
-  entExtra = 'MO', // rutina elegida para un entreno extra
+  entExtra = 'FA', // rutina elegida para un entreno extra
   entMesV = null, // mes que se ve en el historial ('AAAA-MM')
   entDiaV = null; // día tocado en el historial
 
@@ -47,7 +47,7 @@ function entSemTira() {
   const n = sem.plan.length,
     r = entRacha(hoy),
     ok = sem.hechos >= n;
-  return `<div class="entsl"><div><b>${ok ? '¡Semana cumplida!' : `${sem.hechos} de ${n} entrenos`}</b><span class="mu">Esta semana · ${esc(ENT_FOCO[c.foco].n)}${r > 1 ? ` · ${I('flame', 'sm')} ${r} semanas seguidas` : ''}</span></div><button class="ib entcfgb" data-a="entcfg" aria-label="Mi plan" title="Mi plan">${I('settings')}</button></div>
+  return `<div class="entsl"><div><b>${!n ? 'Tu plan empieza el lunes' : ok ? '¡Semana cumplida!' : `${sem.hechos} de ${n} entrenos`}</b><span class="mu">Esta semana · ${esc(ENT_FOCO[c.foco].n)}${r > 1 ? ` · ${I('flame', 'sm')} ${r} semanas seguidas` : ''}</span></div><button class="ib entcfgb" data-a="entcfg" aria-label="Mi plan" title="Mi plan">${I('settings')}</button></div>
   <div class="entwk">${cols}</div>`;
 }
 function entHeroHTML() {
