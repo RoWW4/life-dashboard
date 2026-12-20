@@ -433,7 +433,8 @@ function entFicha(idE, x = entFichaX) {
   entFichaX = x;
   const alt = e.alt ? entEj(e.alt) : null,
     ctx = x ? `${idE}|${x.tipo}|${x.d}|${x.lista ? 'l' : ''}` : '';
-  const o = modal(`<div class="entfig entfigm">${edCaja('', ` data-ej="${e.id}"`)}</div>
+  const o =
+    modal(`<div class="entfig entfigm">${edCaja('', ` data-ej="${e.id}"`)}<button class="entfx" data-close aria-label="Cerrar" title="Cerrar">${I('x')}</button></div>
     <h3>${esc(e.n)}</h3><p>${esc(e.c)}</p>
     <div class="entz">${e.g.map(entChipG).join('')}<span class="chip">${ENT_NIV[e.niv - 1]}</span>${e.mat ? `<span class="chip">${e.mat === 'manc' ? 'Mancuernas' : 'Banda elástica'}</span>` : ''}${e.imp ? '<span class="chip">Con saltos</span>' : ''}</div>
     ${alt ? `<p class="mu">Sin saltos, se cambia por <b>${esc(alt.n)}</b>.</p>` : ''}
