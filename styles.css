@@ -2341,7 +2341,7 @@ body.locked{overflow:hidden}body.locked .app,body.locked .fabs{visibility:hidden
 .entpx{left:12px}.entpson{right:12px}.entpson.off{color:#a39890}.entpson.off::after{content:'';position:absolute;width:24px;height:2px;background:currentColor;transform:rotate(-45deg);border-radius:1px}.entpx .i,.entpson .i{width:20px;height:20px}
 .entptag{position:absolute;left:12px;bottom:12px;padding:5px 12px;border-radius:99px;background:rgba(255,255,255,.85);font-size:12.5px;font-weight:700;white-space:nowrap}
 .entpb{position:relative;flex:0 0 auto;padding:14px 18px calc(14px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px;background:#fbf7f2;overflow:auto;max-height:62dvh}
-.entpbar{display:flex;gap:3px}.entpbar i{flex:1;height:5px;border-radius:3px;background:#e4dbd1}.entpbar i.ok{background:#2fb874}.entpbar i.sal{background:#c9bfb4}.entpbar i.on{background:#2a2629}
+.entpbar{display:flex;gap:3px}.entpbar i{flex:1;height:5px;border-radius:3px;background:#e4dbd1}.entpbar i.ok{background:#2fb874}.entpbar i.sal{background:#eab07c}.entpbar i.on{background:#2a2629}
 .entpn{font-size:22px;font-weight:750;letter-spacing:-.02em;line-height:1.15;margin-top:4px}
 .entpval{font-size:14px;font-weight:650;color:#7a6f68}
 .entpc{font-size:14px;color:#5e5550;line-height:1.4}.entpc b{color:#2a2629}

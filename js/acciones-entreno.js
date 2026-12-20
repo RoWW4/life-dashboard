@@ -189,7 +189,8 @@ function entAvanza(auto, t) {
     el = now - ENR.ini;
   if (entEsEj(p)) {
     ENR.act += Math.min(el, p.s * 1000) / 1000;
-    if (auto || el >= p.s * 500) ENR.hechos.push(ENR.i);
+    // Por repeticiones, «Hecho» siempre cuenta como hecho (cada una va a su ritmo); por tiempo, si se ha hecho al menos la mitad.
+    if (auto || p.f === 'r' || p.f === 'l' || el >= p.s * 500) ENR.hechos.push(ENR.i);
     else ENR.sal.push(ENR.i);
   }
   ENR.i++;
