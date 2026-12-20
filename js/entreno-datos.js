@@ -1468,6 +1468,59 @@ const ENT_SERIE = [
 ];
 const ENT_CAMBIO = 5; // segundos para cambiar de lado
 
+/* Consejos de técnica por tipo de movimiento (se enseñan en la ficha de cada ejercicio). */
+const ENT_TIPS = {
+  sent: [
+    'Rodillas en la dirección de las puntas de los pies, sin que se vayan hacia dentro.',
+    'Peso en todo el pie: los talones no se levantan.',
+    'Espalda recta y pecho abierto al bajar.'
+  ],
+  zanc: [
+    'La rodilla de delante no se va hacia dentro.',
+    'Tronco recto: baja en vertical, sin echarte hacia delante.',
+    'Empuja con el talón de la pierna de delante para volver.'
+  ],
+  cad: [
+    'Aprieta los glúteos arriba y aguanta un momento.',
+    'Sin arquear la zona lumbar: el movimiento sale de la cadera.',
+    'Baja despacio, con control.'
+  ],
+  glu: [
+    'Movimiento lento y controlado, sin balancear el cuerpo.',
+    'Abdomen firme para que la espalda no se mueva.',
+    'Nota el trabajo en el glúteo, no en la zona lumbar.'
+  ],
+  gemelo: ['Sube hasta la punta de los pies y baja despacio.', 'Si hace falta, apóyate en una pared o una silla.'],
+  emp: [
+    'Cuerpo en línea recta, de la cabeza a los pies (o a las rodillas).',
+    'Codos hacia atrás, unos 45 grados del cuerpo, no abiertos en cruz.',
+    'Baja despacio y empuja con fuerza.'
+  ],
+  tir: [
+    'Junta los omóplatos atrás, sin subir los hombros a las orejas.',
+    'Cuello largo: la mirada al suelo, sin levantar la cabeza.',
+    'Movimiento lento, sin tirones.'
+  ],
+  hom: ['Hombros lejos de las orejas.', 'Abdomen firme para no arquear la espalda.', 'Sube y baja con control, sin impulso.'],
+  bra: ['Codos quietos, cerca del cuerpo.', 'Sin balancear el cuerpo para ayudarte.', 'Baja despacio: la bajada también cuenta.'],
+  core: [
+    'Ombligo hacia dentro y espalda sin arquear.',
+    'Respira con normalidad, sin aguantar el aire.',
+    'Si la zona lumbar se queja, haz menos recorrido o descansa.'
+  ],
+  corel: [
+    'Cadera alta y cuerpo en línea recta.',
+    'Gira desde el tronco, no solo con los brazos.',
+    'Respira con normalidad, sin aguantar el aire.'
+  ],
+  card: ['Ve a tu ritmo: mejor constante que rápido y descontrolado.', 'Aterriza suave, con las rodillas un poco flexionadas.'],
+  cal: ['Movimientos amplios y suaves, sin forzar.', 'Ve subiendo el ritmo poco a poco.'],
+  mov: ['Estira hasta notar tensión, nunca dolor.', 'Respira lento y profundo y suelta el aire al estirar.']
+};
+// Ejercicios a los que les van mejor los consejos de otro tipo que el primero de su lista.
+const ENT_TIPS_EJ = { escalador: 'core', escaladorl: 'core', buenosdias: 'cad', tocahombro: 'core', planflex: 'emp', marcha: 'cal' };
+const entTips = e => (e && ENT_TIPS[ENT_TIPS_EJ[e.id] || e.pat.find(p => p !== 'cal' && ENT_TIPS[p]) || e.pat[0]]) || [];
+
 /* ---------- Lo guardado: S.entreno ----------
    cfg: {dsem: [días 0-6], foco, niv (1-3), dur (min), mat: {manc, banda}, bajo (sin saltos), quitar: [ids], son (sonidos), ini (lunes en que empezó el bloque de 4 semanas), desde (día en que se creó el plan), aj (ajuste de intensidad -2 a 2), ajd (cuándo se ajustó o se respondió a la propuesta)}
    hechos: [{id, d (día), at, fin, tipo, n, seg (segundos entrenando), ej (ejercicios hechos), g: [zonas], niv, dur, ok (completo), det: {ejercicio: [forma, cantidad, series hechas, series previstas]} (desde 12/2026), sen (cómo le pareció: f fácil, b bien, d duro), mol (tuvo alguna molestia)}]

@@ -474,6 +474,13 @@ function entFicha(idE, x = entFichaX) {
     <div class="entz">${e.g.map(entChipG).join('')}<span class="chip">${ENT_NIV[e.niv - 1]}</span>${e.mat ? `<span class="chip">${e.mat === 'manc' ? 'Mancuernas' : 'Banda elástica'}</span>` : ''}${e.imp ? '<span class="chip">Con saltos</span>' : ''}</div>
     ${e.f === 'l' || e.f === 'lt' ? `<p class="mu">${I('repeat', 'sm')} Primero ${e.f === 'l' ? 'todas las repeticiones' : 'todo el tiempo'} con un lado y luego con el otro: el entreno te avisa cuando toca cambiar.</p>` : ''}
     ${alt ? `<p class="mu">Sin saltos, se cambia por <b>${esc(alt.n)}</b>.</p>` : ''}
+    ${
+      entTips(e).length
+        ? `<div class="enttips"><b>Fíjate en</b><ul>${entTips(e)
+            .map(t => `<li>${esc(t)}</li>`)
+            .join('')}</ul></div>`
+        : ''
+    }
     ${entUltimasHTML(idE)}
     <p class="mu entnota">${x && !q ? '«Cambiar» lo sustituye solo en este entreno; «Quitar siempre» hace que no vuelva a salir. ' : ''}Si notas dolor o molestias, para. Si tienes alguna lesión o duda, consulta antes con un profesional.</p>
     <div class="acts">${x && x.lista ? `<button class="btn ghost" data-a="entver" data-i="${x.tipo}|${x.d}">${I('chevron-left', 'sm')} Volver</button>` : ''}<span class="sp"></span><button class="btn ghost" data-a="entquita" data-i="${e.id}">${q ? 'Volver a incluirlo' : 'Quitar siempre'}</button>${x && !q ? `<button class="btn" data-a="entotros" data-i="${ctx}">${I('shuffle', 'sm')} Cambiar</button>` : ''}</div>`);
