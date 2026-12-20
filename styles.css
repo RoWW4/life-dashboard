@@ -2366,6 +2366,16 @@ body.locked{overflow:hidden}body.locked .app,body.locked .fabs{visibility:hidden
 .entpmenu b{color:#2a2629;font-size:17px;margin-bottom:4px;text-align:center}
 .entpmenu .btn,.entpmenu .btn:not(.ghost):not(.done):not(.danger){justify-content:center;padding:14px;border-radius:var(--rs);font-size:15px;background:#2a2629;color:#fff;border:0;box-shadow:none}
 .entpmenu .btn.ghost,.entpmenu .btn.ghost:hover{background:#ece4da;color:#2a2629}.entpmenu .btn.ghost.danger{background:#f6dcdc;color:#c43c3c}
+/* Descanso: en naranja suave, para distinguirlo de los ejercicios. */
+.entdesw .entpf{background:#f8dcc6}
+.entdesw .entpf .edsvg{opacity:.35;filter:grayscale(1)}
+.entdesw .entptag{background:#e2702f;color:#fff}
+.entdesw .entpb{background:#fdf1e8}
+.entdesw .entpn{color:#b4531c}
+.entdesw .entpbig{color:#e2702f}
+.entdesw .entpprog{background:#f6d9c4}.entdesw .entpprog i{background:#ee8a4c}
+.entdesw .entpbt .entpb1{background:#f8dcc6;color:#b4531c}
+.entdesw .entpbt .entpb3{background:#e2702f}
 .entpf.fin{display:grid;place-items:center;background:linear-gradient(#f3e6d8,#fbf7f2)}
 .entfinc{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;padding:20px}
 .entfinok{width:84px;height:84px;border-radius:50%;background:#2fb874;color:#fff;display:grid;place-items:center;animation:pop .3s ease}.entfinok .i{width:44px;height:44px;stroke-width:3}
