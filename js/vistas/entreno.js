@@ -50,7 +50,7 @@ function entSemTira() {
   const n = sem.plan.length,
     r = entRacha(hoy),
     ok = sem.hechos >= n;
-  return `<div class="entsl"><div><b>${!n ? 'Tu plan empieza el lunes' : ok ? '¡Semana cumplida!' : `${sem.hechos} de ${n} entrenos`}</b><span class="mu">Esta semana · ${esc(ENT_FOCO[c.foco].n)}${r > 1 ? ` · ${I('flame', 'sm')} ${r} semanas seguidas` : ''}</span></div><button class="ib entcfgb" data-a="entcfg" aria-label="Mi plan" title="Mi plan">${I('settings')}</button></div>
+  return `<div class="entsl"><div><b>${!n ? 'Tu plan empieza el lunes' : ok ? '¡Semana cumplida!' : `${sem.hechos} de ${n} entrenos`}</b><span class="mu">Esta semana · ${esc(ENT_FOCO[c.foco].n)}${r > 1 ? ` · ${I('flame', 'sm')} ${r} semanas seguidas` : ''}</span></div><span class="entslb"><button class="ib entcfgb" data-a="entbib" aria-label="Ejercicios" title="Ejercicios">${I('book-open')}</button><button class="ib entcfgb" data-a="entcfg" aria-label="Mi plan" title="Mi plan">${I('settings')}</button></span></div>
   <div class="entwk">${cols}</div>`;
 }
 function entHeroHTML() {

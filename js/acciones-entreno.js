@@ -482,8 +482,8 @@ function entFicha(idE, x = entFichaX) {
         : ''
     }
     ${entUltimasHTML(idE)}
-    <p class="mu entnota">${x && !q ? '«Cambiar» lo sustituye solo en este entreno; «Quitar siempre» hace que no vuelva a salir. ' : ''}Si notas dolor o molestias, para. Si tienes alguna lesión o duda, consulta antes con un profesional.</p>
-    <div class="acts">${x && x.lista ? `<button class="btn ghost" data-a="entver" data-i="${x.tipo}|${x.d}">${I('chevron-left', 'sm')} Volver</button>` : ''}<span class="sp"></span><button class="btn ghost" data-a="entquita" data-i="${e.id}">${q ? 'Volver a incluirlo' : 'Quitar siempre'}</button>${x && !q ? `<button class="btn" data-a="entotros" data-i="${ctx}">${I('shuffle', 'sm')} Cambiar</button>` : ''}</div>`);
+    <p class="mu entnota">${x && x.tipo && !q ? '«Cambiar» lo sustituye solo en este entreno; «Quitar siempre» hace que no vuelva a salir. ' : ''}Si notas dolor o molestias, para. Si tienes alguna lesión o duda, consulta antes con un profesional.</p>
+    <div class="acts">${x && x.lista ? `<button class="btn ghost" data-a="entver" data-i="${x.tipo}|${x.d}">${I('chevron-left', 'sm')} Volver</button>` : x && x.bib ? `<button class="btn ghost" data-a="entbib">${I('chevron-left', 'sm')} Volver</button>` : ''}<span class="sp"></span><button class="btn ghost" data-a="entquita" data-i="${e.id}">${q ? 'Volver a incluirlo' : 'Quitar siempre'}</button>${x && x.tipo && !q ? `<button class="btn" data-a="entotros" data-i="${ctx}">${I('shuffle', 'sm')} Cambiar</button>` : ''}</div>`);
   o.querySelector('.dlg').classList.add('entdlg');
   edVivos(o);
 }
@@ -495,6 +495,35 @@ function entUltimasHTML(idE) {
     x =>
       `<span title="${+x.d.slice(8)}/${+x.d.slice(5, 7)}${x.ok ? '' : ' · Sin completar todas las series'}">${x.v}${x.ok ? '' : '*'}</span>`
   ).join(' · ')}${entUd(H[H.length - 1].f)}${H.some(x => !x.ok) ? ' <small>(* sin completar todas las series)</small>' : ''}</p>`;
+}
+// Biblioteca: todos los ejercicios, con filtros por zona, nivel y material. Al tocar uno se abre su ficha.
+let entBibF = { g: '', n: 0, sm: false };
+function entBibLista() {
+  const c = entCfg(),
+    L = ENT_EJ.filter(
+      e =>
+        (!entBibF.g || e.g.includes(entBibF.g)) &&
+        (!entBibF.n || e.niv === entBibF.n) &&
+        (!entBibF.sm || !e.mat) &&
+        !(e.fase.includes('est') && !e.fase.includes('pri') && entBibF.g !== 'mov')
+    ).sort((a, b) => a.niv - b.niv || a.n.localeCompare(b.n, 'es'));
+  const fila = x =>
+    `<li class="entejr" data-a="entej" data-i="${x.id}|||b" role="button" tabindex="0">${edCaja('mini', ` data-ej="${x.id}" data-quieto`)}<div><b>${esc(x.n)}${c.quitar.includes(x.id) ? ' <span class="chip">Quitado</span>' : ''}</b><small>${x.g.map(g => ENT_G[g][0]).join(' · ')} · ${ENT_NIV[x.niv - 1]}${x.mat ? ' · ' + (x.mat === 'manc' ? 'Mancuernas' : 'Banda') : ''}</small></div>${I('chevron-right', 'sm')}</li>`;
+  return L.length
+    ? `<p class="mu entbibn">${L.length} ${L.length === 1 ? 'ejercicio' : 'ejercicios'}</p><ul class="entejs">${L.map(fila).join('')}</ul>`
+    : '<p class="mu">No hay ejercicios con estos filtros.</p>';
+}
+function entBiblioteca() {
+  const ch = (a, i, on, t) => `<button class="chip${on ? ' on' : ''}" data-a="${a}" data-i="${i}" aria-pressed="${on}">${t}</button>`;
+  const o =
+    modal(`<div class="entverh"><h3>${I('book-open')} Ejercicios</h3><button class="ib" data-close aria-label="Cerrar">${I('x')}</button></div>
+    <div class="entbibf">${ch('entbibg', '', !entBibF.g, 'Todas las zonas')}${Object.keys(ENT_G)
+      .map(g => ch('entbibg', g, entBibF.g === g, ENT_G[g][0]))
+      .join('')}</div>
+    <div class="entbibf">${ch('entbibn', 0, !entBibF.n, 'Todos los niveles')}${ENT_NIV.map((n, i) => ch('entbibn', i + 1, entBibF.n === i + 1, n)).join('')}${ch('entbibm', '', entBibF.sm, 'Sin material')}</div>
+    <div id="entbibl">${entBibLista()}</div>`);
+  o.querySelector('.dlg').classList.add('entdlg');
+  edVivos(o);
 }
 // Lista para elegir el ejercicio que sustituye a otro en un entreno.
 function entOtrosVentana(i) {
@@ -650,9 +679,22 @@ Object.assign(A, {
   },
   entej: i => {
     const [idE, tipo, d, l] = String(i).split('|');
-    entFicha(idE, tipo ? { tipo, d, lista: !!l } : null);
+    entFicha(idE, tipo ? { tipo, d, lista: !!l } : l === 'b' ? { bib: 1 } : null);
   },
   entotros: i => entOtrosVentana(i),
+  entbib: () => entBiblioteca(),
+  entbibg: g => {
+    entBibF.g = ENT_G[g] ? g : '';
+    entBiblioteca();
+  },
+  entbibn: n => {
+    entBibF.n = +n || 0;
+    entBiblioteca();
+  },
+  entbibm: () => {
+    entBibF.sm = !entBibF.sm;
+    entBiblioteca();
+  },
   entpon: i => {
     const [viejo, nuevo, tipo, d, l] = i.split('|'),
       e = entDatos(),
