@@ -603,7 +603,9 @@ function rutMapaMueve(fit) {
   if (f) {
     if (!rutMe)
       rutMe = L.marker(f, {
-        icon: L.divIcon({ className: '', html: '<span class="recme"><i></i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 20 21l-8-4.6L4 21z"/></svg></span>',
+        icon: L.divIcon({
+          className: '',
+          html: '<span class="recme"><i></i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 20 21l-8-4.6L4 21z"/></svg></span>',
           iconSize: [30, 30],
           iconAnchor: [15, 15]
         })
@@ -876,7 +878,8 @@ async function rutLoad() {
    corta). Ese entreno lleva la ruta (e._r) y la distancia del móvil; las que no coinciden entran en HLE como un
    entreno más (id «r:…»). Se puede llamar varias veces: primero quita lo que añadió la vez anterior. */
 function rutUnir() {
-  if (!RUT || !HLE) return;
+  if (!HLE) return;
+  if (!RUT) return typeof entUnir === 'function' && entUnir();
   HLE = HLE.filter(e => !e._solo);
   HLE.forEach(e => delete e._r);
   const ms = s => new Date(s).getTime();
@@ -913,6 +916,8 @@ function rutUnir() {
       });
   });
   HLE.sort((x, y) => (x.start_at < y.start_at ? 1 : -1));
+  // Entrenos hechos con el entrenador del panel (vistas/entreno.js).
+  if (typeof entUnir === 'function') entUnir();
 }
 
 /* ---------- Ficha (al terminar o al tocar una actividad con ruta) ----------

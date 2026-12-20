@@ -3,7 +3,7 @@
 //   lleva otro ?v= y se descarga aparte).
 // - La página: red primero (para coger siempre la versión nueva) y copia guardada si la red no contesta en 4 s.
 // - El resto de archivos propios (config, imágenes, manifiesto): copia guardada al momento y se actualiza por detrás.
-const C = 'ldb-shell-v438';
+const C = 'ldb-shell-v439';
 const SHELL = [
   './',
   'index.html',
@@ -17,6 +17,8 @@ const SHELL = [
   'js/nube.js',
   'js/banco.js',
   'js/interfaz.js',
+  'js/entreno-dibujo.js',
+  'js/entreno-datos.js',
   'js/vistas/dia.js',
   'js/vistas/tiempo.js',
   'js/vistas/tareas.js',
@@ -25,6 +27,7 @@ const SHELL = [
   'js/vistas/inversiones.js',
   'js/vistas/facturas.js',
   'js/vistas/salud.js',
+  'js/vistas/entreno.js',
   'js/vistas/coche.js',
   'js/vistas/mascotas.js',
   'js/vistas/comidas.js',
@@ -44,6 +47,7 @@ const SHELL = [
   'js/acciones-coche.js',
   'js/acciones-mascotas.js',
   'js/acciones-salud.js',
+  'js/acciones-entreno.js',
   'js/acciones-comidas.js',
   'js/acciones-calorias.js',
   'js/acciones-actividad.js',

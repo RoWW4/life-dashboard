@@ -1197,11 +1197,11 @@ function hlxPulso(X, P, c, nom) {
       : '')
   );
 }
-/* Pestañas de Salud: «Actividad», «Sueño» o «Salud» (se recuerda en este dispositivo). */
+/* Pestañas de Salud: «Actividad», «Entreno», «Sueño» o «Salud» (se recuerda en este dispositivo). */
 let salSec = (() => {
   try {
     const v = localStorage.getItem('ldb-salsec');
-    return v === 'salud' || v === 'sue' ? v : 'act';
+    return v === 'salud' || v === 'sue' || v === 'ent' ? v : 'act';
   } catch (e) {
     return 'act';
   }
@@ -1290,9 +1290,14 @@ function vSalud() {
       'wide'
     )
   };
-  VIS.salud = ord('salud', salSec === 'salud' ? ['seg', 'conf'] : salSec === 'sue' ? ['sue'] : ['act']);
+  if (salSec === 'ent') Object.assign(C, entPaneles());
+  VIS.salud = ord(
+    'salud',
+    salSec === 'salud' ? ['seg', 'conf'] : salSec === 'sue' ? ['sue'] : salSec === 'ent' ? ['ent', 'esem', 'eest', 'ehis'] : ['act']
+  );
   const tabs = `<div class="seg dtabs" role="tablist" aria-label="Salud">${[
     ['act', 'Actividad'],
+    ['ent', 'Entreno'],
     ['sue', 'Sueño'],
     ['salud', 'Salud']
   ]
@@ -1301,7 +1306,7 @@ function vSalud() {
         `<button role="tab" class="${salSec === k ? 'on' : ''}" aria-selected="${salSec === k}" data-a="sls" data-i="${k}">${l}</button>`
     )
     .join('')}</div>`;
-  return `<div class="hdr dinh"><div><h2>Salud</h2></div></div>${tabs}${salSec === 'salud' ? '<div class="sub shsub">Privado: los datos solo se guardan en tu cuenta.</div>' : `<div id="hlnotab">${hlNotaTop()}</div>`}
+  return `<div class="hdr dinh"><div><h2>Salud</h2></div></div>${tabs}${salSec === 'salud' ? '<div class="sub shsub">Privado: los datos solo se guardan en tu cuenta.</div>' : salSec === 'ent' ? '' : `<div id="hlnotab">${hlNotaTop()}</div>`}
   <div class="grid2">${VIS.salud.map(k => C[k]).join('')}</div>`;
 }
 

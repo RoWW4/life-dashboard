@@ -1,0 +1,121 @@
+// Pruebas del entreno (js/entreno-dibujo.js y js/entreno-datos.js): biblioteca, rutinas y plan semanal.
+// Sin navegador ni conexión: se cargan los dos archivos en un contexto aparte con un S de mentira.
+// Ejecutar: node --test tests/
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
+
+const j = v => JSON.parse(JSON.stringify(v)); // los arrays del otro contexto no son «iguales» para deepEqual
+
+function carga(S = {}, hoy = '2026-12-23') {
+  const ctx = { S, TD: () => hoy, console };
+  vm.createContext(ctx);
+  for (const f of ['js/entreno-dibujo.js', 'js/entreno-datos.js']) vm.runInContext(readFileSync(f, 'utf8'), ctx, { filename: f });
+  vm.runInContext('globalThis.__x = { ENT_EJ, ENT_R, ENT_FOCO, entEj, entCfg, entSesion, entSemana, entToca, entRacha, entPlan, edPose, edEn, edSvg };', ctx);
+  return ctx.__x;
+}
+
+test('cada ejercicio tiene datos completos y posturas que se pueden dibujar', () => {
+  const x = carga();
+  const ids = new Set();
+  for (const e of x.ENT_EJ) {
+    assert.ok(!ids.has(e.id), 'id repetido: ' + e.id);
+    ids.add(e.id);
+    assert.ok(e.n && e.c && e.g.length && e.pat.length && e.fase.length, 'faltan datos en ' + e.id);
+    assert.ok(/^[A-ZÁÉÍÓÚ]/.test(e.n) && /^[A-ZÁÉÍÓÚ¿]/.test(e.c), 'mayúscula al empezar en ' + e.id);
+    assert.ok(['t', 'r', 'l', 'lt'].includes(e.f), 'formato raro en ' + e.id);
+    assert.ok(Array.isArray(e.k) && e.k.length >= 2 && e.ms > 0, 'sin posturas en ' + e.id);
+    if (e.alt) assert.ok(x.entEj(e.alt) && !x.entEj(e.alt).imp, 'alternativa sin saltos inexistente en ' + e.id);
+    // Todas las posturas de un ejercicio tienen la misma forma (para poder pasar de una a otra).
+    const forma = k => ['v', 'ln', 'lf', 'an', 'af'].map(n => (Array.isArray(k[n]) ? k[n].length : k[n])).join();
+    e.k.forEach(k => assert.equal(forma(k), forma(e.k[0]), 'posturas distintas en ' + e.id));
+    for (const ms of [0, e.ms / 3, e.ms / 2]) {
+      const svg = x.edSvg(x.edEn(e, ms), e.op || {});
+      assert.ok(svg.length > 500 && !/NaN|undefined/.test(svg), 'dibujo roto en ' + e.id);
+    }
+  }
+  assert.ok(x.ENT_EJ.length >= 40, 'la biblioteca debería tener al menos 40 ejercicios');
+});
+
+test('cada rutina se monta para todos los niveles y duraciones, y se ajusta al tiempo', () => {
+  const x = carga();
+  for (const tipo of Object.keys(x.ENT_R))
+    for (const niv of [1, 2, 3])
+      for (const dur of [10, 15, 20, 30]) {
+        const cfg = { ...x.entCfg(), niv, dur },
+          s = x.entSesion(tipo, { cfg, d: '2026-12-23' });
+        const fases = s.pasos.map(p => p.k);
+        assert.ok(fases.includes('cal') && fases.includes('pri') && fases.includes('est'), `${tipo} ${niv} ${dur}: faltan fases`);
+        assert.ok(s.nEj >= 4, `${tipo} ${niv} ${dur}: pocos ejercicios (${s.nEj})`);
+        assert.ok(Math.abs(s.seg - dur * 60) <= dur * 60 * 0.25, `${tipo} niv ${niv} ${dur} min dura ${Math.round(s.seg / 60)} min`);
+        for (const p of s.pasos) {
+          if (p.k === 'des' || p.k === 'prep') continue;
+          const e = x.entEj(p.e);
+          assert.ok(e, 'ejercicio inexistente ' + p.e);
+          assert.ok(e.niv <= niv, `${e.id} es de nivel ${e.niv} y la rutina de ${niv}`);
+          assert.ok(!e.mat, `${e.id} necesita material y no se ha elegido`);
+          assert.ok(p.s > 0 && p.v > 0, 'paso sin tiempo: ' + p.e);
+        }
+        // Nada de ejercicios repetidos dentro de una misma ronda.
+        const r1 = s.pasos.filter(p => p.k === 'pri' && p.r === 1).map(p => p.e);
+        assert.equal(new Set(r1).size, r1.length, `${tipo}: ejercicio repetido en la ronda`);
+      }
+});
+
+test('sin saltos, quitando ejercicios y con material', () => {
+  const x = carga();
+  const base = x.entCfg();
+  const todos = tipo => x.entSesion(tipo, { cfg: { ...base, niv: 3, bajo: true, quitar: ['sentadilla', 'plancha'] }, d: '2026-12-23' }).pasos.filter(p => p.e).map(p => x.entEj(p.e));
+  for (const t of Object.keys(x.ENT_R))
+    for (const e of todos(t)) {
+      assert.ok(!e.imp, `${t}: ${e.id} tiene saltos`);
+      assert.ok(!['sentadilla', 'plancha'].includes(e.id), `${t}: sale ${e.id}, que se ha quitado`);
+    }
+  const conM = Object.keys(x.ENT_R).flatMap(t => [0, 1, 2, 3].flatMap(w => x.entSesion(t, { cfg: { ...base, mat: { manc: true } }, d: '2026-12-' + (10 + w * 7) }).pasos.filter(p => p.e).map(p => x.entEj(p.e))));
+  assert.ok(conM.some(e => e.mat === 'manc'), 'con mancuernas no sale ningún ejercicio de mancuernas');
+});
+
+test('la rutina varía de una semana a otra pero no dentro de la misma semana', () => {
+  const x = carga();
+  const ids = d => x.entSesion('FA', { d }).pasos.filter(p => p.k === 'pri').map(p => p.e).join();
+  assert.equal(ids('2026-12-21'), ids('2026-12-25'));
+  const semanas = new Set(['2026-11-30', '2026-12-07', '2026-12-14', '2026-12-21'].map(ids));
+  assert.ok(semanas.size >= 2, 'siempre los mismos ejercicios');
+});
+
+test('plan semanal: días propuestos, entrenos hechos y atrasados', () => {
+  const S = { entreno: { cfg: { dsem: [0, 2, 4], foco: 'full' }, hechos: [] } };
+  let x = carga(S, '2026-12-23'); // miércoles
+  let sem = x.entSemana('2026-12-21', '2026-12-23');
+  assert.deepEqual(j(sem.plan.map(p => p.d + ':' + p.tipo)), ['2026-12-21:FA', '2026-12-23:FB', '2026-12-25:FC']);
+  // No entrenó el lunes: hoy le toca el de hoy (FB); el del lunes queda atrasado.
+  let t = x.entToca('2026-12-23');
+  assert.equal(t.modo, 'hoy');
+  assert.equal(t.p.tipo, 'FB');
+  assert.equal(sem.plan[0].est, 'atras');
+  // Hace hoy el del lunes (FA): cuenta para el lunes y hoy sigue tocando FB.
+  S.entreno.hechos.push({ id: 'h1', d: '2026-12-23', tipo: 'FA', ok: true });
+  t = x.entToca('2026-12-23');
+  assert.equal(t.sem.plan[0].h.id, 'h1');
+  assert.equal(t.p.tipo, 'FB');
+  // Hace FB: hoy ya no toca nada, el siguiente es el viernes.
+  S.entreno.hechos.push({ id: 'h2', d: '2026-12-23', tipo: 'FB', ok: true });
+  t = x.entToca('2026-12-23');
+  assert.equal(t.modo, 'descanso');
+  assert.equal(t.p.d, '2026-12-25');
+  // Un entreno a medias (ok: false) no cuenta.
+  S.entreno.hechos.push({ id: 'h3', d: '2026-12-25', tipo: 'FC', ok: false });
+  assert.equal(x.entSemana('2026-12-21', '2026-12-25').hechos, 2);
+  S.entreno.hechos.push({ id: 'h4', d: '2026-12-25', tipo: 'FC', ok: true });
+  assert.equal(x.entToca('2026-12-25').modo, 'hecha');
+  assert.equal(x.entRacha('2026-12-25'), 1);
+});
+
+test('cambiar la rutina de un día y otros objetivos', () => {
+  const S = { entreno: { cfg: { dsem: [1, 3], foco: 'pier' }, hechos: [], cam: { '2026-12-24': 'MO' } } };
+  const x = carga(S, '2026-12-22');
+  assert.deepEqual(j(x.entPlan('2026-12-21').map(p => p.tipo)), ['PG', 'MO']);
+  for (const f of Object.keys(x.ENT_FOCO))
+    for (const n of [2, 3, 4, 5]) assert.equal(x.ENT_FOCO[f].q[n].length, n, `${f} con ${n} días`);
+});
