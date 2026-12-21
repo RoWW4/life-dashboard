@@ -1753,7 +1753,7 @@ function entMaterial(ids) {
 }
 // Ejercicios fijos («base») de cada rutina durante un bloque de 4 semanas: los primeros huecos de cada rutina no
 // cambian en todo el bloque, para poder ver si se progresa en ellos; el resto va variando cada semana.
-const ENT_NFIJOS = 4,
+const ENT_NFIJOS = 3,
   ENT_ANC = new Map();
 function entAnclas(c, blq) {
   const k = blq + '|' + c.niv + '|' + JSON.stringify(c.mat || null);

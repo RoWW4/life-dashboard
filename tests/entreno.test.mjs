@@ -168,7 +168,7 @@ test('los ejercicios base no cambian en el bloque de 4 semanas y la 4.ª semana 
   };
   const w = [0, 1, 2, 3].map(i => base('FA', ['2027-01-04', '2027-01-11', '2027-01-18', '2027-01-25'][i]));
   const ids = w.map(o => o.fijos.map(f => f.split('=')[0]).join());
-  assert.equal(w[0].fijos.length, 4);
+  assert.equal(w[0].fijos.length, 3);
   assert.ok(
     ids.every(v => v === ids[0]),
     'los base cambian dentro del bloque'
@@ -235,5 +235,5 @@ test('historial de un ejercicio a partir del detalle guardado', () => {
   );
   const B = j(x.__ctx.entBasesSemana('2027-01-08'));
   assert.equal(B.length, new Set(B).size);
-  assert.ok(B.length >= 4);
+  assert.ok(B.length >= 3);
 });
