@@ -344,7 +344,7 @@ function entPintaFin() {
       .map(entChipG)
       .join('')}</div>
     ${entQueTalHTML(h)}
-    <p class="mu entfint">${h.ok ? 'Ya está apuntado en tu calendario y cuenta para tu objetivo de la semana.' : 'Se ha guardado lo que has hecho, pero no cuenta como entreno completo.'}</p>
+    <p class="mu entfint">${h.ok ? 'Ya está apuntado en tu calendario y cuenta para tu objetivo de la semana.' : 'Se ha guardado y cuenta en Actividad con el tiempo que has entrenado, pero no para tu objetivo de la semana.'}</p>
     <button class="entgo" data-a="entpok">HECHO</button>`;
 }
 // «¿Qué tal?» al acabar: cómo le ha parecido y si ha tenido alguna molestia; y, si toca, la propuesta de ajustar.
@@ -644,7 +644,7 @@ function entPlanVentana() {
 function entFichaHecho(h) {
   const hora = h.at ? new Date(h.at).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' }) : '';
   modal(`<div class="entverh"><h3>${I('dumbbell')} ${esc(entNom(h))}</h3><button class="ib" data-close aria-label="Cerrar">${I('x')}</button></div>
-    <div class="mu">${cap(entCuando(h.d))}${hora ? ' · ' + hora : ''} · ${ENT_NIV[(h.niv || 1) - 1]}${h.sen ? ' · ' + ENT_SEN[h.sen] : ''}${h.mol ? ' · Con alguna molestia' : ''}</div>
+    <div class="mu">${cap(entCuando(h.d))}${hora ? ' · ' + hora : ''} · ${ENT_NIV[(h.niv || 1) - 1]}${h.ok === false ? ' · A medias' : ''}${h.sen ? ' · ' + ENT_SEN[h.sen] : ''}${h.mol ? ' · Con alguna molestia' : ''}</div>
     <div class="entsts fin"><div class="entst"><b>${entMin(h.seg)}</b><span>Minutos</span></div><div class="entst"><b>${h.ej || 0}</b><span>Ejercicios</span></div></div>
     <div class="entz">${(h.g || [])
       .filter(g => ENT_G[g])

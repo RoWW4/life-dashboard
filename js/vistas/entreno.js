@@ -302,7 +302,8 @@ function entUnir() {
   HLE.forEach(e => delete e._ent);
   const ms = s => new Date(s).getTime();
   entHechos()
-    .filter(h => h.at && h.ok !== false)
+    // Los entrenos a medias también cuentan, con el tiempo que se entrenó de verdad (si es al menos un minuto).
+    .filter(h => h.at && (h.ok !== false || (h.seg || 0) >= 60))
     .forEach(h => {
       const a = ms(h.at),
         b = h.fin ? ms(h.fin) : a + (h.seg || 0) * 1000;
@@ -322,7 +323,7 @@ function entUnir() {
           start_at: h.at,
           end_at: h.fin || null,
           type: 'STRENGTH_TRAINING',
-          name: entNom(h),
+          name: entNom(h) + (h.ok === false ? ' · A medias' : ''),
           dur_min: entMin(h.seg),
           kcal: null,
           dist_m: null,
