@@ -261,16 +261,22 @@ const cntG = x => x.t === 'g' && x.cat !== NOCNT && !x.ex && !x.enc;
 const isDev = x => x.t === 'i' && (!!x.dv || !!devP(x) || (!ICAT3.includes(x.cat) && !x.nodev));
 /* Devolución enlazada a su compra: el ingreso guarda en x.dev el id del gasto. Toma su categoría y su fecha (resta en el mes de la
    compra) sin cambiar lo guardado: si se quita el enlace o se borra la compra, vuelve a contar como antes.
-   En la compra, x.mia (opcional) es tu parte: lo que falta por devolver sale como «Faltan». */
+   En la compra, x.mia (opcional) es tu parte: lo que falta por devolver sale como «Faltan»;
+   x.mano (opcional) es lo que te han pagado en efectivo: no pasa por el banco, pero resta igual que un Bizum enlazado. */
 const devP = x => (x.t === 'i' && x.dev && S.tx.find(y => y.id === x.dev && y.t === 'g')) || null;
 const devsOf = x =>
   x.t === 'g' ? S.tx.filter(y => y.t === 'i' && y.dev === x.id).sort((a, b) => a.date.localeCompare(b.date) || (a.id < b.id ? -1 : 1)) : [];
 const cents = n => Math.round(n * 100) / 100;
 /* Cuentas de una compra con devoluciones: lo devuelto, lo tuyo (el encargo se cobra primero) y lo que falta por cobrar. */
-const devSum = (x, L = devsOf(x), mia = x.mia) => {
-  const dev = cents(L.reduce((a, y) => a + y.amt, 0)),
+const devSum = (x, L = devsOf(x), mia = x.mia, mano = x.mano) => {
+  const dev = cents(L.reduce((a, y) => a + y.amt, +mano || 0)),
     enc = encOf(x);
-  return { n: L.length, dev, mio: cents(x.amt - Math.max(dev, enc)), falta: mia == null ? 0 : Math.max(0, cents(x.amt - mia - dev)) };
+  return {
+    n: L.length + (mano > 0 ? 1 : 0),
+    dev,
+    mio: cents(x.amt - Math.max(dev, enc)),
+    falta: mia == null ? 0 : Math.max(0, cents(x.amt - mia - dev))
+  };
 };
 /* Lo que es encargo en un gasto: todo, las partes marcadas o nada. */
 const encOf = x => (isSplit(x) ? cents(x.parts.reduce((a, p) => a + (p.enc ? +p.amt : 0), 0)) : x.enc ? x.amt : 0);
@@ -318,7 +324,10 @@ const txp = x => {
   const p = devP(x);
   return p ? devParts(x, p) : [x];
 };
-const TXP = () => S.tx.flatMap(txp);
+/* Lo pagado en mano de una compra, como una devolución más (cubre después de los Bizum enlazados). */
+const manoP = x => (x.t === 'g' && x.mano > 0 ? devParts({ id: x.id, t: 'i', amt: +x.mano, desc: 'Pagado en mano', dev: x.id }, x) : []);
+const txpM = x => [...txp(x), ...manoP(x)];
+const TXP = () => S.tx.flatMap(txpM);
 /* Gasto del mes m; con d, solo hasta ese día del mes (para comparar con el mes anterior a la misma altura). */
 const spent = (m, d = 31) =>
   Math.max(

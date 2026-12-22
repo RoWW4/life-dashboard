@@ -367,6 +367,7 @@ function txEdit(x) {
         efe: x.efe,
         dev: x.dev,
         mia: x.mia,
+        mano: x.mano,
         amt: x.amt,
         date: x.date,
         desc: x.desc
@@ -376,7 +377,7 @@ function txEdit(x) {
       x.date = dt;
       x.t = gi ? 'i' : 'g';
       x.cat = gi ? 'Otros' : GCATS.includes(x.cat) ? x.cat : 'Otros';
-      ['ex', 'enc', 'nodev', 'pdev', 'efe', 'dev', 'mia'].forEach(k => delete x[k]);
+      ['ex', 'enc', 'nodev', 'pdev', 'efe', 'dev', 'mia', 'mano'].forEach(k => delete x[k]);
       o.remove();
       ch();
       txEdit(x);

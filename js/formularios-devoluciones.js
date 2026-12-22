@@ -1,5 +1,5 @@
 'use strict';
-/* Compras en grupo: enlazar los Bizum que te devuelven parte de una compra (x.dev en el ingreso, x.mia en el gasto; cuentas en js/interfaz.js). */
+/* Compras en grupo: enlazar los Bizum que te devuelven parte de una compra (x.dev en el ingreso, x.mia y x.mano en el gasto; cuentas en js/interfaz.js). */
 /* Desde la compra: se marcan las devoluciones y, si se quiere, se pone tu parte para ver lo que falta por cobrar. */
 function devForm(x) {
   const mias = devsOf(x),
@@ -13,24 +13,28 @@ function devForm(x) {
   const o = modal(
     `<h3>Me devuelven parte</h3><div class="mu" style="margin:-4px 0 12px">${esc(x.desc || x.cat)} · ${fd(x.date)} · ${eur(x.amt)}</div>
     <div class="fs">${C.length ? `<div class="mu">Marca lo que te han devuelto de esta compra:</div><div class="dvl">${C.map(y => `<label class="dvr"><input type="checkbox" value="${y.id}" ${mias.includes(y) ? 'checked' : ''}><span class="g"><span class="tt">${esc(devName(y))}</span><span class="mu">${fd(y.date)}</span></span><b class="amt ok">+${eur(y.amt)}</b></label>`).join('')}</div>` : `<div class="mu">Aún no ha llegado ningún ingreso en esas fechas. Puedes poner tu parte y marcarlos cuando lleguen.</div>`}
+    <label>Me han pagado en mano (€)<input id="dvh" inputmode="decimal" placeholder="Opcional: el total en efectivo" value="${x.mano > 0 ? esc(dec((+x.mano).toFixed(2).replace('.', ','))) : ''}"></label>
     <label>Mi parte (€)<input id="dvm" inputmode="decimal" placeholder="Opcional: para ver lo que falta por cobrar" value="${x.mia == null ? '' : esc(dec((+x.mia).toFixed(2).replace('.', ',')))}"></label>
     <div class="dvs" id="dvs" aria-live="polite"></div></div>
     <div class="acts"><span class="sp"></span><button class="btn ghost" data-close>Cancelar</button><button class="btn" id="ok">Guardar</button></div>`
   );
   const mk = () => [...o.querySelectorAll('.dvr input:checked')].map(e => e.value),
-    inp = o.querySelector('#dvm'),
     // null: vacío · undefined: no vale
-    mia = () => {
-      if (!inp.value.trim()) return null;
-      const n = pnum(inp.value);
+    num = i => {
+      const t = o.querySelector(i).value.trim();
+      if (!t) return null;
+      const n = pnum(t);
       return n >= 0 && n <= x.amt ? cents(n) : undefined;
-    };
+    },
+    mia = () => num('#dvm'),
+    mano = () => num('#dvh');
   const upd = () => {
     const ids = mk(),
       d = devSum(
         x,
         C.filter(y => ids.includes(y.id)),
-        mia()
+        mia(),
+        mano()
       );
     o.querySelector('#dvs').innerHTML =
       `<span>${eur(x.amt)} − ${eur(d.dev)}</span><b>${d.mio < 0 ? 'De más: ' + eur(-d.mio) : 'Tuyo: ' + eur(d.mio)}</b>${d.falta ? `<span class="chip wa">${I('clock', 'sm')} Faltan ${eur(d.falta)}</span>` : ''}`;
@@ -39,7 +43,9 @@ function devForm(x) {
   upd();
   o.querySelector('#ok').onclick = () => {
     const m = mia(),
+      h = mano(),
       ids = mk();
+    if (h === undefined) return toast('Lo pagado en mano tiene que ser un importe entre 0 y ' + eur(x.amt));
     if (m === undefined) return toast('Tu parte tiene que ser un importe entre 0 y ' + eur(x.amt));
     C.forEach(c => {
       const y = S.tx.find(z => z.id === c.id);
@@ -51,6 +57,8 @@ function devForm(x) {
     if (g) {
       if (m == null) delete g.mia;
       else g.mia = m;
+      if (h > 0) g.mano = h;
+      else delete g.mano;
     }
     o.remove();
     ch();
