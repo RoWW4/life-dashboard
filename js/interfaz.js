@@ -258,9 +258,54 @@ const prChip = p => (p === 'Alta' ? '<span class="chip wa">Alta</span>' : '');
 const cntG = x => x.t === 'g' && x.cat !== NOCNT && !x.ex && !x.enc;
 /* Devolución: ingreso con categoría de gasto (p. ej. Bizum de lo que te deben de una cena): resta del gasto de esa categoría.
    Con x.nodev («Es una devolución» desmarcada) cuenta como ingreso normal. */
-const isDev = x => x.t === 'i' && !ICAT3.includes(x.cat) && !x.nodev;
+const isDev = x => x.t === 'i' && (!!x.dv || !!devP(x) || (!ICAT3.includes(x.cat) && !x.nodev));
+/* Devolución enlazada a su compra: el ingreso guarda en x.dev el id del gasto. Toma su categoría y su fecha (resta en el mes de la
+   compra) sin cambiar lo guardado: si se quita el enlace o se borra la compra, vuelve a contar como antes.
+   En la compra, x.mia (opcional) es tu parte: lo que falta por devolver sale como «Faltan». */
+const devP = x => (x.t === 'i' && x.dev && S.tx.find(y => y.id === x.dev && y.t === 'g')) || null;
+const devsOf = x =>
+  x.t === 'g' ? S.tx.filter(y => y.t === 'i' && y.dev === x.id).sort((a, b) => a.date.localeCompare(b.date) || (a.id < b.id ? -1 : 1)) : [];
+const cents = n => Math.round(n * 100) / 100;
+/* Cuentas de una compra con devoluciones: lo devuelto, lo tuyo (el encargo se cobra primero) y lo que falta por cobrar. */
+const devSum = (x, L = devsOf(x), mia = x.mia) => {
+  const dev = cents(L.reduce((a, y) => a + y.amt, 0)),
+    enc = encOf(x);
+  return { n: L.length, dev, mio: cents(x.amt - Math.max(dev, enc)), falta: mia == null ? 0 : Math.max(0, cents(x.amt - mia - dev)) };
+};
+/* Lo que es encargo en un gasto: todo, las partes marcadas o nada. */
+const encOf = x => (isSplit(x) ? cents(x.parts.reduce((a, p) => a + (p.enc ? +p.amt : 0), 0)) : x.enc ? x.amt : 0);
+/* Una devolución enlazada, tal como cuenta: con la fecha y la categoría de la compra. Lo que cubre un encargo (o la devolución de un
+   traspaso) no cuenta; si la compra está dividida, lo demás se reparte entre tus partes según su importe. */
+function devParts(x, p) {
+  const v = (cat, amt) => ({ ...x, cat, amt, date: p.date, ex: !!p.ex, dv: p });
+  if (p.cat === NOCNT || (p.enc && !isSplit(p))) return [v(NOCNT, x.amt)];
+  if (!isSplit(p)) return [v(p.cat, x.amt)];
+  let antes = 0;
+  for (const y of devsOf(p)) {
+    if (y === x) break;
+    antes += y.amt;
+  }
+  const mias = p.parts.filter(q => !q.enc),
+    tot = mias.reduce((a, q) => a + +q.amt, 0),
+    e = mias.length && tot > 0 ? cents(Math.min(x.amt, Math.max(0, encOf(p) - antes))) : x.amt,
+    out = e > 0 ? [v(NOCNT, e)] : [];
+  let r = cents(x.amt - e);
+  if (r > 0)
+    mias.forEach((q, i) => {
+      const a = i === mias.length - 1 ? r : Math.min(r, cents(((x.amt - e) * +q.amt) / tot));
+      r = cents(r - a);
+      if (a > 0) out.push(v(q.cat, a));
+    });
+  return out;
+}
+/* Nombre corto de un Bizum recibido: «BIZUM DE ANA P CONCEPTO Cine» → «Ana P · Cine». */
+const devName = x => {
+  const m = /^bizum de\s+(.+?)(?:\s+concepto:?\s*(.*)|\s+·\s+(.*))?$/i.exec(x.desc || ''),
+    c = m && (m[2] || m[3] || '');
+  return m ? tcase(m[1]) + (c && !/^sin concepto$/i.test(c) ? ' · ' + cap(c) : '') : x.desc || x.cat;
+};
 /* Importe con signo para el gasto: + gasto que cuenta, − devolución, 0 lo demás. */
-const gAmt = x => (cntG(x) ? x.amt : isDev(x) ? -x.amt : 0);
+const gAmt = x => (cntG(x) ? x.amt : isDev(x) && !(x.dv && (x.ex || x.cat === NOCNT)) ? -x.amt : 0);
 /* Gasto dividido (x.parts = [{cat, amt, enc}]): una compra con cosas de varias categorías o con parte de encargo.
    Sigue siendo un solo movimiento, pero en las sumas cada parte cuenta en su categoría (txp lo parte; TXP = todos partidos).
    Si las partes no suman el total (p. ej. tras juntar cambios de dos dispositivos), cuenta entero como antes. */
@@ -268,7 +313,11 @@ const isSplit = x =>
   x.t === 'g' && Array.isArray(x.parts) && x.parts.length > 1 && Math.abs(x.parts.reduce((a, p) => a + (+p.amt || 0), 0) - x.amt) < 0.01;
 /* Nombre del pago (factura/suscripción) al que se asignó una parte de un gasto dividido, o ''. */
 const partFx = p => (p && p.fid && (S.fixed.find(f => f.id === p.fid) || {}).name) || '';
-const txp = x => (isSplit(x) ? x.parts.map(p => ({ ...x, cat: p.cat, amt: +p.amt, enc: !!p.enc, of: x })) : [x]);
+const txp = x => {
+  if (isSplit(x)) return x.parts.map(p => ({ ...x, cat: p.cat, amt: +p.amt, enc: !!p.enc, of: x }));
+  const p = devP(x);
+  return p ? devParts(x, p) : [x];
+};
 const TXP = () => S.tx.flatMap(txp);
 /* Gasto del mes m; con d, solo hasta ese día del mes (para comparar con el mes anterior a la misma altura). */
 const spent = (m, d = 31) =>

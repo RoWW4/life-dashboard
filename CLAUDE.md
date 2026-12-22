@@ -35,7 +35,7 @@ En ningún archivo del repositorio (código, comentarios, ejemplos, `PENDIENTES.
 - `js/entreno-dibujo.js` y `js/entreno-datos.js` · entrenador de Salud → Entreno: dibujos animados de los ejercicios; ejercicios, rutinas y plan semanal (datos en `S.entreno`; pruebas en `tests/entreno.test.mjs`). Su pestaña en `js/vistas/entreno.js` y el entreno guiado en `js/acciones-entreno.js`
 - `js/vistas/*.js` · una por sección: `dia`, `tareas`, `compra`, `comidas` (sección «Menú»: «¿Qué cocino hoy?» por pasos con su recetario; datos en `S.cocina`), `finanzas` (+ Resumen), `inversiones`, `facturas`, `salud`, `coche`, `mascotas`, `ajustes` (+ Documentos e inicio de sesión)
 - `js/render.js` · pintar la sección, menú y tema
-- `js/formularios.js` · ventanas de añadir/editar (tareas, movimientos, compra, reglas, calendario, documentos, metas, compartir, deseos); las de `facturas`, `coche`, `mascotas` y `comidas` en `js/formularios-<sección>.js`
+- `js/formularios.js` · ventanas de añadir/editar (tareas, movimientos, compra, reglas, calendario, documentos, metas, compartir, deseos); las de `facturas`, `coche`, `mascotas`, `comidas` y `devoluciones` (compras en grupo: Bizum enlazados a su compra) en `js/formularios-<sección>.js`
 - `js/voz.js` · entrada rápida y por voz
 - `js/acciones.js` · lo que hace cada botón (`data-a`); los de `coche`, `mascotas`, `salud` y `comidas` en `js/acciones-<sección>.js` (se añaden a `A` con `Object.assign`)
 - `js/eventos.js` y `js/arranque.js` · eventos y arranque

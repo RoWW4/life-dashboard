@@ -923,6 +923,11 @@ const A = {
     const x = S.tx.find(y => y.id === i);
     if (x) txEdit(x);
   },
+  // «Me devuelven parte»: marcar las devoluciones de una compra (js/formularios-devoluciones.js).
+  devf: i => {
+    const x = S.tx.find(y => y.id === i);
+    if (x) devForm(x);
+  },
   txk: i => {
     const x = S.tx.find(y => y.id === i);
     if (!x) return;

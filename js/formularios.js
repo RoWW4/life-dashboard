@@ -265,6 +265,8 @@ const txHint = (c, a, date, nodev) => {
 function txEdit(x) {
   const bk = fromBank(x),
     sp = isSplit(x),
+    lk = devP(x),
+    ds = devSum(x),
     d = { t: x.t, desc: x.desc || '', amt: (+x.amt).toFixed(2).replace('.', ','), date: x.date, cat: x.cat, note: txNote(x) },
     gi = d.t === 'g';
   const cats = gi ? GCATS : CATS;
@@ -274,8 +276,10 @@ function txEdit(x) {
         ? `<div class="mu">${I('split', 'sm')} Dividido: ${txp(x)
             .map((p, i) => (p.enc ? 'Encargo' : esc(partFx(x.parts[i]) || p.cat)) + ' ' + eur(p.amt))
             .join(' · ')}</div>`
-        : `<label>Categoría<select id="ex4">${opts(cats, d.cat)}</select></label>${gi ? '' : devChk('ex8', !x.nodev) + '<div class="mu" id="exh" style="margin-top:-4px"></div>'}`
-    }<label>Nota<input id="ex5" value="${esc(d.note)}" placeholder="Opcional"></label>${gi ? `<div class="chkr"><label class="chk"><input type="checkbox" id="ex6" ${x.ex ? 'checked' : ''}> Gasto extraordinario</label><button type="button" class="ib inf" aria-label="Qué es un gasto extraordinario" aria-expanded="false">${I('info', 'sm')}</button></div><div class="infx mu" hidden>Se ve en la lista, pero no cuenta en el gasto del mes ni en las comparaciones (p. ej. un pago grande y puntual).</div>${sp ? '' : `<div class="chkr"><label class="chk"><input type="checkbox" id="ex7" ${x.enc ? 'checked' : ''}> Encargo</label><button type="button" class="ib inf" aria-label="Qué es un encargo" aria-expanded="false">${I('info', 'sm')}</button></div><div class="infx mu" hidden>Compra para otra persona que te paga en mano: no cuenta como gasto tuyo. Si solo una parte es encargo, usa «Dividir».</div>`}${bk ? '' : `<div class="chkr"><label class="chk"><input type="checkbox" id="ex9" ${x.efe ? 'checked' : ''}> Pagado en efectivo</label><button type="button" class="ib inf" aria-label="Qué es pagado en efectivo" aria-expanded="false">${I('info', 'sm')}</button></div><div class="infx mu" hidden>Cuenta como gasto de su categoría, pero no resta del saldo de la cuenta y nunca se junta con un movimiento del banco del mismo importe.</div>`}` : ''}</div><div class="acts eq">${gi ? `<button class="btn ghost" id="fspl" title="Repartir el importe en varias categorías o separar la parte que es encargo">${I('split', 'sm')} ${sp ? 'Cambiar división' : 'Dividir'}</button>` : ''}${bk || sp ? '' : `<button class="btn ghost" id="ftyp">${I('arrow-left-right', 'sm')} Es un ${gi ? 'ingreso' : 'gasto'}</button>`}${x.billId ? '' : `<button class="btn ghost" id="fmkf">${I('repeat', 'sm')} ${x.fid ? 'Quitar de Facturas' : 'Añadir a Facturas'}</button>`}</div><div class="acts"><button class="btn ghost danger" id="fdel">${I('trash-2', 'sm')} Eliminar</button><span class="sp"></span><button class="btn ghost" data-close>Cancelar</button><button class="btn" id="ok">Guardar</button></div>`
+        : lk
+          ? `<div class="mu">${I('arrow-down-left', 'sm')} Devolución de «${esc(lk.desc || lk.cat)}» (${fd(lk.date)}): resta de esa compra y no cuenta como ingreso.</div>`
+          : `<label>Categoría<select id="ex4">${opts(cats, d.cat)}</select></label>${gi ? '' : devChk('ex8', !x.nodev) + '<div class="mu" id="exh" style="margin-top:-4px"></div>'}`
+    }${ds.n || ds.falta ? `<div class="mu">${I('arrow-down-left', 'sm')} Te han devuelto ${eur(ds.dev)} · ${ds.mio < 0 ? 'De más: ' + eur(-ds.mio) : 'Tuyo: ' + eur(ds.mio)}${ds.falta ? ' · Faltan ' + eur(ds.falta) : ''}</div>` : ''}<label>Nota<input id="ex5" value="${esc(d.note)}" placeholder="Opcional"></label>${gi ? `<div class="chkr"><label class="chk"><input type="checkbox" id="ex6" ${x.ex ? 'checked' : ''}> Gasto extraordinario</label><button type="button" class="ib inf" aria-label="Qué es un gasto extraordinario" aria-expanded="false">${I('info', 'sm')}</button></div><div class="infx mu" hidden>Se ve en la lista, pero no cuenta en el gasto del mes ni en las comparaciones (p. ej. un pago grande y puntual).</div>${sp ? '' : `<div class="chkr"><label class="chk"><input type="checkbox" id="ex7" ${x.enc ? 'checked' : ''}> Encargo</label><button type="button" class="ib inf" aria-label="Qué es un encargo" aria-expanded="false">${I('info', 'sm')}</button></div><div class="infx mu" hidden>Compra para otra persona que te paga en mano: no cuenta como gasto tuyo. Si solo una parte es encargo, usa «Dividir».</div>`}${bk ? '' : `<div class="chkr"><label class="chk"><input type="checkbox" id="ex9" ${x.efe ? 'checked' : ''}> Pagado en efectivo</label><button type="button" class="ib inf" aria-label="Qué es pagado en efectivo" aria-expanded="false">${I('info', 'sm')}</button></div><div class="infx mu" hidden>Cuenta como gasto de su categoría, pero no resta del saldo de la cuenta y nunca se junta con un movimiento del banco del mismo importe.</div>`}` : ''}</div><div class="acts eq"><button class="btn ghost" id="fdev">${I('arrow-down-left', 'sm')} ${gi ? 'Me devuelven parte' : lk ? 'Cambiar compra' : 'Es la devolución de…'}</button></div><div class="acts eq">${gi ? `<button class="btn ghost" id="fspl" title="Repartir el importe en varias categorías o separar la parte que es encargo">${I('split', 'sm')} ${sp ? 'Cambiar división' : 'Dividir'}</button>` : ''}${bk || sp ? '' : `<button class="btn ghost" id="ftyp">${I('arrow-left-right', 'sm')} Es un ${gi ? 'ingreso' : 'gasto'}</button>`}${x.billId ? '' : `<button class="btn ghost" id="fmkf">${I('repeat', 'sm')} ${x.fid ? 'Quitar de Facturas' : 'Añadir a Facturas'}</button>`}</div><div class="acts"><button class="btn ghost danger" id="fdel">${I('trash-2', 'sm')} Eliminar</button><span class="sp"></span><button class="btn ghost" data-close>Cancelar</button><button class="btn" id="ok">Guardar</button></div>`
   );
   const v = i => o.querySelector(i).value.trim();
   // En un ingreso, una frase dice qué hará la categoría elegida: devolución (resta de ese gasto), ingreso o no cuenta.
@@ -300,7 +304,7 @@ function txEdit(x) {
   o.querySelector('#ok').onclick = () => {
     const a = pnum(v('#ex2')),
       dt = v('#ex3'),
-      cat = sp ? x.cat : v('#ex4');
+      cat = sp || lk ? x.cat : v('#ex4');
     if (sp && !bk && Math.abs(a - x.amt) >= 0.01) return toast('Está dividido: quita la división antes de cambiar el importe');
     if (!bk && (!(a > 0) || !dt)) return toast('Introduce un importe válido y una fecha');
     x.desc = v('#ex1');
@@ -324,7 +328,7 @@ function txEdit(x) {
     else delete x.ex;
     const dv = o.querySelector('#ex8');
     if (dv && !ICAT3.includes(cat) && !dv.checked) x.nodev = true;
-    else delete x.nodev;
+    else if (!lk) delete x.nodev;
     if (cat !== 'Otros') delete x.pdev;
     const ef = o.querySelector('#ex9');
     if (ef) {
@@ -361,6 +365,8 @@ function txEdit(x) {
         nodev: x.nodev,
         pdev: x.pdev,
         efe: x.efe,
+        dev: x.dev,
+        mia: x.mia,
         amt: x.amt,
         date: x.date,
         desc: x.desc
@@ -370,7 +376,7 @@ function txEdit(x) {
       x.date = dt;
       x.t = gi ? 'i' : 'g';
       x.cat = gi ? 'Otros' : GCATS.includes(x.cat) ? x.cat : 'Otros';
-      ['ex', 'enc', 'nodev', 'pdev', 'efe'].forEach(k => delete x[k]);
+      ['ex', 'enc', 'nodev', 'pdev', 'efe', 'dev', 'mia'].forEach(k => delete x[k]);
       o.remove();
       ch();
       txEdit(x);
@@ -380,6 +386,10 @@ function txEdit(x) {
         ch();
       });
     };
+  o.querySelector('#fdev').onclick = () => {
+    o.remove();
+    gi ? devForm(x) : devPick(x);
+  };
   const spb = o.querySelector('#fspl');
   if (spb)
     spb.onclick = () => {

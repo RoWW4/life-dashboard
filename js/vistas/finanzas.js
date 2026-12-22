@@ -316,7 +316,14 @@ function txListHTML() {
           : !fromBank(x) && y.date === x.date && nt(x.desc || '') === nt(y.desc || ''))
     );
   // Mismo criterio que «Gastos»: no cuentan traspasos, extraordinarios ni encargos, y las devoluciones restan.
-  const g = L.flatMap(txp)
+  // Una devolución enlazada va dentro de su compra (aunque llegara otro mes) y cuenta en el mes de la compra.
+  const inL = new Set(L),
+    hijas = new Map(L.filter(x => x.t === 'g').map(x => [x, devsOf(x)])),
+    enPer = d => mon(d) >= from && mon(d) <= to,
+    todos = [...new Set([...L, ...[...hijas.values()].flat()])];
+  const g = todos
+      .filter(x => !devP(x) || enPer(devP(x).date))
+      .flatMap(txp)
       .filter(p => !txf.cat || p.cat === txf.cat)
       .reduce((a, x) => a + gAmt(x), 0),
     i = L.filter(x => x.t === 'i' && x.cat !== NOCNT && !isDev(x) && !x.pdev && incMon(x) >= from && incMon(x) <= to).reduce(
@@ -325,24 +332,38 @@ function txListHTML() {
     );
   const on = txf.q || txf.cat || txf.t || txf.per !== 'mes';
   let lastD = '';
-  const rows = L.map(x => {
+  const rows = L.filter(x => !inL.has(devP(x))).map(x => {
     const h = x.date !== lastD ? `<div class="dh">${x.date === TD() ? 'Hoy' : fdc(x.date)}</div>` : '';
     lastD = x.date;
-    const sp = isSplit(x);
+    const sp = isSplit(x),
+      dp = devP(x),
+      H = hijas.get(x) || [],
+      ds = devSum(x, H),
+      xc = dp ? txp(x)[0].cat : x.cat;
     return (
       h +
-      `<div class="row txrow${sp ? ' has-parts' : ''}">${sp ? tile('split') : tile(CI[x.cat] || 'package', col(x.cat))}<button class="g link txg" data-a="etx" data-i="${x.id}" title="Editar: categoría, nota, Facturas o eliminar"><span class="tt">${esc(x.desc || x.cat)}</span><span class="meta"><span class="mu">${sp ? 'Dividido en ' + x.parts.length : esc(x.cat)}</span>${x.card ? `<span class="mu">· ${I('credit-card', 'sm')} Prepago</span>` : ''}${x.efe ? `<span class="mu" title="Pagado en efectivo">· ${I('banknote', 'sm')} Efectivo</span>` : ''}${txNote(x) ? `<span class="mu">· ${I('file-text', 'sm')} ${esc(cap(txNote(x)))}</span>` : ''}</span></button><span class="txr"><span class="txc">${isDev(x) ? `<span class="chip ok" title="Te devuelven parte de un gasto: resta de «${esc(x.cat)}» y no cuenta como ingreso">${I('arrow-down-left', 'sm')} Devolución</span>` : ''}${incMon(x) !== mon(x.date) ? `<span class="chip" title="Llegó a final de mes: cuenta como ingreso del mes siguiente">Cuenta para ${MS[+incMon(x).slice(5)]}</span>` : ''}${x.billId ? '<span class="chip">Factura</span>' : x.fid ? `<span class="chip">${I('repeat', 'sm')} Fijo</span>` : ''}${x.t !== 'g' || (sp && !x.ex) ? '' : x.enc && !sp ? `<button class="chip ok" data-a="txen" data-i="${x.id}" title="Encargo para otra persona: no cuenta como gasto tuyo · Toca para que cuente">${I('hand-coins', 'sm')} Encargo</button>` : x.ex ? `<button class="chip wa" data-a="txex" data-i="${x.id}" title="Se ve, pero no cuenta en el gasto del mes ni en las comparaciones · Toca para que cuente">${I('sparkles', 'sm')} Extraordinario</button>` : x.amt >= EXMIN && x.cat !== NOCNT && !x.fid && !x.billId ? `<button class="chip" data-a="txex" data-i="${x.id}" title="Marcar como gasto extraordinario: se verá, pero no contará en el gasto del mes ni en las comparaciones">¿Extraordinario?</button>` : ''}${isDup(x) ? `<button class="chip wa" data-a="nodup" data-i="${x.id}" title="Toca si no es un duplicado para quitar el aviso">${I('triangle-alert', 'sm')} ¿Duplicado?</button>` : ''}</span><span class="txb"><span class="amt ${x.t === 'i' ? 'ok' : 'neg'}">${x.t === 'i' ? '+' : '−'}${eur(x.amt)}</span>${sp && x.parts.some(p => p.enc) ? `<span class="txmine">Tuyo: ${eur(x.parts.filter(p => !p.enc).reduce((a, p) => a + +p.amt, 0))}</span>` : ''}</span></span></div>${
-        sp
-          ? `<div class="txparts">${txp(x)
+      `<div class="row txrow${sp || H.length ? ' has-parts' : ''}">${sp ? tile('split') : tile(CI[xc] || 'package', col(xc))}<button class="g link txg" data-a="etx" data-i="${x.id}" title="Editar: categoría, nota, Facturas o eliminar"><span class="tt">${esc(x.desc || x.cat)}</span><span class="meta"><span class="mu">${sp ? 'Dividido en ' + x.parts.length : esc(xc)}</span>${H.length ? `<span class="mu">· ${H.length} ${H.length === 1 ? 'devolución' : 'devoluciones'}</span>` : ''}${x.card ? `<span class="mu">· ${I('credit-card', 'sm')} Prepago</span>` : ''}${x.efe ? `<span class="mu" title="Pagado en efectivo">· ${I('banknote', 'sm')} Efectivo</span>` : ''}${txNote(x) ? `<span class="mu">· ${I('file-text', 'sm')} ${esc(cap(txNote(x)))}</span>` : ''}</span></button><span class="txr"><span class="txc">${ds.falta ? `<button class="chip wa" data-a="devf" data-i="${x.id}" title="Lo que te falta por cobrar de esta compra">${I('clock', 'sm')} Faltan ${eur(ds.falta)}</button>` : ''}${dp ? `<span class="chip ok" title="Resta de esta compra y no cuenta como ingreso">${I('arrow-down-left', 'sm')} De ${esc(cap(concept(dp)))}${mon(dp.date) !== mon(x.date) ? ' · Cuenta en ' + MS[+dp.date.slice(5, 7)] : ''}</span>` : isDev(x) ? `<span class="chip ok" title="Te devuelven parte de un gasto: resta de «${esc(x.cat)}» y no cuenta como ingreso">${I('arrow-down-left', 'sm')} Devolución</span>` : ''}${incMon(x) !== mon(x.date) ? `<span class="chip" title="Llegó a final de mes: cuenta como ingreso del mes siguiente">Cuenta para ${MS[+incMon(x).slice(5)]}</span>` : ''}${x.billId ? '<span class="chip">Factura</span>' : x.fid ? `<span class="chip">${I('repeat', 'sm')} Fijo</span>` : ''}${x.t !== 'g' || (sp && !x.ex) ? '' : x.enc && !sp ? `<button class="chip ok" data-a="txen" data-i="${x.id}" title="Encargo para otra persona: no cuenta como gasto tuyo · Toca para que cuente">${I('hand-coins', 'sm')} Encargo</button>` : x.ex ? `<button class="chip wa" data-a="txex" data-i="${x.id}" title="Se ve, pero no cuenta en el gasto del mes ni en las comparaciones · Toca para que cuente">${I('sparkles', 'sm')} Extraordinario</button>` : x.amt >= EXMIN && x.cat !== NOCNT && !x.fid && !x.billId ? `<button class="chip" data-a="txex" data-i="${x.id}" title="Marcar como gasto extraordinario: se verá, pero no contará en el gasto del mes ni en las comparaciones">¿Extraordinario?</button>` : ''}${isDup(x) ? `<button class="chip wa" data-a="nodup" data-i="${x.id}" title="Toca si no es un duplicado para quitar el aviso">${I('triangle-alert', 'sm')} ¿Duplicado?</button>` : ''}</span><span class="txb"><span class="amt ${x.t === 'i' ? 'ok' : 'neg'}">${x.t === 'i' ? '+' : '−'}${eur(x.amt)}</span>${H.length || (sp && x.parts.some(p => p.enc)) ? `<span class="txmine">${ds.mio < 0 ? 'De más: ' + eur(-ds.mio) : 'Tuyo: ' + eur(ds.mio)}</span>` : ''}</span></span></div>${
+        sp || H.length
+          ? `<div class="txparts">${(sp ? txp(x) : [])
               .map(
                 (p, i) =>
                   `<button class="txpart${txf.cat && !p.enc && p.cat === txf.cat ? ' on' : ''}" data-a="etx" data-i="${x.id}" title="Parte del movimiento · Toca para cambiar la división"><i style="background:${col(p.cat)}"></i><span>${esc(p.cat)}${p.enc ? ` <span class="chip ok">${I('hand-coins', 'sm')} Encargo</span>` : ''}${partFx(x.parts[i]) ? ` <span class="chip">${I('repeat', 'sm')} ${esc(partFx(x.parts[i]))}</span>` : ''}</span><span class="amt mu">${eur(p.amt)}</span></button>`
               )
-              .join('')}</div>`
+              .join(
+                ''
+              )}${H.map(y => `<button class="txpart" data-a="etx" data-i="${y.id}" title="Devolución de esta compra · Toca para verla">${I('arrow-down-left', 'sm ok')}<span class="txdv">${esc(devName(y))}</span><span class="amt ok">+${eur(y.amt)}</span></button>`).join('')}</div>`
           : ''
       }`
     );
   });
+  // Compras de otros meses a las que aún falta que te devuelvan algo: se recuerdan arriba en el mes en curso.
+  const debe = finOff || on ? [] : S.tx.filter(x => x.mia != null && x.t === 'g' && !inL.has(x) && devSum(x).falta).sort(txNewest()),
+    drow = debe
+      .map(
+        x =>
+          `<div class="row">${tile(CI[x.cat] || 'package', col(x.cat))}<button class="g link txg" data-a="devf" data-i="${x.id}"><span class="tt">${esc(x.desc || x.cat)}</span><span class="meta"><span class="mu">${fd(x.date)} · ${eur(x.amt)}</span></span></button><span class="chip wa">${I('clock', 'sm')} Faltan ${eur(devSum(x).falta)}</span></div>`
+      )
+      .join('');
   const pl = finOff || on ? [] : pendList();
   const prow = pl
     .map(
@@ -351,8 +372,9 @@ function txListHTML() {
     )
     .join('');
   return (
-    `<div class="txsum"><span>${L.length} movimiento${L.length === 1 ? '' : 's'}${q && txf.per !== 'todo' ? ' <span class="mu">· En todos los meses</span>' : ''}</span>${g > 0 ? `<b class="neg">−${eur(g)}</b>` : g < 0 ? `<b class="ok" title="Devoluciones: te devuelven parte de un gasto y restan de su categoría">+${eur(-g)} devuelto</b>` : ''}${i ? `<b class="ok">+${eur(i)}</b>` : ''}${on ? `<a href="#" data-a="txr">Quitar filtros</a>` : ''}</div>` +
+    `<div class="txsum"><span>${todos.length} movimiento${todos.length === 1 ? '' : 's'}${q && txf.per !== 'todo' ? ' <span class="mu">· En todos los meses</span>' : ''}</span>${g > 0 ? `<b class="neg">−${eur(g)}</b>` : g < 0 ? `<b class="ok" title="Devoluciones: te devuelven parte de un gasto y restan de su categoría">+${eur(-g)} devuelto</b>` : ''}${i ? `<b class="ok">+${eur(i)}</b>` : ''}${on ? `<a href="#" data-a="txr">Quitar filtros</a>` : ''}</div>` +
     (prow ? `<div class="dh">Pendientes de confirmar · Se añadirán solos cuando el banco los cierre</div>${prow}` : '') +
+    (drow ? `<div class="dh">Por cobrar de otros meses</div>${drow}` : '') +
     (rows.length ? txMore(rows) : empty('No hay movimientos con estos filtros.'))
   );
 }
@@ -400,7 +422,8 @@ const txRefresh = () => {
 /* Bandeja «Sin clasificar»: gastos en «Otros» (de cualquier mes) para ponerles categoría de uno en uno.
    También las devoluciones a las que una regla no pudo poner categoría (x.pdev).
    «Dejar en Otros» (x.keep) y «Encargo» (x.enc) los sacan de la bandeja. Sin pendientes, la tarjeta no se muestra. */
-const sincL = () => S.tx.filter(x => (x.t === 'g' || x.pdev) && x.cat === 'Otros' && !x.keep && !x.enc && !isSplit(x)).sort(txNewest());
+const sincL = () =>
+  S.tx.filter(x => (x.t === 'g' || (x.pdev && !devP(x))) && x.cat === 'Otros' && !x.keep && !x.enc && !isSplit(x)).sort(txNewest());
 function sincCard() {
   const L = sincL();
   if (!L.length) return '';
