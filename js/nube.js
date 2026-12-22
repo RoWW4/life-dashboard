@@ -337,6 +337,16 @@ function rtStart() {
     logErr('nube/aviso', e);
   }
 }
+/* Mal momento para traer datos y repintar: subida pendiente, ventana abierta o escribiendo en un campo del panel. */
+function ocupado() {
+  const a = document.activeElement;
+  return !!(
+    pushT ||
+    pushing ||
+    document.querySelector('.ov') ||
+    (a && a.closest && a.closest('#m') && a.matches('input,textarea,select,[contenteditable]'))
+  );
+}
 const rtNuevo = ts => ts != null && +ts !== (S._ts || 0) && !(BASE && +ts === BASE._ts);
 function rtPing(ts) {
   if (!rtNuevo(ts)) return;
@@ -344,13 +354,7 @@ function rtPing(ts) {
   const go = async () => {
     rtT = 0;
     if (!rtNuevo(ts)) return;
-    const a = document.activeElement,
-      ocupado =
-        pushT ||
-        pushing ||
-        document.querySelector('.ov') ||
-        (a && a.closest && a.closest('#m') && a.matches('input,textarea,select,[contenteditable]'));
-    if (ocupado) return (rtT = setTimeout(go, 2000));
+    if (ocupado()) return (rtT = setTimeout(go, 2000));
     if (await pull()) render();
   };
   rtT = setTimeout(go, 300);

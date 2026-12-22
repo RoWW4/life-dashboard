@@ -668,8 +668,11 @@ const A = {
   },
   // «Actualizar banco»: lo pide Supabase con la IP y el navegador de quien pulsa (así el banco no lo cuenta entre las 4
   // sincronizaciones automáticas del día) y se recoge lo nuevo al rato, sin tener que hacer nada.
-  bnow: async () => {
-    if (bnowOn()) return toast('Ya se está actualizando: tarda 1-2 minutos');
+  // auto = lo pide el panel solo al entrar en Movimientos (bankAuto, abajo): sin avisos y sin repintar mientras se escribe
+  // o hay una ventana abierta. Los movimientos nuevos los anuncia pullBank().
+  bnow: async (i, b, auto) => {
+    auto = auto === true;
+    if (bnowOn()) return auto ? null : toast('Ya se está actualizando: tarda 1-2 minutos');
     let r;
     try {
       r = await sb.rpc('bank_sync_now');
@@ -681,10 +684,16 @@ const A = {
       'sin-ip': 'No se pudo leer tu conexión; prueba otra vez',
       'sin-banco': 'El banco no está conectado'
     };
+    // Si se acaba de pedir (p. ej. desde el otro dispositivo), basta con recoger lo que ya haya llegado.
+    if (auto && (r.error || M[r.data])) {
+      if (r.error) logErr('nube/banco', r.error, 'actualizar al entrar');
+      if (r.data === 'espera' && !ocupado() && (await pull())) render();
+      return;
+    }
     if (r.error || M[r.data]) return toast(r.error ? 'No se pudo pedir al banco: ' + (r.error.message || r.error) : M[r.data]);
     bnowAt = Date.now();
-    render();
-    toast('🏦 Pedido al banco: tarda unos segundos');
+    if (!auto || !ocupado()) render();
+    if (!auto) toast('🏦 Pedido al banco: tarda unos segundos');
     // Se mira cada 6 s si ya ha terminado (suele tardar unos 20 s); como mucho 3 minutos.
     const t0 = BANK && BANK.last_sync,
       e0 = BANK && BANK.last_error,
@@ -692,13 +701,16 @@ const A = {
       at = bnowAt;
     const mira = async () => {
       if (bnowAt !== at) return;
+      if (auto && ocupado()) return setTimeout(mira, 2000);
       await pull();
       const ok = BANK && BANK.last_sync !== t0,
         mal = BANK && BANK.last_error && BANK.last_error !== e0,
         fin = Date.now() - at > 180e3;
       if (!ok && !mal && !fin) return setTimeout(mira, 6000);
       bnowAt = 0;
-      render();
+      if (auto && !ok) bautoT = Date.now() + 15 * 60e3; // el banco no contesta: no insistir en cada entrada
+      if (!auto || !ocupado()) render();
+      if (auto) return;
       const n = S.tx.filter(fromBank).length - n0;
       toast(
         ok
@@ -1055,3 +1067,19 @@ const A = {
       location.reload();
     })
 };
+/* Al entrar en Movimientos (o volver a la app con esa pestaña abierta) se pide al banco lo nuevo, como con el botón
+   «Actualizar banco», si la última vez fue hace más de 3 minutos (lo mínimo que deja bank_sync_now en Supabase).
+   bautoPend: se ha entrado y aún no se ha mirado (al abrir la app, BANK tarda un poco en llegar). */
+let bautoPend = false,
+  bautoT = 0; // antes de esta hora no se vuelve a pedir solo
+function bankAuto(entra) {
+  if (entra) bautoPend = true;
+  if (!bautoPend || view !== 'fin' || !sb || !user || !cloudOK || !BANK) return;
+  bautoPend = false;
+  const n = Date.now(),
+    hace = BANK.last_sync ? n - new Date(BANK.last_sync) : Infinity;
+  if (!BANK.session_id || bnowOn() || n < bautoT || hace < 180e3) return;
+  if (BANK.valid_until && new Date(BANK.valid_until) < n) return; // permiso caducado: hay que renovarlo a mano
+  bautoT = n + 180e3;
+  A.bnow(null, null, true);
+}

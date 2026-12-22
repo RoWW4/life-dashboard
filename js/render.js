@@ -90,6 +90,8 @@ function render() {
     render.ent = setTimeout(() => m.classList.remove('enter'), 1100);
   }
   render.last = view;
+  if (!same) bautoPend = view === 'fin';
+  bankAuto(); // al entrar en Movimientos, pedir al banco lo nuevo
   try {
     sessionStorage.setItem('ldb-view', view);
   } catch (e) {

@@ -400,7 +400,9 @@ document.addEventListener('touchcancel', () => {
 });
 // Al volver a la app se sincroniza, también si la última vez falló (antes solo si la nube iba bien).
 document.addEventListener('visibilitychange', async () => {
-  if (document.visibilityState === 'visible' && user && (await pull())) render();
+  if (document.visibilityState !== 'visible' || !user) return;
+  if (await pull()) render();
+  bankAuto(true);
 });
 window.addEventListener('online', async () => {
   if (user && (await pull())) render();
