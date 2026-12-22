@@ -1560,6 +1560,9 @@ function entSugAj(c = entCfg()) {
 }
 // Nombre de un entreno hecho: el actual de su rutina (por si se ha renombrado) o el guardado.
 const entNom = h => (h && ENT_R[h.tipo] ? ENT_R[h.tipo].n : (h && h.n) || 'Entreno');
+// Ejercicios distintos hechos en la parte principal (sin contar series, calentamiento ni estiramientos).
+// Los entrenos antiguos sin detalle usan el número guardado.
+const entNumEj = h => Object.values((h && h.det) || {}).filter(x => x[2] > 0).length || (h && h.ej) || 0;
 const entHechos = () => ((S.entreno || {}).hechos || []).filter(h => h && h.d);
 
 /* ---------- Fechas ---------- */

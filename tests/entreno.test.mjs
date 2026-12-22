@@ -13,7 +13,7 @@ function carga(S = {}, hoy = '2026-12-23') {
   vm.createContext(ctx);
   for (const f of ['js/entreno-dibujo.js', 'js/entreno-datos.js']) vm.runInContext(readFileSync(f, 'utf8'), ctx, { filename: f });
   vm.runInContext(
-    'globalThis.__x = { __ctx: globalThis, ENT_EJ, ENT_R, ENT_FOCO, entEj, entCfg, entSesion, entSemana, entToca, entRacha, entPlan, edPose, edEn, edSvg };',
+    'globalThis.__x = { __ctx: globalThis, ENT_EJ, ENT_R, ENT_FOCO, entEj, entCfg, entSesion, entSemana, entToca, entRacha, entNumEj, entPlan, edPose, edEn, edSvg };',
     ctx
   );
   return ctx.__x;
@@ -236,4 +236,10 @@ test('historial de un ejercicio a partir del detalle guardado', () => {
   const B = j(x.__ctx.entBasesSemana('2027-01-08'));
   assert.equal(B.length, new Set(B).size);
   assert.ok(B.length >= 3);
+});
+
+test('el número de ejercicios no cuenta series ni ejercicios sin hacer', () => {
+  const x = carga();
+  assert.equal(x.entNumEj({ ej: 30, det: { a: ['r', 10, 3, 3], b: ['t', 30, 1, 3], c: ['r', 8, 0, 3] } }), 2);
+  assert.equal(x.entNumEj({ ej: 12 }), 12);
 });

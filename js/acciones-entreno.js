@@ -65,7 +65,10 @@ function entPip(f = 660, d = 0.12, cuando = 0, vol = 0.18) {
   o.start(t);
   o.stop(t + d + 0.05);
 }
-const entSonEmpieza = () => (entPip(660, 0.14), entPip(880, 0.2, 0.15)),
+// Cada sonido significa una cosa, para no tener que mirar la pantalla: pitidos cortos iguales = quedan 3, 2, 1;
+// campana larga = para (fin del ejercicio o de un lado); doble pitido que sube = empieza.
+const entSonEmpieza = (cuando = 0) => (entPip(660, 0.14, cuando), entPip(880, 0.2, cuando + 0.15)),
+  entSonPara = () => [523, 784, 1047].forEach(f => entPip(f, 1.3, 0, 0.26)),
   entSonDescanso = () => entPip(440, 0.25),
   entSonFin = () => [523, 659, 784, 1047].forEach((f, i) => entPip(f, 0.22, i * 0.13)),
   entVibra = p => {
@@ -198,7 +201,12 @@ function entAvanza(auto, t) {
   if (ENR.i >= ENR.pasos.length) return entCompleta();
   const q = ENR.pasos[ENR.i];
   ENR._pip = null;
-  if (entEsEj(q)) {
+  if (entEsEj(p)) {
+    // Acaba un ejercicio: campana larga. Si el siguiente va seguido, después suena también el de empezar.
+    entSonPara();
+    if (entEsEj(q)) entSonEmpieza(1.1);
+    entVibra(entEsEj(q) ? [500, 300, 60, 60, 60] : 500);
+  } else if (entEsEj(q)) {
     entSonEmpieza();
     entVibra([60, 60, 60]);
   } else {
@@ -268,11 +276,23 @@ function entVivo() {
       entClink(falta / 1000);
     }
   }
+  // Ejercicios por lados: campana al acabar el primero (toca cambiar) y doble pitido al empezar el segundo.
+  const fs = ENR.i + '-' + fase0(F);
+  if (!ENR.pau && ENR._fs !== fs) {
+    if (ENR._fs === ENR.i + '-1' && F.cambio) {
+      entSonPara();
+      entVibra(500);
+    } else if (F.lado === 2 && String(ENR._fs).startsWith(ENR.i + '-')) {
+      entSonEmpieza();
+      entVibra([60, 60, 60]);
+    }
+    ENR._fs = fs;
+  }
   // Pitidos de los 3 últimos segundos (en los pasos por tiempo, en cada lado y en los descansos).
   const qs = Math.ceil((F.cambio || F.lado ? F.qL : F.queda) / 1000);
   if (!ENR.pau && qs <= 3 && qs >= 1 && ENR._pip !== qs + '' + fase0(F) && !(entEsEj(p) && (p.f === 'r' || (p.f === 'l' && !F.cambio)))) {
     ENR._pip = qs + '' + fase0(F);
-    entPip(qs === 1 ? 760 : 600, 0.09);
+    entPip(600, 0.09);
   }
 }
 const fase0 = F => (F.cambio ? 'c' : F.lado || 0);
@@ -338,7 +358,7 @@ function entPintaFin() {
     sem = entSemana(entLun(TD()));
   pf.className = 'entpf fin';
   pf.innerHTML = `<div class="entfinc"><div class="entfinok">${I('check')}</div><b>${h.ok ? '¡Entreno completado!' : 'Entreno guardado'}</b><span>${esc(entNom(h))}</span></div>`;
-  pb.innerHTML = `<div class="entsts fin"><div class="entst"><b>${entMin(h.seg)}</b><span>Minutos</span></div><div class="entst"><b>${h.ej}</b><span>Ejercicios</span></div>${sem.plan.length ? `<div class="entst"><b>${sem.hechos}/${sem.plan.length}</b><span>Esta semana</span></div>` : ''}</div>
+  pb.innerHTML = `<div class="entsts fin"><div class="entst"><b>${entMin(h.seg)}</b><span>Minutos</span></div><div class="entst"><b>${entNumEj(h)}</b><span>${entNumEj(h) === 1 ? 'Ejercicio' : 'Ejercicios'}</span></div>${sem.plan.length ? `<div class="entst"><b>${sem.hechos}/${sem.plan.length}</b><span>Esta semana</span></div>` : ''}</div>
     <div class="entz">${(h.g || [])
       .filter(g => ENT_G[g])
       .map(entChipG)
@@ -583,6 +603,7 @@ function entPlanVentana() {
       )}
       <div class="entfl">Material</div><div class="entchk"><label><input type="checkbox" checked disabled> Sin material</label><label><input type="checkbox" data-m="manc"${v.mat.manc ? ' checked' : ''}> Mancuernas</label><label><input type="checkbox" data-m="banda"${v.mat.banda ? ' checked' : ''}> Banda elástica</label></div>
       <div class="entchk"><label><input type="checkbox" data-b="bajo"${v.bajo ? ' checked' : ''}> Sin saltos (menos impacto)</label><label><input type="checkbox" data-b="son"${v.son ? ' checked' : ''}> Sonidos durante el entreno</label></div>
+      <div class="mu entmini">Pitidos cortos: quedan 3, 2, 1. Campana larga: para. Doble pitido que sube: empieza.</div>
       <button type="button" class="btn ghost entqb" data-k="lista">${I('eye-off', 'sm')} Ejercicios que no quiero hacer${v.quitar.length ? ` (${v.quitar.length})` : ''}</button>
       <div class="acts"><span class="sp"></span><button class="btn ghost" data-close>Cancelar</button><button class="btn" data-k="ok">Guardar</button></div>`;
   };
@@ -646,11 +667,8 @@ function entFichaHecho(h) {
   const o =
     modal(`<div class="entverh"><h3>${I('dumbbell')} ${esc(entNom(h))}</h3><button class="ib" data-close aria-label="Cerrar">${I('x')}</button></div>
     <div class="mu">${cap(entCuando(h.d))}${hora ? ' · ' + hora : ''} · ${ENT_NIV[(h.niv || 1) - 1]}${h.ok === false ? ' · A medias' : ''}${h.sen ? ' · ' + ENT_SEN[h.sen] : ''}${h.mol ? ' · Con alguna molestia' : ''}</div>
-    <div class="entsts fin"><div class="entst"><b>${entMin(h.seg)}</b><span>Minutos</span></div><div class="entst"><b>${h.ej || 0}</b><span>Ejercicios</span></div></div>
-    <div class="entz">${(h.g || [])
-      .filter(g => ENT_G[g])
-      .map(entChipG)
-      .join('')}</div>
+    <div class="entsts fin"><div class="entst"><b>${entMin(h.seg)}</b><span>Minutos</span></div><div class="entst"><b>${entNumEj(h)}</b><span>${entNumEj(h) === 1 ? 'Ejercicio' : 'Ejercicios'}</span></div></div>
+    ${entZonasHTML(h)}${h.d === TD() ? `<p class="mu entnota">${I('watch', 'sm')} Si llevabas el reloj, el pulso y las kcal se añaden solos al sincronizar.</p>` : ''}
     <div class="acts"><span class="sp"></span><button class="btn ghost" data-a="entirse">Ir a Entreno</button><button class="btn" data-close>Cerrar</button></div>`);
   o.querySelector('.dlg').classList.add('entdlg');
 }

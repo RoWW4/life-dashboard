@@ -16,6 +16,11 @@ const entMin = s => Math.max(1, Math.round((s || 0) / 60));
 const entMatHTML = L =>
   L && L.length ? `<div class="entmat">${I('dumbbell', 'sm')}<span>Necesitas: <b>${L.map(esc).join(' · ')}</b></span></div>` : '';
 const entChipG = g => `<span class="entg" style="--c:${ENT_G[g][1]}">${ENT_G[g][0]}</span>`;
+const entZonasHTML = h =>
+  `<div class="entz">${((h && h.g) || [])
+    .filter(g => ENT_G[g])
+    .map(entChipG)
+    .join('')}</div>`;
 const entDiaN = d => ENT_DN[entDow(d)];
 // Texto de un día respecto a hoy: «Hoy», «Mañana», «El viernes», «El lunes 21».
 function entCuando(d, hoy = TD()) {
@@ -259,7 +264,7 @@ function entHistHTML() {
       ? sel
           .map(
             h =>
-              `<li class="entli"><span class="entpli">${I(h.ok === false ? 'clock' : 'check', 'sm')}</span><div><b>${esc(entNom(h))}</b><span class="mu">${entMin(h.seg)} min · ${h.ej || 0} ejercicios${h.ok === false ? ' · A medias' : ''}</span><div class="entz">${(
+              `<li class="entli"><span class="entpli">${I(h.ok === false ? 'clock' : 'check', 'sm')}</span><div><b>${esc(entNom(h))}</b><span class="mu">${entMin(h.seg)} min · ${entNumEj(h)} ${entNumEj(h) === 1 ? 'ejercicio' : 'ejercicios'}${h.ok === false ? ' · A medias' : ''}</span><div class="entz">${(
                 h.g || []
               )
                 .filter(g => ENT_G[g])

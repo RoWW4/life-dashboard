@@ -662,6 +662,7 @@ function fitZonas(m) {
 function fitFicha(e) {
   const t = fitTipo(e),
     r = e._r,
+    h = e._ent, // hecho con el entrenador del panel: su nombre, cómo fue y las zonas trabajadas
     m = (e.det && e.det.m) || {},
     hr = (e.det && Array.isArray(e.det.hr) && e.det.hr) || [],
     max = (fitBusca(m, /max.*(heart|bpm|beats)|(heart|bpm).*max/i) || [])[1] || (hr.length ? Math.max(...hr.map(x => x[1])) : null),
@@ -687,6 +688,10 @@ function fitFicha(e) {
       tres('Energía', e.kcal ? hlN(e.kcal) : null, e._solo ? 'kcal aprox.' : 'kcal')
     ].join('');
   const pills = [
+    h ? ['dumbbell', `${entNumEj(h)} ${entNumEj(h) === 1 ? 'ejercicio' : 'ejercicios'}`] : '',
+    h ? ['gauge', ENT_NIV[(h.niv || 1) - 1] + (h.sen ? ' · ' + ENT_SEN[h.sen] : '')] : '',
+    h && h.ok === false ? ['clock', 'A medias'] : '',
+    h && h.mol ? ['info', 'Con alguna molestia'] : '',
     !km || !e.avg_hr ? '' : ['heart-pulse', max ? `${e.avg_hr} / ${Math.round(max)} ppm` : `pulso medio ${e.avg_hr} ppm`],
     !e.avg_hr && max ? ['heart-pulse', `máx. ${Math.round(max)} ppm`] : '',
     elev > 0 ? ['trending-up', `${hlN(elev)} m de desnivel`] : '',
@@ -710,13 +715,13 @@ function fitFicha(e) {
     zonas = Z
       ? `<div class="fitfs"><b>Zonas de pulso</b><div class="fitzz">${fitDonut(Z, enZona, 'min en zona')}<div class="fitzl">${Z.map(z => `<div><i style="background:${z.c}"></i><span>${z.n}</span><b>${Math.round(z.min)} min</b></div>`).join('')}</div></div></div>`
       : '';
-  return `<div class="fithero" style="--c:${t.c}"><div class="fitht"><span class="fitic">${I(t.ic)}</span><div><b>${t.n}</b><small>${fitDia(e.day)} · ${hlHM(e.start_at)}${fin}</small></div><button class="fitx" data-close aria-label="Cerrar">${I('x')}</button></div>
+  return `<div class="fithero" style="--c:${t.c}"><div class="fitht"><span class="fitic">${I(t.ic)}</span><div><b>${h ? esc(entNom(h)) : t.n}</b><small>${fitDia(e.day)} · ${hlHM(e.start_at)}${fin}</small></div><button class="fitx" data-close aria-label="Cerrar">${I('x')}</button></div>
     <div class="fitbig">${big}</div><div class="fit3">${abajo}</div></div>
     ${log.length ? `<div class="fitlog">${log.map(([ic, tx, c]) => `<span style="--c:${c}">${I(ic, 'sm')}${tx}</span>`).join('')}</div>` : ''}
-    ${pills.length ? `<div class="fitpil">${pills.map(([ic, tx]) => `<span>${I(ic, 'sm')}${tx}</span>`).join('')}</div>` : ''}
+    ${pills.length ? `<div class="fitpil">${pills.map(([ic, tx]) => `<span>${I(ic, 'sm')}${tx}</span>`).join('')}</div>` : ''}${h && (h.g || []).length ? `<div class="fitfs"><b>Zonas trabajadas</b>${entZonasHTML(h)}</div>` : ''}
     ${r ? rutVelFs(r, t) + rutPerfil(r, t.c) : ''}${Z ? fitEsfuerzo(Z) : ''}${fitGraf(e, hr, Z)}${zonas}${r && !(e.det && e.det.sp) ? fitKm({ ...e, det: { sp: rutParciales(r) } }) : fitKm(e)}${fitHist(e)}
     ${e.det ? '' : r ? `<div class="hlxi mu">${I('watch', 'sm')} El pulso, las zonas y las kcal del reloj se añaden solos si también lo iniciaste en el reloj (al sincronizar).</div>` : `<div class="hlxi mu">${I('info', 'sm')} El esfuerzo, el pulso minuto a minuto y las zonas saldrán en los entrenos nuevos.</div>`}
-    <div class="acts"><span class="sp"></span><button class="btn ghost" data-close>Cerrar</button></div>`;
+    <div class="acts"><span class="sp"></span>${h ? '<button class="btn ghost" data-a="entirse">Ir a Entreno</button>' : ''}<button class="btn ghost" data-close>Cerrar</button></div>`;
 }
 const fitVel = (e, sp) => {
   const km = (e.dist_m || 0) / 1000;
