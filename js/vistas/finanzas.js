@@ -119,6 +119,27 @@ const splitBreak = (o, c) =>
         `<span class="cdsp1${!p.enc && p.cat === c ? ' on' : ''}"><i style="background:${col(p.cat)}"></i>${esc(p.cat)}${p.enc ? ` <span class="chip ok">${I('hand-coins', 'sm')} Encargo</span>` : ''}<b>${eur(+p.amt)}</b></span>`
     )
     .join('')}</div>`;
+/* Fila de «Por concepto» (desglose del mes y del año). Si junta varios movimientos (r.L), al tocarla se despliegan debajo,
+   del más nuevo al más antiguo, con su detalle (lo que va tras « · » en el concepto, o la nota); cada uno se abre al tocarlo. */
+function cdRow(r, meta, extra = '') {
+  const amt = v => (r.dev ? '+' : '') + eur(v),
+    cab = `<span class="g">${esc(r.n)}<span class="meta">${meta}</span></span><b class="amt">${amt(Math.abs(r.s))}</b>`,
+    cls = `row cdr${r.dev ? ' dev' : ''}`;
+  if (r.L.length < 2) return `<div class="${cls}">${cab}${extra}</div>`;
+  const det = x => {
+    const d = String(x.desc || '').trim();
+    return [d.startsWith(r.n) ? d.slice(r.n.length).replace(/^[\s·]+/, '') : d, txNote(x)].filter(Boolean).map(cap).join(' · ');
+  };
+  return `<div class="${cls} cdm"><button class="cdt" data-a="cdx" aria-expanded="false" title="Ver los ${r.L.length} movimientos">${cab}${I('chevron-down', 'sm')}</button><div class="cdl" hidden>${[
+    ...r.L
+  ]
+    .sort((a, b) => b.date.localeCompare(a.date))
+    .map(
+      x =>
+        `<button data-a="etx" data-i="${x.id}" title="Abrir el movimiento"><span class="g">${fd(x.date)}${det(x) ? `<span class="mu">${esc(det(x))}</span>` : ''}</span><b>${amt(x.amt)}</b></button>`
+    )
+    .join('')}</div>${extra}</div>`;
+}
 /* Desglose de una categoría: por concepto, evolución de 6 meses y gastos recurrentes (para revisar bajas). */
 /* sel: mes elegido tocando una barra (las 6 barras se mantienen; cambia el mes seleccionado y sus datos). */
 function catDetail(c, sel) {
@@ -133,7 +154,8 @@ function catDetail(c, sel) {
   L.forEach(x => {
     // Las devoluciones van en su propio grupo aunque compartan concepto con un gasto.
     const k = (x.t === 'i' ? 'i' : 'g') + nt(concept(x));
-    const e = (g[k] = g[k] || { n: concept(x), dev: x.t === 'i', s: 0, c: 0, last: '', fx: false, bank: false, of: 0, ofs: [] });
+    const e = (g[k] = g[k] || { n: concept(x), dev: x.t === 'i', s: 0, c: 0, last: '', fx: false, bank: false, of: 0, ofs: [], L: [] });
+    e.L.push(x);
     e.s += sg(x);
     e.c++;
     if (x.of) {
@@ -168,7 +190,7 @@ function catDetail(c, sel) {
     <div class="cdk"><div><b>${eur(tot)}</b><span>${dvt > 0 ? 'Te ha costado' : m === MN(new Date()) ? 'Este mes' : 'En ' + MS[+m.slice(5)]}</span></div><div><b>${all ? Math.round((tot / all) * 100) : 0}%</b><span>De tu gasto</span></div><div><b>${L.length}</b><span>Movimientos</span></div></div>
     <div class="hist">${ms.map((k, i) => `<button class="hb ${k === m ? 'on' : ''}" data-m="${k}" title="${mLabel(k)}: ${eur(hv[i])}" aria-label="Ver ${mLabel(k)}"><i style="height:${Math.max(3, (hv[i] / hmax) * 100)}%;background:${k === m ? col(c) : 'var(--bd2)'}"></i><span>${cap(MS[+k.slice(5)])}</span></button>`).join('')}</div>
     ${dvt > 0 ? `<div class="cdsum"><div><span>Gastado</span><b>${eur(gst)}</b></div><div class="ok"><span>Te han devuelto</span><b>− ${eur(dvt)}</b></div><div class="t"><span>Te ha costado a ti</span><b>${eur(tot)}</b></div></div>` : ''}
-    <h4>Por concepto</h4>${rows.length ? rows.map(r => `<div class="row cdr${r.dev ? ' dev' : ''}"><span class="g">${esc(r.n)}<span class="meta">${r.c > 1 ? `<span class="mu">${r.c} veces</span>` : ''}${r.of ? `<span class="chip" title="Es solo una parte de un movimiento dividido">${I('split', 'sm')} Compra dividida</span>` : ''}<span class="mu">${fd(r.last)}</span>${r.fx ? `<span class="chip">${I('repeat', 'sm')} Fijo</span>` : ''}${r.dev ? `<span class="chip ok" title="Te devuelven parte de un gasto: resta de esta categoría">${I('arrow-down-left', 'sm')} Te devuelven</span>` : r.bank ? `<span class="chip">${I('landmark', 'sm')} Banco</span>` : ''}</span></span><b class="amt">${r.dev ? '+' + eur(-r.s) : eur(r.s)}</b>${r.ofs.map(o => splitBreak(o, c)).join('')}</div>`).join('') : empty('Sin gastos este mes.')}
+    <h4>Por concepto</h4>${rows.length ? rows.map(r => cdRow(r, `${r.c > 1 ? `<span class="mu">${r.c} veces</span>` : ''}${r.of ? `<span class="chip" title="Es solo una parte de un movimiento dividido">${I('split', 'sm')} Compra dividida</span>` : ''}<span class="mu">${fd(r.last)}</span>${r.fx ? `<span class="chip">${I('repeat', 'sm')} Fijo</span>` : ''}${r.dev ? `<span class="chip ok" title="Te devuelven parte de un gasto: resta de esta categoría">${I('arrow-down-left', 'sm')} Te devuelven</span>` : r.bank ? `<span class="chip">${I('landmark', 'sm')} Banco</span>` : ''}`, r.ofs.map(o => splitBreak(o, c)).join(''))).join('') : empty('Sin gastos este mes.')}
     ${rec.length ? `<h4>Recurrentes · ${eur(ry)}/año <span class="mu">(≈ ${eur(ry / 12)}/mes)</span></h4><div class="mu" style="margin-bottom:4px">¿Sigues usando todas? Dar de baja una te ahorra su coste anual.</div>${rec.map(r => `<div class="row cdr"><span class="g">${esc(r.n)}<span class="meta"><span class="mu">${r.d}</span></span></span><span class="amt">${eur(r.y)}<span class="mu">/año</span></span></div>`).join('')}` : ''}
     <div class="acts" style="margin-top:14px"><span class="sp"></span><button class="btn ghost" data-close>Cerrar</button><button class="btn" id="ok">${I('list-checks')} Ver movimientos</button></div></div>`);
   o.querySelectorAll('.hb').forEach(
@@ -223,16 +245,19 @@ function catYear(c, Y) {
   const g = {};
   L.forEach(x => {
     const k = (x.t === 'i' ? 'i' : 'g') + nt(concept(x));
-    const e = (g[k] = g[k] || { n: concept(x), dev: x.t === 'i', s: 0, c: 0, last: '', fx: false });
+    const e = (g[k] = g[k] || { n: concept(x), dev: x.t === 'i', s: 0, c: 0, last: '', fx: false, L: [] });
+    e.L.push(x);
     e.s += sg(x);
     e.c++;
     if (x.date > e.last) e.last = x.date;
     if (x.fid) e.fx = true;
   });
   const rows = Object.values(g).sort((a, b) => a.dev - b.dev || Math.abs(b.s) - Math.abs(a.s)),
-    rowH = rows.map(
-      r =>
-        `<div class="row cdr${r.dev ? ' dev' : ''}"><span class="g">${esc(r.n)}<span class="meta">${r.c > 1 ? `<span class="mu">${r.c} veces</span>` : ''}<span class="mu">${r.c > 1 ? '· ' : ''}Último: ${fd(r.last)}</span>${r.fx ? `<span class="chip">${I('repeat', 'sm')} Fijo</span>` : ''}${r.dev ? `<span class="chip ok">${I('arrow-down-left', 'sm')} Te devuelven</span>` : ''}</span></span><b class="amt">${r.dev ? '+' + eur(-r.s) : eur(r.s)}</b></div>`
+    rowH = rows.map(r =>
+      cdRow(
+        r,
+        `${r.c > 1 ? `<span class="mu">${r.c} veces</span>` : ''}<span class="mu">${r.c > 1 ? '· ' : ''}Último: ${fd(r.last)}</span>${r.fx ? `<span class="chip">${I('repeat', 'sm')} Fijo</span>` : ''}${r.dev ? `<span class="chip ok">${I('arrow-down-left', 'sm')} Te devuelven</span>` : ''}`
+      )
     );
   const d = cmp ? Math.round(((tot - prev) / prev) * 100) : null;
   const o =

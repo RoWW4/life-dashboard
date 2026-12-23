@@ -156,6 +156,12 @@ const A = {
     }
     catDetail(i);
   },
+  // Desglose de una categoría: desplegar los movimientos de un concepto que sale varias veces.
+  cdx: (i, b) => {
+    const l = b.nextElementSibling;
+    l.hidden = !l.hidden;
+    b.setAttribute('aria-expanded', !l.hidden);
+  },
   txfc: (i, el) => {
     txf.cat = el.value;
     txRefresh();
