@@ -1,7 +1,7 @@
 'use strict';
 /* ---------- Salud → Entreno: el entrenador ----------
    Cuatro paneles: «Mi entrenamiento» (el de hoy y el botón de empezar), «Mi semana» (plan de lunes a domingo con
-   los hechos en verde), «Estadísticas» y «Historial» (calendario del mes). Los datos y las rutinas están en
+   los hechos en azul), «Estadísticas» y «Historial» (calendario del mes). Los datos y las rutinas están en
    js/entreno-datos.js; el reproductor guiado y las ventanas, en js/acciones-entreno.js.
    Los entrenos hechos también entran en Actividad como un entreno más (entUnir): cuentan para el objetivo de la semana. */
 const ENT_DL = ['L', 'M', 'X', 'J', 'V', 'S', 'D'],
@@ -32,7 +32,7 @@ function entCuando(d, hoy = TD()) {
 }
 
 /* ---------- Mi entrenamiento ----------
-   Un solo panel: la semana arriba (de lunes a domingo, con los hechos en verde), el entreno que toca en grande
+   Un solo panel: la semana arriba (de lunes a domingo, con los hechos en azul), el entreno que toca en grande
    con su botón y, debajo, los ejercicios que trae (se pueden tocar para ver cómo se hacen). */
 function entSemTira() {
   const c = entCfg(),
