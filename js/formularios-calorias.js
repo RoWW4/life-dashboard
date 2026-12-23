@@ -682,7 +682,7 @@ async function nuScan(meal) {
     v.srcObject = stream;
     msg.textContent = 'Apunta al código de barras del envase';
   } catch (e) {
-    msg.textContent = 'No puedo usar la cámara. Revisa los permisos del panel.';
+    msg.textContent = e && e.name === 'NotAllowedError' ? camNo() : 'No se ha podido abrir la cámara.';
     return;
   }
   const det = new BarcodeDetector({ formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e'] });

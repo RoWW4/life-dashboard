@@ -177,6 +177,11 @@ function vCompra() {
    Usa la cámara y el lector de códigos del propio navegador (Chrome en Android); si no lo hay, el botón no sale.
    El nombre sale de lo ya aprendido (S.shopBC: código → nombre) o de Open Food Facts (base pública y gratuita, sin clave).
    La cámara sigue abierta para escanear varios seguidos; el mismo código no se vuelve a añadir hasta que sale de la imagen. */
+/* Cómo activar la cámara si está bloqueada: en la app de Android no hay barra de dirección, va en los ajustes del móvil. */
+const camNo = () =>
+  rutNativo()
+    ? 'La app no tiene permiso para usar la cámara. En los ajustes del móvil: Aplicaciones → Panel → Permisos → Cámara → Permitir. Si «Cámara» no aparece, instala la última versión de la app.'
+    : 'La cámara está bloqueada para el panel. Actívala en los permisos del sitio (el candado junto a la dirección).';
 const SCAN_OK = 'BarcodeDetector' in window && !!navigator.mediaDevices?.getUserMedia;
 const OFF_API = 'https://world.openfoodfacts.org/api/v2/product/';
 /* El último dígito del código es de control: si no cuadra, la cámara lo ha leído mal. */
@@ -389,14 +394,7 @@ async function scanOpen() {
     });
   } catch (e) {
     close();
-    return CF(
-      e && e.name === 'NotAllowedError'
-        ? 'La cámara está bloqueada para el panel. Actívala en los permisos del sitio (el candado junto a la dirección).'
-        : 'No se ha podido abrir la cámara.',
-      () => {},
-      undefined,
-      true
-    );
+    return CF(e && e.name === 'NotAllowedError' ? camNo() : 'No se ha podido abrir la cámara.', () => {}, undefined, true);
   }
   if (!alive) return stream.getTracks().forEach(t => t.stop());
   v.srcObject = stream;
