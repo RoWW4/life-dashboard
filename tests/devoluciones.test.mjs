@@ -65,3 +65,40 @@ test('las ventanas enlazan y quitan, y dos dispositivos pueden enlazar a la vez'
     assert.deepEqual(app.errs, []);
   } finally { await app.close(); }
 });
+
+test('sugiere la compra de cada Bizum recibido, sin enlazar nada hasta confirmarlo', { skip: !pw }, async () => {
+  const hoy = n => { const d = new Date(); d.setDate(d.getDate() - n); return new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); };
+  const g = (id, amt, cat, n, desc, m) => ({ id, t: 'g', amt, cat, date: hoy(n), desc, ...m }), i = (id, amt, n, desc, m) => ({ id, t: 'i', amt, cat: 'Otros', date: hoy(n), desc, ...m });
+  const st = cloud(); st.db.ldb_state[0].data.tx = [
+    g('cine', 40, 'Ocio', 5, 'Cines Prueba'), g('cena', 60, 'Restaurantes', 6, 'Bar Prueba'), g('super', 80, 'Supermercado', 3, 'Super Prueba'), g('viejo', 40, 'Ocio', 50, 'Cines Prueba'),
+    i('b1', 8, 3, 'BIZUM DE PERSONA UNO CONCEPTO Cine'), i('b2', 8, 3, 'BIZUM DE PERSONA DOS CONCEPTO Dooom'), i('b3', 20, 2, 'BIZUM DE PERSONA TRES CONCEPTO Cena'),
+    i('b4', 500, 3, 'BIZUM DE PERSONA UNO CONCEPTO Cine'), i('b5', 8, 45, 'BIZUM DE PERSONA UNO CONCEPTO Cine'), i('b6', 8, 3, 'Transferencia de alguien'), i('b7', 8, 3, 'BIZUM DE PERSONA UNO CONCEPTO Cine', { ndv: true })];
+  const app = await startApp(st);
+  try {
+    const a = await app.open();
+    const sug = () => a.evaluate(() => Object.fromEntries(devSugs().map(({ x, y }) => [x.id, y && y.id])));
+    assert.deepEqual(await sug(), { b1: 'cine', b2: 'cine', b3: 'cena', b4: null });
+    assert.equal(await a.evaluate(() => S.tx.some(x => x.dev)), false, 'no enlaza nada solo');
+    // No propone más de lo que costó la compra.
+    assert.equal(await a.evaluate(() => { const c = S.tx.find(x => x.id === 'cine'); c.mia = 32; const r = devSugs().filter(s => s.y === c).length; delete c.mia; return r; }), 1);
+    // El aviso abre la ventana y va de uno en uno: sí, deshacer, siguiente, no es devolución y elegir otra.
+    await a.setViewportSize({ width: 390, height: 844 });
+    await a.evaluate(() => { view = 'fin'; render(); });
+    assert.match(await a.textContent('.dvav'), /4 Bizum sin enlazar/);
+    await a.click('.dvav');
+    const dev = id => a.evaluate(q => S.tx.find(x => x.id === q).dev, id), orden = await a.evaluate(() => devSugs().map(s => s.x.id));
+    assert.equal(orden[0], 'b3'); assert.match(await a.textContent('.ov'), /Bizum 1 de 4.*Bar Prueba/s);
+    await a.click('#dvsi'); assert.equal(await dev('b3'), 'cena');
+    await a.evaluate(() => document.querySelector('#toast button').click()); assert.equal(await dev('b3'), undefined);
+    assert.match(await a.textContent('.ov'), /Bizum 2 de 4/);
+    await a.evaluate(() => document.querySelectorAll('.ov').forEach(e => e.remove()));
+    await a.evaluate(() => devAsk(devPend().map(x => x.id).filter(q => q !== 'b2' && q !== 'b4')));
+    for (let n = 0; n < 2; n++) {
+      if (/500/.test(await a.textContent('.ov'))) await a.click('#dvnd');
+      else { await a.click('#dvot'); await a.click('.dvr[data-k=super]'); }
+    }
+    assert.equal(await dev('b2'), 'super'); assert.equal(await a.locator('.ov').count(), 0, 'al acabar se cierra');
+    assert.deepEqual(Object.keys(await sug()).sort(), ['b1', 'b3']);
+    assert.deepEqual(app.errs, []);
+  } finally { await app.close(); }
+});

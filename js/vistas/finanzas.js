@@ -399,6 +399,7 @@ function txListHTML() {
   return (
     `<div class="txsum"><span>${todos.length} movimiento${todos.length === 1 ? '' : 's'}${q && txf.per !== 'todo' ? ' <span class="mu">· En todos los meses</span>' : ''}</span>${g > 0 ? `<b class="neg">−${eur(g)}</b>` : g < 0 ? `<b class="ok" title="Devoluciones: te devuelven parte de un gasto y restan de su categoría">+${eur(-g)} devuelto</b>` : ''}${i ? `<b class="ok">+${eur(i)}</b>` : ''}${on ? `<a href="#" data-a="txr">Quitar filtros</a>` : ''}</div>` +
     (prow ? `<div class="dh">Pendientes de confirmar · Se añadirán solos cuando el banco los cierre</div>${prow}` : '') +
+    (finOff || on ? '' : devSugHTML()) +
     (drow ? `<div class="dh">Por cobrar de otros meses</div>${drow}` : '') +
     (rows.length ? txMore(rows) : empty('No hay movimientos con estos filtros.'))
   );

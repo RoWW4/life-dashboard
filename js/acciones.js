@@ -946,6 +946,8 @@ const A = {
     const x = S.tx.find(y => y.id === i);
     if (x) devForm(x);
   },
+  // Bizum sin enlazar: pregunta de uno en uno de qué compra es cada uno.
+  dvas: () => devAsk(),
   txk: i => {
     const x = S.tx.find(y => y.id === i);
     if (!x) return;
