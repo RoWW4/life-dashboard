@@ -102,3 +102,24 @@ test('sugiere la compra de cada Bizum recibido, sin enlazar nada hasta confirmar
     assert.deepEqual(app.errs, []);
   } finally { await app.close(); }
 });
+
+test('un encargo se propone y se puede elegir aunque el Bizum venga redondeado o llegue antes', { skip: !pw }, async () => {
+  const hoy = n => { const d = new Date(); d.setDate(d.getDate() - n); return new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); };
+  const st = cloud(); st.db.ldb_state[0].data.tx = [
+    { id: 'e1', t: 'g', amt: 10.35, cat: 'Compras', enc: true, date: hoy(4), desc: 'Tienda · AAA', note: 'Encargo Marta', bank: 'k1' },
+    { id: 'e2', t: 'g', amt: 56.7, cat: 'Compras', enc: true, date: hoy(5), desc: 'Tienda · BBB', bank: 'k2' },
+    { id: 'o', t: 'g', amt: 90, cat: 'Compras', date: hoy(4), desc: 'Tienda · CCC', bank: 'k3' },
+    { id: 'b1', t: 'i', amt: 10.5, cat: 'Otros', date: hoy(5), desc: 'BIZUM DE MARTA P L CONCEPTO Dos figuras', bank: 'k4' },
+    { id: 'b2', t: 'i', amt: 56.7, cat: 'Otros', date: hoy(8), desc: 'BIZUM DE MARTA P L CONCEPTO magic', bank: 'k5' }];
+  const app = await startApp(st);
+  try {
+    const a = await app.open();
+    assert.deepEqual(await a.evaluate(() => Object.fromEntries(devSugs().map(({ x, y }) => [x.id, y && y.id]))), { b1: 'e1', b2: 'e2' });
+    await a.evaluate(() => devPick(S.tx.find(x => x.id === 'b1')));
+    assert.equal(await a.getAttribute('.dvr >> nth=0', 'data-k'), 'e1', 'la de importe parecido, primero');
+    await a.click('.dvr[data-k=e1]');
+    const r = await a.evaluate(() => { const m = [...new Set(S.tx.map(x => mon(x.date)))]; return { g: m.reduce((s, x) => s + spent(x), 0), i: m.flatMap(x => income(x)).map(x => x.id) }; });
+    assert.equal(r.g, 90, 'el encargo no cuenta como gasto'); assert.deepEqual(r.i, ['b2']);
+    assert.deepEqual(app.errs, []);
+  } finally { await app.close(); }
+});

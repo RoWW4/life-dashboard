@@ -71,10 +71,11 @@ const devNota = y => (txNote(y) ? `<span class="dvn">${I('file-text', 'sm')} ${e
 function devPick(x, fin) {
   const p = devP(x),
     C = S.tx
-      .filter(y => y === p || (y.t === 'g' && y.amt >= x.amt - 0.005 && y.date >= addD(x.date, -60) && y.date <= addD(x.date, 7)))
-      .map(y => ({ y, f: devSum(y).falta }))
-      // Primero la elegida y las que tienen algo por cobrar; después, de la más reciente a la más antigua.
-      .sort((a, b) => (b.y === p) - (a.y === p) || !!b.f - !!a.f || b.y.date.localeCompare(a.y.date));
+      .filter(y => y === p || (y.t === 'g' && y.date >= addD(x.date, -60) && y.date <= addD(x.date, 7)))
+      .map(y => ({ y, f: devSum(y).falta, ig: Math.abs(y.amt - x.amt) <= DEVRED }))
+      // También las que costaron menos que el Bizum (te lo pueden redondear hacia arriba).
+      // Primero la elegida, las que tienen algo por cobrar y las de importe casi igual; después, de la más reciente a la más antigua.
+      .sort((a, b) => (b.y === p) - (a.y === p) || !!b.f - !!a.f || b.ig - a.ig || b.y.date.localeCompare(a.y.date));
   const o = modal(
     `<h3>¿De qué compra es?</h3><div class="mu" style="margin:-4px 0 12px">${esc(devName(x))} · ${fd(x.date)} · +${eur(x.amt)}</div>
     <div class="fs"><input id="dvq" placeholder="Buscar compra, nota o importe" aria-label="Buscar compra, nota o importe"><div class="dvl" id="dvl"></div></div>
@@ -93,12 +94,16 @@ function devPick(x, fin) {
     },
     draw = () => {
       const q = nt(o.querySelector('#dvq').value).trim(),
-        L = C.filter(({ y }) => !q || nt((y.desc || '') + ' ' + txNote(y) + ' ' + y.cat + ' ' + eur(y.amt)).includes(q)).slice(0, 40);
+        T = C.filter(({ y }) => !q || nt((y.desc || '') + ' ' + txNote(y) + ' ' + y.cat + ' ' + eur(y.amt)).includes(q)),
+        L = T.slice(0, 40);
       box.innerHTML = L.length
         ? L.map(
             ({ y, f }) =>
               `<button type="button" class="dvr${y === p ? ' on' : ''}" data-k="${y.id}">${tile(CI[y.cat] || 'package', col(y.cat))}<span class="g"><span class="tt">${esc(y.desc || y.cat)}</span>${devNota(y)}<span class="mu">${fd(y.date)}${f ? ' · Faltan ' + eur(f) : ''}</span></span><b class="amt neg">−${eur(y.amt)}</b></button>`
-          ).join('')
+          ).join('') +
+          (T.length > L.length
+            ? `<div class="mu" style="padding:9px 4px">Hay ${T.length - L.length} más: búscala arriba por nombre, nota o importe.</div>`
+            : '')
         : `<div class="mu">No hay compras así en los 60 días anteriores.</div>`;
       box.querySelectorAll('[data-k]').forEach(b => (b.onclick = () => set(b.dataset.k)));
     };
@@ -109,7 +114,8 @@ function devPick(x, fin) {
 }
 /* Sugerencias de Movimientos: Bizum recibidos hace poco que aún no son de ninguna compra, con la compra que más encaja (o ninguna).
    Nunca se enlazan solos: hay que confirmarlo. x.ndv = «No es devolución»: no se vuelve a preguntar. */
-const SUGD = 30;
+const SUGD = 30,
+  DEVRED = 1; // Diferencia (€) que se da por redondeo entre un Bizum y lo que costó la compra.
 const devPend = () => {
   const min = addD(TD(), -SUGD);
   return S.tx
@@ -151,6 +157,7 @@ function devSugs() {
         return {
           y,
           H,
+          nota: nt(txNote(y)).trim().split(' '),
           w: nt((y.desc || '') + ' ' + txNote(y))
             .trim()
             .split(' '),
@@ -165,20 +172,28 @@ function devSugs() {
       W = nt(c)
         .trim()
         .split(' ')
-        .filter(w => w.length > 3);
+        .filter(w => w.length > 3),
+      N = nt(devName(x).split(' · ')[0])
+        .trim()
+        .split(' ')
+        .filter(w => w.length > 2);
     let top = null;
     for (const e of C) {
       const d = dd(x.date, e.y.date);
-      if (d < -1 || d > SUGD || e.cab < x.amt - 0.005) continue;
-      // Pistas: la misma palabra («Cine» → «Cines…»), la categoría que dice el concepto, que falte algo por cobrar
+      // Mismo importe que la compra entera (o casi, si es un encargo): se admite que pagaran antes o con redondeo.
+      const dif = e.H.length ? 99 : Math.abs(e.y.amt - x.amt),
+        ig = dif < 0.005 || (dif <= DEVRED && encOf(e.y) > 0);
+      if (d < (ig ? -7 : -1) || d > SUGD || (!ig && e.cab < x.amt - 0.005)) continue;
+      // Pistas: el importe, quien lo manda está en la nota («Encargo Ana»), la misma palabra («Cine» → «Cines…»), la categoría que dice el concepto, que falte algo por cobrar
       // u otros Bizum de esa compra llegados en los mismos días.
       const pal = W.some(w => e.w.some(v => v.length > 3 && (v.startsWith(w) || w.startsWith(v)))),
         mc = !!cat && (cat === e.y.cat || (isSplit(e.y) && e.y.parts.some(p => p.cat === cat))),
+        nom = N.some(w => e.nota.includes(w)),
         ve = vecinos && e.H.some(h => Math.abs(dd(h.date, x.date)) <= 2),
-        p = (pal ? 6 : 0) + (mc ? 4 : 0) + (e.falta > 0 ? 3 : 0) + (ve ? 3 : 0);
-      if (!p || (cat && !mc && !pal)) continue;
+        p = (ig ? 4 : 0) + (nom ? 5 : 0) + (pal ? 6 : 0) + (mc ? 4 : 0) + (e.falta > 0 ? 3 : 0) + (ve ? 3 : 0);
+      if (!p || (cat && !mc && !pal && !ig && !nom)) continue;
       const r = e.y.amt / x.amt,
-        n = p + (Math.abs(r - Math.round(r)) < 0.02 && r > 1.5 && r < 12.5 ? 1 : 0) + (d <= 4 ? 2 : d <= 10 ? 1 : 0) - d / 100;
+        n = p + (Math.abs(r - Math.round(r)) < 0.02 && r > 1.5 && r < 12.5 ? 1 : 0) + (d <= 4 ? 2 : d <= 10 ? 1 : 0) - Math.abs(d) / 100;
       if (!top || n > top.n) top = { e, n };
     }
     if (!top) return;
