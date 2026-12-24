@@ -2451,3 +2451,4 @@ body.locked{overflow:hidden}body.locked .app,body.locked .fabs{visibility:hidden
 .dvas{text-align:center;padding:6px 0 4px}.dvas .big{font-size:30px;font-weight:700;margin:4px 0}
 .dvac{display:flex;align-items:center;gap:10px;margin:12px 0;padding:12px;border-radius:12px;background:var(--hov)}.dvac .g{flex:1;min-width:0;display:flex;flex-direction:column}.dvac .tt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dvab{display:flex;flex-wrap:wrap;gap:8px}.dvab .btn{flex:1 1 40%;justify-content:center}.dvab #dvsi{flex-basis:100%}
+.dvn{font-size:13px;line-height:1.35;color:var(--tx2);overflow-wrap:anywhere}

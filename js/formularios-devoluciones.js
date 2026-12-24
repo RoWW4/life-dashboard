@@ -65,6 +65,8 @@ function devForm(x) {
     toast('Guardado');
   };
 }
+/* La nota de una compra, en su propia línea (en Amazon y similares, el concepto no dice qué se compró). */
+const devNota = y => (txNote(y) ? `<span class="dvn">${I('file-text', 'sm')} ${esc(cap(txNote(y)))}</span>` : '');
 /* Desde el ingreso: elegir de qué compra es la devolución (de 60 días antes a una semana después). fin (opcional): qué hacer tras elegirla. */
 function devPick(x, fin) {
   const p = devP(x),
@@ -75,7 +77,7 @@ function devPick(x, fin) {
       .sort((a, b) => (b.y === p) - (a.y === p) || !!b.f - !!a.f || b.y.date.localeCompare(a.y.date));
   const o = modal(
     `<h3>¿De qué compra es?</h3><div class="mu" style="margin:-4px 0 12px">${esc(devName(x))} · ${fd(x.date)} · +${eur(x.amt)}</div>
-    <div class="fs"><input id="dvq" placeholder="Buscar compra o importe" aria-label="Buscar compra o importe"><div class="dvl" id="dvl"></div></div>
+    <div class="fs"><input id="dvq" placeholder="Buscar compra, nota o importe" aria-label="Buscar compra, nota o importe"><div class="dvl" id="dvl"></div></div>
     <div class="acts">${p ? `<button class="btn ghost danger" id="dvno">Quitar enlace</button>` : ''}<span class="sp"></span><button class="btn ghost" data-close>Cancelar</button></div>`
   );
   const box = o.querySelector('#dvl'),
@@ -91,11 +93,11 @@ function devPick(x, fin) {
     },
     draw = () => {
       const q = nt(o.querySelector('#dvq').value).trim(),
-        L = C.filter(({ y }) => !q || nt((y.desc || '') + ' ' + y.cat + ' ' + eur(y.amt)).includes(q)).slice(0, 40);
+        L = C.filter(({ y }) => !q || nt((y.desc || '') + ' ' + txNote(y) + ' ' + y.cat + ' ' + eur(y.amt)).includes(q)).slice(0, 40);
       box.innerHTML = L.length
         ? L.map(
             ({ y, f }) =>
-              `<button type="button" class="dvr${y === p ? ' on' : ''}" data-k="${y.id}">${tile(CI[y.cat] || 'package', col(y.cat))}<span class="g"><span class="tt">${esc(y.desc || y.cat)}</span><span class="mu">${fd(y.date)}${f ? ' · Faltan ' + eur(f) : ''}</span></span><b class="amt neg">−${eur(y.amt)}</b></button>`
+              `<button type="button" class="dvr${y === p ? ' on' : ''}" data-k="${y.id}">${tile(CI[y.cat] || 'package', col(y.cat))}<span class="g"><span class="tt">${esc(y.desc || y.cat)}</span>${devNota(y)}<span class="mu">${fd(y.date)}${f ? ' · Faltan ' + eur(f) : ''}</span></span><b class="amt neg">−${eur(y.amt)}</b></button>`
           ).join('')
         : `<div class="mu">No hay compras así en los 60 días anteriores.</div>`;
       box.querySelectorAll('[data-k]').forEach(b => (b.onclick = () => set(b.dataset.k)));
@@ -146,7 +148,15 @@ function devSugs() {
       .map(y => {
         const H = devsOf(y),
           s = devSum(y, H);
-        return { y, H, w: nt(y.desc).trim().split(' '), falta: s.falta, cab: y.mia == null ? cents(y.amt - s.dev) : s.falta };
+        return {
+          y,
+          H,
+          w: nt((y.desc || '') + ' ' + txNote(y))
+            .trim()
+            .split(' '),
+          falta: s.falta,
+          cab: y.mia == null ? cents(y.amt - s.dev) : s.falta
+        };
       }),
     out = new Map();
   const best = (x, vecinos) => {
@@ -197,7 +207,7 @@ function devAsk(luego = [], k = 1, tot = 0) {
   const o = modal(
     `<h3>¿De qué compra es?</h3><div class="mu" style="margin:-4px 0 6px">Bizum ${k} de ${n}</div>
     <div class="dvas"><div>${esc(devName(x))}</div><div class="big ok">+${eur(x.amt)}</div><div class="mu">${fd(x.date)}</div></div>
-    <div class="dvac">${y ? `${tile(CI[y.cat] || 'package', col(y.cat))}<span class="g"><b class="tt">${esc(y.desc || y.cat)}</b><span class="mu">${fd(y.date)}</span></span><b>${eur(y.amt)}</b>` : '<span class="mu">No sé de qué compra es: elígela tú.</span>'}</div>
+    <div class="dvac">${y ? `${tile(CI[y.cat] || 'package', col(y.cat))}<span class="g"><b class="tt">${esc(y.desc || y.cat)}</b>${devNota(y)}<span class="mu">${fd(y.date)}</span></span><b>${eur(y.amt)}</b>` : '<span class="mu">No sé de qué compra es: elígela tú.</span>'}</div>
     <div class="dvab">${y ? `<button class="btn" id="dvsi">Sí, es de esta</button>` : ''}<button class="btn${y ? ' ghost' : ''}" id="dvot">${y ? 'Otra compra' : 'Elegir compra'}</button><button class="btn ghost" id="dvnd" title="Es dinero tuyo (un regalo, algo que vendiste…): no volver a preguntar">No es devolución</button></div>
     <div class="acts"><button class="btn ghost" data-close>Cerrar</button><span class="sp"></span>${L.length > 1 ? `<button class="btn ghost" id="dvlu">Siguiente</button>` : ''}</div>`
   );

@@ -70,7 +70,7 @@ test('sugiere la compra de cada Bizum recibido, sin enlazar nada hasta confirmar
   const hoy = n => { const d = new Date(); d.setDate(d.getDate() - n); return new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); };
   const g = (id, amt, cat, n, desc, m) => ({ id, t: 'g', amt, cat, date: hoy(n), desc, ...m }), i = (id, amt, n, desc, m) => ({ id, t: 'i', amt, cat: 'Otros', date: hoy(n), desc, ...m });
   const st = cloud(); st.db.ldb_state[0].data.tx = [
-    g('cine', 40, 'Ocio', 5, 'Cines Prueba'), g('cena', 60, 'Restaurantes', 6, 'Bar Prueba'), g('super', 80, 'Supermercado', 3, 'Super Prueba'), g('viejo', 40, 'Ocio', 50, 'Cines Prueba'),
+    g('cine', 40, 'Ocio', 5, 'Cines Prueba'), g('cena', 60, 'Restaurantes', 6, 'Bar Prueba'), g('super', 80, 'Supermercado', 3, 'Super Prueba', { note: 'regalo especial' }), g('viejo', 40, 'Ocio', 50, 'Cines Prueba'),
     i('b1', 8, 3, 'BIZUM DE PERSONA UNO CONCEPTO Cine'), i('b2', 8, 3, 'BIZUM DE PERSONA DOS CONCEPTO Dooom'), i('b3', 20, 2, 'BIZUM DE PERSONA TRES CONCEPTO Cena'),
     i('b4', 500, 3, 'BIZUM DE PERSONA UNO CONCEPTO Cine'), i('b5', 8, 45, 'BIZUM DE PERSONA UNO CONCEPTO Cine'), i('b6', 8, 3, 'Transferencia de alguien'), i('b7', 8, 3, 'BIZUM DE PERSONA UNO CONCEPTO Cine', { ndv: true })];
   const app = await startApp(st);
@@ -95,7 +95,7 @@ test('sugiere la compra de cada Bizum recibido, sin enlazar nada hasta confirmar
     await a.evaluate(() => devAsk(devPend().map(x => x.id).filter(q => q !== 'b2' && q !== 'b4')));
     for (let n = 0; n < 2; n++) {
       if (/500/.test(await a.textContent('.ov'))) await a.click('#dvnd');
-      else { await a.click('#dvot'); await a.click('.dvr[data-k=super]'); }
+      else { await a.click('#dvot'); await a.fill('#dvq', 'especial'); assert.match(await a.textContent('.dvr[data-k=super]'), /Regalo especial/); await a.click('.dvr[data-k=super]'); }
     }
     assert.equal(await dev('b2'), 'super'); assert.equal(await a.locator('.ov').count(), 0, 'al acabar se cierra');
     assert.deepEqual(Object.keys(await sug()).sort(), ['b1', 'b3']);
