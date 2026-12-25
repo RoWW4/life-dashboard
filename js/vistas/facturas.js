@@ -163,7 +163,8 @@ function fxMonth() {
     b = m + '-' + p2(new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate());
   let tot = 0,
     paid = 0,
-    pz = 0;
+    pz = 0,
+    n = 0; // cuántos cobros faltan
   const cur = S.fixed
     .filter(f => f.t === 'g' && fxLive(f))
     .filter(f => {
@@ -173,6 +174,7 @@ function fxMonth() {
         const v = fxVar(f, m);
         tot += Math.max(f.amt, v.s);
         paid += v.s;
+        if (f.amt - v.s > 0.005) n++;
         return true;
       }
       const oc = fxOcc(f, a, b),
@@ -181,11 +183,12 @@ function fxMonth() {
         const x = fxTx(f).find(x => Math.abs(dd(x.date, d)) <= 10);
         tot += x ? x.amt : f.amt;
         if (x) paid += x.amt;
+        else n++;
         if (fxIsPz(f)) pz += x ? x.amt : f.amt;
       });
       return oc.length || (d && d < a);
     });
-  return { tot, paid, cur, pz };
+  return { tot, paid, cur, pz, n };
 }
 /* Lo que aún falta por cobrarse de Facturas este mes: se descuenta del «Disponible». */
 const fxLeft = () => {

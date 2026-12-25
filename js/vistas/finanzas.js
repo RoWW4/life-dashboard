@@ -512,11 +512,20 @@ function acctBal() {
 /* Dibujos de fondo de los saldos (Finanzas e Inversiones), muy suaves, como en la cabecera de Mascotas. */
 const finDeco = () =>
   `<span class="fdeco" aria-hidden="true">${I('coins')}<i>€</i>${I('piggy-bank')}${I('trending-up')}<i>€</i>${I('banknote')}</span>`;
+/* Debajo del saldo: lo que quedará en la cuenta cuando se cobren las facturas que faltan este mes (nada si no falta ninguna). */
+function acctFx(v) {
+  const o = fxMonth(),
+    f = Math.round((o.tot - o.paid) * 100) / 100;
+  if (v === null || !(f > 0)) return '';
+  const q = Math.round((v - f) * 100) / 100;
+  return `<div class="acfx">${I('calendar-check', 'sm')}<span>Cuando pagues las facturas<small>${o.n === 1 ? 'Falta 1' : 'Faltan ' + o.n} este mes · ${money(eur(f))}</small></span><strong class="${q < 0 ? 'er' : ''}">${money(eur(q))}</strong></div>`;
+}
 function acctHTML() {
   const b = acctBal(),
+    fx = acctFx(b.v),
     eye = `<button class="ib" data-a="money" aria-label="${showMoney ? 'Ocultar saldo' : 'Mostrar saldo'}" title="${showMoney ? 'Ocultar saldo' : 'Mostrar saldo'}">${I(showMoney ? 'eye' : 'eye-off')}</button>`;
   return (
-    `<div class="acct ${showMoney ? '' : 'priv'}">${finDeco()}<div class="k">${I('landmark')} Saldo de la cuenta <span class="bk">(Openbank)</span>${eye}<button class="ib" data-a="accedit" aria-label="Cambiar saldo" title="Cambiar saldo a mano">${I('pencil')}</button>${
+    `<div class="acct ${showMoney ? '' : 'priv'}${fx ? ' cfx' : ''}">${finDeco()}<div class="k">${I('landmark')} Saldo de la cuenta <span class="bk">(Openbank)</span>${eye}<button class="ib" data-a="accedit" aria-label="Cambiar saldo" title="Cambiar saldo a mano">${I('pencil')}</button>${
       user && BANK && BANK.session_id
         ? `<button class="ib${bnowOn() ? ' spin' : ''}" data-a="bnow" aria-label="Actualizar banco" title="Actualizar banco ahora (no gasta las sincronizaciones automáticas)">${I('refresh-cw')}</button>`
         : ''
@@ -524,6 +533,7 @@ function acctHTML() {
     (b.v === null
       ? `<b>—</b>`
       : `<b>${money(eur(b.v))}</b><span class="d">${bnowOn() ? 'Pidiendo al banco… (1-2 min)' : b.bank ? 'Del banco · ' + cap(ago(b.d)) : 'Actualizado a ' + fd(b.d)}</span>`) +
+    fx +
     `</div>`
   );
 }

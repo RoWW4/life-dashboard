@@ -39,3 +39,21 @@ test('Límites puestos en dos dispositivos se juntan', { skip, timeout: 60000 },
     assert.deepEqual(st.db.ldb_state[0].data.catLim, { Ocio: 50, Hogar: 80 });
   } finally { await app.close(); }
 });
+
+test('Saldo tras las facturas: resta solo las que faltan este mes y desaparece cuando no queda ninguna', { skip, timeout: 60000 }, async () => {
+  const app = await startApp(cloud());
+  try {
+    const pg = await app.open();
+    const ver = pagadas => pg.evaluate(pagadas => {
+      const m = TD().slice(0, 7), F = (id, amt) => ({ id, name: 'Pago ' + id, t: 'g', amt, cat: 'Hogar', day: +TD().slice(8), from: m });
+      S.fixed = [F('uno', 30), F('dos', 20)];
+      S.tx = pagadas.map(id => ({ id: 't' + id, t: 'g', fid: id, amt: id === 'uno' ? 30 : 20, cat: 'Hogar', date: TD(), desc: 'Pago ' + id }));
+      S.acct = { bal: 40, d: TD(), t: Date.now(), seen: 0 }; showMoney = true; finOff = 0; view = 'fin'; render();
+      const e = document.querySelector('.acfx'); return e ? e.innerText.replace(/\s+/g, ' ') + (e.querySelector('strong.er') ? ' rojo' : '') : null;
+    }, pagadas);
+    assert.match(await ver([]), /Faltan 2 este mes · 50,00 € -10,00 € rojo/);
+    assert.match(await ver(['uno']), /Falta 1 este mes · 20,00 € 20,00 €$/);
+    assert.equal(await ver(['uno', 'dos']), null);
+    assert.deepEqual(app.errs, []);
+  } finally { await app.close(); }
+});

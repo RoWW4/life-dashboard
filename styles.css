@@ -1060,6 +1060,9 @@ body.bg-all.bg-stars::before{background-image:var(--stars);background-size:var(-
 .fintop .acct .k{top:24px;left:28px;right:20px;font-weight:600}
 .fintop .acct b{font-size:52px;font-weight:650;letter-spacing:-.045em;line-height:1}
 .fintop .acct .d{margin-top:8px;font-size:13px}
+/* Saldo: lo que quedará tras las facturas del mes */
+.acfx{display:flex;align-items:center;gap:10px;width:100%;margin-top:14px;padding-top:12px;border-top:1px solid rgba(255,255,255,.16);font-size:13.5px;line-height:1.35}.acfx .i{color:var(--hero-mu);flex:none}.acfx span{min-width:0}.acfx small{display:block;font-size:12px;color:var(--hero-mu)}.acfx strong{margin-left:auto;font-size:18px;font-weight:650;letter-spacing:-.02em;white-space:nowrap;font-variant-numeric:tabular-nums}
+.fintop .acct.cfx{padding-top:62px}.fintop .cfx .fdeco{bottom:64px}.fintop .cfx .fdeco>:nth-child(3){display:none}
 /* Ingresos, gastos y balance del mes, en una fila */
 .fin3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:var(--card);border:1px solid var(--bd);border-radius:22px;box-shadow:var(--sh2)}
 .fin3>div{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:16px 10px;min-width:0}.fin3>div+div{border-left:1px solid var(--sep)}
