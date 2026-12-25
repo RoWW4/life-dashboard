@@ -1168,7 +1168,7 @@ function shopAdd(name, qty = 1, price = 0, guess = '') {
     p = price || o.p,
     st = [view === 'comidas' && ckTab === 'compra' && shopTab, o.st, guess].find(x => x && S.stores.includes(x));
   S.shop.push({ id: id(), name, qty, price, done: false, ...(st ? { st } : {}) });
-  S.shopN[k] = { n: name, c: o.c + 1, t: TD(), ...(p ? { p } : {}), ...(o.st ? { st: o.st } : {}) };
+  S.shopN[k] = { ...o, n: name, c: o.c + 1, t: TD(), ...(p ? { p } : {}) }; // conserva su tienda y su pasillo
 }
 
 /* Ventana para elegir qué paneles se ven en una sección (se guarda en S.hidP y sirve en todos los dispositivos). */

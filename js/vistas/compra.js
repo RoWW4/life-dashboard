@@ -111,6 +111,33 @@ function shTile(s, mini) {
   const [, ic, c] = shopIco(s.name);
   return `<div class="shtile${mini ? ' mini' : ''}" style="--c:${c}"><button class="shtb" data-a="${mini ? 'ts' : 'tsm'}" data-i="${s.id}" aria-label="${esc(s.name)}: ${mini ? 'volver a la lista' : 'comprado'}"><span class="shti">${I(ic)}</span><span class="shtn">${esc(s.name)}</span></button>${!mini && s.qty > 1 ? `<span class="shtq">${s.qty}</span>` : ''}${!mini && s.st && S.stores.includes(s.st) && !shopTab ? `<i class="shtst" style="${stVar(s.st)}" title="${esc(s.st)}"></i>` : ''}${mini ? '' : `<button class="shte" data-a="es" data-i="${s.id}" aria-label="Editar ${esc(s.name)}" title="Cantidad, tienda y precio">${I('ellipsis', 'sm')}</button>`}</div>`;
 }
+/* Casilla de añadir: al escribir salen los productos ya comprados alguna vez (S.shopN) que tengan una palabra que empiece así,
+   con su tienda; un toque lo añade. La última fila añade lo escrito tal cual (también con Intro). */
+let shAdd = ''; // lo escrito (no se guarda)
+function shSugHTML() {
+  const q = nt(shAdd).trim();
+  if (!q) return '';
+  const pend = new Set(S.shop.filter(x => !x.done).map(x => shopKey(x.name))),
+    ini = n => (nt(n).startsWith(' ' + q) ? 0 : 1),
+    L = Object.entries(S.shopN)
+      .filter(([, o]) => o && o.n && nt(o.n).includes(' ' + q))
+      .sort(([, a], [, b]) => ini(a.n) - ini(b.n) || b.c - a.c || a.n.localeCompare(b.n))
+      .slice(0, 5),
+    fila = (d, t, n, x) => `<button class="shsg" ${d}>${t}<span class="g">${n}</span>${x}</button>`;
+  return (
+    L.map(([k, o]) =>
+      fila(
+        `data-a="ssg" data-i="${esc(k)}"`,
+        (([, ic, c]) => tile(ic, c))(shopIco(o.n)),
+        esc(o.n),
+        pend.has(k) ? '<small class="mu">Ya en la lista</small>' : o.st && S.stores.includes(o.st) ? stChip(o.st) : ''
+      )
+    ).join('') +
+    (S.shopN[shopKey(shAdd)]
+      ? ''
+      : fila('data-a="as"', tile('plus', '#9ca3af'), `<span class="mu">Añadir</span> «${esc(shAdd.trim())}»`, ''))
+  );
+}
 function vCompra() {
   if (shopTab && !S.stores.includes(shopTab)) shopTab = '';
   // Productos guardados sin cantidad (p. ej. de una versión antigua o añadidos desde fuera): cuentan como 1.
@@ -157,7 +184,7 @@ function vCompra() {
       : empty('Aquí saldrá lo que compres, para volver a añadirlo con un toque.');
   // Va dentro de Menú, en su pestaña «Compra» (vistas/comidas.js pone el título y las pestañas).
   return `${est || real ? `<div class="sub shsub">Estimado pendiente ${eur(est)} · Comprado ${eur(real)}</div>` : ''}
-  <div class="card"><div class="f shf"><span class="shin"><input id="s1" placeholder="Producto…" aria-label="Producto"><button class="inb" data-a="vs" aria-label="Dictar" title="Dictar">${I('mic')}</button></span><input id="s2" type="number" min="1" value="1" aria-label="Cantidad"><input id="s3" type="number" step="0.01" min="0" placeholder="Precio/ud (opcional)" aria-label="Precio por unidad"><button class="btn" data-a="as">Añadir</button></div>${SCAN_OK ? `<button class="btn shscan" data-a="scan">${I('scan-barcode')} Escanear productos</button>` : ''}</div>
+  <div class="card"><div class="f shf"><span class="shin">${I('plus', 'sm')}<input id="s1" placeholder="Añadir producto…" value="${esc(shAdd)}" autocomplete="off" enterkeyhint="done" aria-label="Añadir producto"><button class="inb" data-a="vs" aria-label="Dictar" title="Dictar">${I('mic')}</button></span></div><div id="shsg">${shSugHTML()}</div>${SCAN_OK ? `<button class="btn shscan" data-a="scan">${I('scan-barcode')} Escanear productos</button>` : ''}</div>
   ${(() => {
     const C = {
       pend: panel(

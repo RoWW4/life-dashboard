@@ -354,9 +354,23 @@ const A = {
   },
   as: () => {
     if (!V('s1')) return toast('Escribe un producto');
-    shopAdd(V('s1'), Math.max(1, +V('s2') || 1), pnum(V('s3')) || 0);
-    ch();
-    $('#s1') && $('#s1').focus();
+    A.ssg(shopKey(V('s1')), V('s1'));
+  },
+  // Añade un producto de las sugerencias (o el escrito, n) y deja la casilla lista para el siguiente.
+  ssg: (k, n) => {
+    const o = S.shopN[k],
+      ya = S.shop.some(x => !x.done && shopKey(x.name) === k);
+    n = o ? o.n : typeof n === 'string' ? n : '';
+    if (!n) return;
+    shAdd = '';
+    if (ya) render();
+    else {
+      shopAdd(n, 1, (o && o.p) || 0);
+      ch();
+    }
+    toast(ya ? 'Ya está en la lista' : '🛒 ' + cap(n) + ' añadido');
+    const e = $('#s1');
+    if (e) e.focus();
   },
   sq: i => {
     const o = S.shopN[i];

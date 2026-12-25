@@ -43,6 +43,11 @@ document.addEventListener('input', e => {
     txf.q = e.target.value;
     txRefresh();
   }
+  if (e.target.id === 's1') {
+    shAdd = e.target.value;
+    const g = document.getElementById('shsg');
+    if (g) g.innerHTML = shSugHTML();
+  }
   if (e.target.id === 'tkq') {
     tkQ = e.target.value;
     const g = document.getElementById('tklist');
@@ -68,6 +73,10 @@ document.addEventListener('keydown', e => {
     e.preventDefault();
     e.target.click();
     return;
+  }
+  if (e.key === 'Enter' && e.target.id === 's1') {
+    e.preventDefault();
+    return A.as();
   }
   if (e.key === 'Enter' && e.target.tagName === 'INPUT' && !e.target.closest('.ov')) {
     const b = e.target.closest('.f,.quick,.login')?.querySelector('button[data-a]:not(.inb)');
