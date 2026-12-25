@@ -43,6 +43,11 @@ document.addEventListener('input', e => {
     txf.q = e.target.value;
     txRefresh();
   }
+  if (e.target.id === 'tkq') {
+    tkQ = e.target.value;
+    const g = document.getElementById('tklist');
+    if (g) g.innerHTML = tareasLista();
+  }
   if (e.target.id === 'docq') {
     docQ = e.target.value;
     const g = document.getElementById('docgrid');

@@ -204,7 +204,13 @@ const A = {
     // Desmarcada por error: se quita la siguiente que se creó al marcarla (si sigue pendiente).
     if (!t.done && t.nx) {
       S.tasks = S.tasks.filter(
-        x => !(x.id === t.nx && !x.done && (!x.notes || (t.area === 'Cumpleaños' && JSON.stringify(x.notes) === JSON.stringify(t.notes))))
+        x =>
+          !(
+            x.id === t.nx &&
+            !x.done &&
+            !(x.st || []).some(p => p.ok) &&
+            (!x.notes || (t.area === 'Cumpleaños' && JSON.stringify(x.notes) === JSON.stringify(t.notes)))
+          )
       );
       delete t.nx;
     }
@@ -230,6 +236,8 @@ const A = {
           ca: Date.now(),
           ...(repPaso(t.rep).m ? { rd: day } : {}),
           ...(t.rem && t.due ? { rem: addD(nd, dd(t.rem.slice(0, 10), t.due)) + t.rem.slice(10) } : {}),
+          // Los pasos se repiten, sin marcar.
+          ...(t.st && t.st.length ? { st: t.st.map(x => ({ id: x.id, tx: x.tx })) } : {}),
           // Un cumpleaños se lleva al año siguiente su año de nacimiento y sus ideas de regalo (y lo ya regalado).
           ...(t.area === 'Cumpleaños' && t.by ? { by: t.by } : {}),
           ...(t.area === 'Cumpleaños' && t.notes && t.notes.length ? { notes: t.notes.map(x => ({ ...x })) } : {})
@@ -242,8 +250,8 @@ const A = {
     // Al completar, unos segundos para deshacerlo (también quita la siguiente que se haya creado).
     if (msg) toast(msg, () => A.tt(i));
   },
-  // Pasar a mañana una tarea de hoy o atrasada; el aviso de Telegram se mueve con ella.
-  tpp: i => taskMove(i, addD(TD(), 1)),
+  // Aplazar una tarea de hoy o atrasada; el aviso de Telegram se mueve con ella.
+  tpp: i => taskWhen(i),
   // «?» de Reglas de clasificación: enseña u oculta la explicación (no se guarda).
   rhelp: () => {
     exp.rhelp = !exp.rhelp;

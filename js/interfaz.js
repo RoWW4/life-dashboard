@@ -624,20 +624,61 @@ const bdTile = t => {
   const a = bdAge(t);
   return `<span class="ic bdt" style="--c:${AC['Cumpleaños']}"${a ? ` title="Cumple ${a}"` : ''}>${I('cake')}${a ? `<b aria-label="Cumple ${a}">${a}</b>` : ''}</span>`;
 };
-/* sa: con franja y etiqueta del área (lista «Por fecha» de Tareas). */
+/* Pasos de una tarea (t.st = [{id, tx, ok}]): barra y «3 de 5». */
+const stepBar = t => {
+  const L = Array.isArray(t.st) ? t.st : [],
+    h = L.filter(x => x.ok).length;
+  return L.length
+    ? `<span class="tst" title="${h} de ${L.length} pasos hechos"><u><i style="width:${Math.round((h / L.length) * 100)}%"></i></u>${h} de ${L.length}</span>`
+    : '';
+};
+/* sa: con franja y nombre del área (lista «Por fecha» de Tareas); la fecha solo sale si no la dice ya el tramo (hoy, mañana, sin fecha). */
 const taskRow = (t, sa) => {
   const n = t.due ? dayDiff(t.due) : null,
     late = !t.done && n !== null && n < 0;
   // Prioridad, repetición, aviso y notas: en la lista «Por fecha», junto a la etiqueta del área (en la misma línea).
-  const ex = `${prChip(t.pr)}${t.rep ? `<span class="mu" title="Se repite ${t.rep.toLowerCase()}">${I('repeat', 'sm')}</span>` : ''}${t.rem && !t.done ? `<span class="mu" title="Aviso por Telegram: ${fdc(t.rem.slice(0, 10))} a las ${t.rem.slice(11, 16)}">${I('bell', 'sm')}</span>` : ''}${t.notes && t.notes.length ? `<span class="mu nc" title="${t.notes.length} nota${t.notes.length > 1 ? 's' : ''}">${I('message-square', 'sm')}${t.notes.length}</span>` : ''}`;
+  const ex = `${prChip(t.pr)}${t.rep ? `<span class="mu" title="Se repite ${t.rep.toLowerCase()}">${I('repeat', 'sm')}</span>` : ''}${t.rem && !t.done ? `<span class="mu" title="Aviso por Telegram: ${fdc(t.rem.slice(0, 10))} a las ${t.rem.slice(11, 16)}">${I('bell', 'sm')}</span>` : ''}${t.notes && t.notes.length ? `<span class="mu nc" title="${t.notes.length} nota${t.notes.length > 1 ? 's' : ''}">${I('message-square', 'sm')}${t.notes.length}</span>` : ''}${stepBar(t)}`,
+    wh =
+      sa && t.done && t.doneAt
+        ? 'Hecha ' + rel(t.doneAt)
+        : [sa && (n === null || n === 0 || n === 1) ? '' : cap(rel(t.due)), t.tm].filter(Boolean).join(' · ');
   // En el ordenador, una tarea pendiente se puede arrastrar a un día del calendario de Mi día (eventos.js).
-  return `<div class="row ${t.done ? 'is-done' : ''}${sa ? ' tstripe" style="--c:' + (AC[t.area] || 'var(--mu)') : ''}"${NATIVE_DRAG && !t.done ? ` draggable="true" data-tid="${t.id}"` : ''}><input type="checkbox" class="ck" data-a="tt" data-i="${t.id}" ${t.done ? 'checked' : ''} aria-label="Completar «${esc(t.title)}»">${tile(ico(t), AC[t.area])}<button class="link" data-a="et" data-i="${t.id}">${sa ? `<span class="tt">${esc(t.title)}</span><span class="meta">${areaChip(t.area)}${ex}</span>` : `<span class="tt">${glue(t.title, ex)}</span>`}</button><span class="when ${late ? 'er' : n === 0 && !t.done ? 'ac' : ''}">${cap(rel(t.due))}${t.tm ? ' · ' + t.tm : ''}</span>${tppBtn(t)}</div>`;
+  return `<div class="row ${t.done ? 'is-done' : ''}${sa ? ' tstripe" style="--c:' + (AC[t.area] || 'var(--mu)') : ''}"${NATIVE_DRAG && !t.done ? ` draggable="true" data-tid="${t.id}"` : ''}><input type="checkbox" class="ck" data-a="tt" data-i="${t.id}" ${t.done ? 'checked' : ''} aria-label="Completar «${esc(t.title)}»">${tile(ico(t), AC[t.area])}<button class="link" data-a="et" data-i="${t.id}">${sa ? `<span class="tt">${esc(t.title)}</span><span class="meta"><span class="tarea">${esc(t.area)}</span>${ex}</span>` : `<span class="tt">${glue(t.title, ex)}</span>`}</button><span class="when ${late ? 'er' : n === 0 && !t.done ? 'ac' : ''}">${wh}</span>${tppBtn(t)}</div>`;
 };
-/* Botón para pasar a mañana una tarea pendiente de hoy o atrasada (sin abrir la ventana). */
+/* Botón para aplazar una tarea pendiente de hoy o atrasada (abre taskWhen: mañana, el lunes, en una semana u otro día). */
 const tppBtn = t =>
   !t.done && t.due && dayDiff(t.due) <= 0
-    ? `<button class="ib tpp" data-a="tpp" data-i="${t.id}" aria-label="Pasar «${esc(t.title)}» a mañana" title="Pasar a mañana">${I('redo-2', 'sm')}</button>`
+    ? `<button class="ib tpp" data-a="tpp" data-i="${t.id}" aria-label="Aplazar «${esc(t.title)}»" title="Aplazar">${I('redo-2', 'sm')}</button>`
     : '';
+/* Ventana «¿Para cuándo?» de una tarea. */
+function taskWhen(i) {
+  const t = S.tasks.find(x => x.id === i);
+  if (!t) return;
+  const hoy = TD(),
+    lun = addD(hoy, 8 - (new Date(hoy + 'T12:00').getDay() || 7)),
+    dia = d => cap(new Intl.DateTimeFormat('es-ES', { weekday: 'short' }).format(new Date(d + 'T12:00'))) + ' ' + fdc(d),
+    // El lunes no sale si ya es «Mañana» o «En una semana».
+    ops = [
+      ['Mañana', addD(hoy, 1)],
+      ['El lunes', lun],
+      ['En una semana', addD(hoy, 7)]
+    ].filter(([n, d]) => n !== 'El lunes' || (d !== addD(hoy, 1) && d !== addD(hoy, 7)));
+  const o = modal(
+    `<h3>¿Para cuándo?</h3><p class="mu">${esc(t.title)}</p><div class="dmn twhen">${ops
+      .map(([n, d]) => `<button class="btn ghost" data-d="${d}">${n}<small>${dia(d)}</small></button>`)
+      .join(
+        ''
+      )}</div><div class="fs"><label>Otro día<span class="nadd"><input id="twd" class="in" type="date" min="${hoy}"><button class="btn" id="ok">Mover</button></span></label></div><div class="acts"><span class="sp"></span><button class="btn ghost" data-close>Cancelar</button></div>`
+  );
+  const pon = d => (o.remove(), taskMove(i, d));
+  o.querySelectorAll('[data-d]').forEach(b => (b.onclick = () => pon(b.dataset.d)));
+  o.querySelector('#ok').onclick = () => {
+    const d = o.querySelector('#twd').value;
+    if (!d) return toast('Elige un día');
+    if (d < hoy) return toast('Ese día ya ha pasado');
+    pon(d);
+  };
+}
 const expChip = d =>
   d.exp
     ? `<span class="chip ${dayDiff(d.exp) < 0 ? 'er' : dayDiff(d.exp) <= 30 ? 'wa' : ''}">${dayDiff(d.exp) < 0 ? 'Caducó' : 'Vence'} ${fdc(d.exp)}</span>`

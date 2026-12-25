@@ -1363,6 +1363,12 @@ body.bg-all.bg-gen::before{background:var(--hbg)}
 .tsep:has(.tsepb){display:flex;align-items:center;gap:5px}.tsepb{margin-left:auto;display:inline-flex;align-items:center;gap:4px;color:var(--ac2);font-size:12px;font-weight:500;text-transform:none;letter-spacing:0}
 .row.tstripe{border-left:3px solid var(--c);padding-left:10px;margin-left:-4px}
 .tstripe .link .meta{flex-basis:100%;margin-top:0}
+.tstripe .meta .tarea{font-size:12.5px;color:color-mix(in srgb,var(--c) 72%,var(--tx))}
+/* Pasos de una tarea: avance en la lista y lista para marcar en su ventana. */
+.tst{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--mu);white-space:nowrap}.tst u{width:44px;height:4px;border-radius:4px;background:var(--bd2);overflow:hidden;text-decoration:none}.tst u i{display:block;height:100%;background:var(--ac)}
+.stp{align-items:center;padding:5px 0}.stp .in{border-color:transparent;background:none;padding:6px}.stp .in:focus{border-color:var(--ac);background:var(--bg)}.stp.ok .in{color:var(--mu);text-decoration:line-through}
+/* Aplazar una tarea: cada opción con su día a la derecha. */
+.twhen .btn{justify-content:space-between}.twhen small{color:var(--mu);font-weight:500}.fs .nadd .btn{flex:none}
 .tt .nw{white-space:nowrap}.tt .nw>*{margin-left:6px;vertical-align:middle}
 /* Coche · Ficha: cada grupo (Vehículo, Motor, Seguro, Notas) en su cajita con icono y una línea de su color */
 .ckgs{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;margin-bottom:6px}

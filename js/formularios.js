@@ -20,7 +20,7 @@ function taskForm(t, pre) {
             .join(
               ''
             )}</span></label><label>Hora<input id="ft3" type="time" value="${t.tm || ''}"></label></div><div class="two"><label>Prioridad<select id="ft4">${opts(PR, t.pr)}</select></label><label>Área<select id="ft5">${opts(AREAS, t.area)}</select></label></div><div class="two"><label>Repetir<select id="ft6"><option value="">No se repite</option>${opts(REP.includes(t.rep) || !t.rep ? REP : [...REP, t.rep], t.rep)}<option value="otra">Otra…</option></select><span class="frepo" hidden><input id="ft6n" type="number" inputmode="numeric" min="1" max="99" value="2" aria-label="Cada cuántos"><select id="ft6u" aria-label="Unidad">${opts(['Días', 'Semanas', 'Meses', 'Años'], 'Semanas')}</select></span></label><label>Aviso por Telegram<input id="ft7" type="datetime-local" value="${t.rem || ''}"></label></div>`
-    }<div class="mu" style="margin-top:-4px">${B ? 'Vacío: te avisa dos semanas antes (con tus ideas de regalo) y el día antes, a las 9:00.' : 'Vacío: te avisa 1 día antes (a las 9:00 si la tarea no tiene hora). Puede llegar hasta unos 15 min tarde.'}</div><div class="notes"><h4>${B ? I('gift', 'sm') + ' Ideas de regalo' : I('message-square', 'sm') + ' Notas y enlaces'}</h4><div id="fnl"></div><div class="nadd"><input id="fn1" class="in" placeholder="${B ? 'Apunta una idea de regalo (o pega un enlace)' : 'Escribe una nota o pega un enlace'}"><button class="btn sm" id="fn2" aria-label="Añadir nota">${I('plus', 'sm')}</button></div></div></div><div class="acts">${n ? '' : '<button class="btn ghost danger" id="fdel">Eliminar</button>'}<span class="sp"></span><button class="btn ghost" data-close>Cancelar</button><button class="btn" id="ok">${n ? 'Añadir' : 'Guardar'}</button></div>`
+    }<div class="mu" style="margin-top:-4px">${B ? 'Vacío: te avisa dos semanas antes (con tus ideas de regalo) y el día antes, a las 9:00.' : 'Vacío: te avisa 1 día antes (a las 9:00 si la tarea no tiene hora). Puede llegar hasta unos 15 min tarde.'}</div>${B ? '' : `<div class="notes"><h4>${I('list-checks', 'sm')} Pasos</h4><div id="fsl"></div><div class="nadd"><input id="fs1" class="in" placeholder="Añade un paso (opcional)" aria-label="Nuevo paso"><button class="btn sm" id="fs2" aria-label="Añadir paso">${I('plus', 'sm')}</button></div></div>`}<div class="notes"><h4>${B ? I('gift', 'sm') + ' Ideas de regalo' : I('message-square', 'sm') + ' Notas y enlaces'}</h4><div id="fnl"></div><div class="nadd"><input id="fn1" class="in" placeholder="${B ? 'Apunta una idea de regalo (o pega un enlace)' : 'Escribe una nota o pega un enlace'}"><button class="btn sm" id="fn2" aria-label="Añadir nota">${I('plus', 'sm')}</button></div></div></div><div class="acts">${n ? '' : '<button class="btn ghost danger" id="fdel">Eliminar</button>'}<span class="sp"></span><button class="btn ghost" data-close>Cancelar</button><button class="btn" id="ok">${n ? 'Añadir' : 'Guardar'}</button></div>`
   );
   const v = i => o.querySelector(i).value.trim();
   // Repetir «Otra…»: cada cuántos días, semanas, meses o años.
@@ -76,6 +76,69 @@ function taskForm(t, pre) {
     );
     o.querySelectorAll('#fnl [data-e]').forEach(b => (b.onclick = () => editN(b.closest('.note'), b.dataset.e)));
   };
+  /* Pasos (lista para ir marcando): como las notas, en una tarea ya creada se guardan al momento. */
+  let sl = (Array.isArray(t.st) ? t.st : []).map(x => ({ ...x }));
+  const keepS = () => {
+    if (!n) {
+      const c = cur();
+      if (sl.length) c.st = sl.map(x => ({ ...x }));
+      else delete c.st;
+      ch();
+    }
+    drawS();
+  };
+  const drawS = () => {
+    const f = o.querySelector('#fsl');
+    if (!f) return;
+    f.innerHTML = sl
+      .map(
+        x =>
+          `<div class="note stp${x.ok ? ' ok' : ''}"><input type="checkbox" class="ck" data-k="${x.id}"${x.ok ? ' checked' : ''} aria-label="Hecho: ${esc(x.tx)}"><input class="in g" data-t="${x.id}" value="${esc(x.tx)}" aria-label="Paso"><button type="button" class="ib" data-q="${x.id}" aria-label="Quitar paso">${I('x', 'sm')}</button></div>`
+      )
+      .join('');
+    f.querySelectorAll('[data-k]').forEach(
+      b =>
+        (b.onchange = () => {
+          sl = sl.map(x => (x.id !== b.dataset.k ? x : b.checked ? { ...x, ok: true } : { id: x.id, tx: x.tx }));
+          keepS();
+        })
+    );
+    f.querySelectorAll('[data-t]').forEach(
+      b =>
+        (b.onchange = () => {
+          const tx = b.value.trim();
+          sl = tx ? sl.map(x => (x.id === b.dataset.t ? { ...x, tx } : x)) : sl.filter(x => x.id !== b.dataset.t);
+          keepS();
+        })
+    );
+    f.querySelectorAll('[data-q]').forEach(
+      b =>
+        (b.onclick = () => {
+          sl = sl.filter(x => x.id !== b.dataset.q);
+          keepS();
+        })
+    );
+  };
+  const addS = () => {
+    const e = o.querySelector('#fs1'),
+      tx = e.value.trim();
+    if (!tx) return;
+    e.value = '';
+    sl = [...sl, { id: id(), tx }];
+    keepS();
+    e.focus();
+  };
+  if (!B) {
+    o.querySelector('#fs2').onclick = addS;
+    o.querySelector('#fs1').addEventListener('keydown', e => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        e.stopPropagation();
+        addS();
+      }
+    });
+    drawS();
+  }
   /* Editar una nota en su sitio: Intro o ✓ guarda, Escape o ✕ cancela. */
   const editN = (row, k) => {
     const x = nl.find(y => y.id === k);
@@ -167,6 +230,11 @@ function taskForm(t, pre) {
     if (pend) nl = [...nl, { id: id(), at: TD(), tx: pend }]; // nota escrita sin pulsar +
     if (nl.length) d.notes = nl;
     else if (!n) delete cur().notes;
+    if (!B) {
+      if (v('#fs1')) sl = [...sl, { id: id(), tx: v('#fs1') }]; // paso escrito sin pulsar +
+      if (sl.length) d.st = sl;
+      else if (!n) delete cur().st;
+    }
     if (n) {
       if (S.tasks.some(x => !x.done && x.title.toLowerCase() === d.title.toLowerCase() && x.due === d.due))
         return toast('Ya existe esa tarea');

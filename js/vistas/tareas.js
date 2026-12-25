@@ -54,31 +54,21 @@ function cumplePanel0(v) {
       `<div class="more"><button class="btn sm" data-a="nc">${I('plus', 'sm')} Añadir cumpleaños</button></div>`
   );
 }
-/* Pestañas «Tareas | Cumpleaños»: los cumpleaños van en la suya para no mezclarse con las tareas (se abre en Tareas). */
-let tTab = 'tar';
-function vTareas() {
-  const nC = S.tasks.filter(t => t.area === CUMPLE && !t.done).length,
-    nT = S.tasks.filter(t => t.area !== CUMPLE && !t.done).length;
-  const tabs = `<div class="seg ctabs" role="tablist" aria-label="Tareas o cumpleaños">${[
-    ['tar', I('list-checks', 'sm') + ' Tareas', nT],
-    ['cum', I(AI[CUMPLE], 'sm') + ' Cumpleaños', nC]
-  ]
-    .map(
-      ([k, l, n]) =>
-        `<button role="tab" aria-selected="${tTab === k}" class="${tTab === k ? 'on' : ''}" data-a="ttab" data-i="${k}">${l} <span class="cnt">· ${n}</span></button>`
-    )
-    .join('')}</div>`;
-  if (tTab === 'cum')
-    return `<div class="hdr"><div><h2>Tareas</h2><div class="sub help">Toca un cumpleaños para editarlo o apuntar ideas de regalo · Marca el cuadrado cuando haya pasado</div></div></div>
-  ${tabs}<div class="grid">${cumplePanel('tareasf')}</div>`;
+/* La lista de tareas (por fecha o por área). Al escribir en el buscador se repinta solo esto; mientras se busca salen
+   todas las que coinciden, también las completadas, sea cual sea el filtro. */
+let tkQ = ''; // lo escrito en el buscador (no se guarda)
+function tareasLista() {
+  const q = nt(tkQ).trim(),
+    // Lo que se busca: título, área, notas y pasos.
+    va = t => nt([t.title, t.area, ...[...(t.notes || []), ...(t.st || [])].map(x => x.tx)].join(' ')).includes(q);
   const l = S.tasks.filter(
     t =>
       t.area !== CUMPLE &&
-      ((flt === 'todas' && !oldDone(t)) || (flt === 'pend' ? !t.done : flt === 'hecha' ? t.done : !t.done && t.pr === flt))
+      (q ? va(t) : (flt === 'todas' && !oldDone(t)) || (flt === 'pend' ? !t.done : flt === 'hecha' ? t.done : !t.done && t.pr === flt))
   );
   const so = a => a.sort((x, y) => ((x.due || '9') + (x.tm || '')).localeCompare((y.due || '9') + (y.tm || '')));
   let body = '';
-  if (grp === 'area') {
+  if (grp === 'area' && !q) {
     const g = {};
     l.forEach(t => (g[t.area] = g[t.area] || []).push(t));
     // Áreas ordenadas por su tarea más próxima (las que no tienen fecha, al final).
@@ -117,18 +107,19 @@ function vTareas() {
     // Las completadas con fecha pasada no son atrasadas: van en su propio tramo.
     const B = [
       ['Atrasadas', t => !t.done && t.due && dd(t) < 0],
-      ['Hoy', t => t.due && dd(t) === 0],
-      ['Mañana', t => t.due && dd(t) === 1],
-      ['Esta semana', t => t.due && dd(t) > 1 && dd(t) <= 7],
-      ['Este mes', t => t.due && dd(t) > 7 && dd(t) <= 30],
-      ['Más adelante', t => t.due && dd(t) > 30],
-      ['Sin fecha', t => !t.due],
-      ['Completadas', t => t.done && t.due && dd(t) < 0]
+      ['Hoy', t => !(q && t.done) && t.due && dd(t) === 0],
+      ['Mañana', t => !(q && t.done) && t.due && dd(t) === 1],
+      ['Esta semana', t => !(q && t.done) && t.due && dd(t) > 1 && dd(t) <= 7],
+      ['Este mes', t => !(q && t.done) && t.due && dd(t) > 7 && dd(t) <= 30],
+      ['Más adelante', t => !(q && t.done) && t.due && dd(t) > 30],
+      ['Sin fecha', t => !(q && t.done) && !t.due],
+      ['Completadas', t => t.done && (q || (t.due && dd(t) < 0))]
     ];
     const lst = B.map(([n, f]) => {
       const x = so(lf.filter(f));
+      if (q && n === 'Completadas') x.sort((a, b) => (b.doneAt || b.due || '').localeCompare(a.doneAt || a.due || '')); // las últimas, primero
       return x.length
-        ? `<div class="tsep${n === 'Atrasadas' ? ' er' : ''}">${n} <span>· ${x.length}</span>${n === 'Atrasadas' ? `<button class="link tsepb" data-a="tahoy">${I('calendar-check', 'sm')} Pasar todas a hoy</button>` : ''}</div>` +
+        ? `<div class="tsep${n === 'Atrasadas' ? ' er' : ''}">${n} <span>· ${x.length}</span>${n === 'Atrasadas' && !q ? `<button class="link tsepb" data-a="tahoy">${I('calendar-check', 'sm')} Pasar todas a hoy</button>` : ''}</div>` +
             x.map(t => taskRow(t, 1)).join('')
         : '';
     }).join('');
@@ -142,6 +133,25 @@ function vTareas() {
       : '';
     if (lst) body = `<div class="grid">${tl}</div>`;
   }
+  return body || `<div class="card">${empty(q ? 'Ninguna tarea con eso.' : 'No hay tareas aquí.')}</div>`;
+}
+/* Pestañas «Tareas | Cumpleaños»: los cumpleaños van en la suya para no mezclarse con las tareas (se abre en Tareas). */
+let tTab = 'tar';
+function vTareas() {
+  const nC = S.tasks.filter(t => t.area === CUMPLE && !t.done).length,
+    nT = S.tasks.filter(t => t.area !== CUMPLE && !t.done).length;
+  const tabs = `<div class="seg ctabs" role="tablist" aria-label="Tareas o cumpleaños">${[
+    ['tar', I('list-checks', 'sm') + ' Tareas', nT],
+    ['cum', I(AI[CUMPLE], 'sm') + ' Cumpleaños', nC]
+  ]
+    .map(
+      ([k, l, n]) =>
+        `<button role="tab" aria-selected="${tTab === k}" class="${tTab === k ? 'on' : ''}" data-a="ttab" data-i="${k}">${l} <span class="cnt">· ${n}</span></button>`
+    )
+    .join('')}</div>`;
+  if (tTab === 'cum')
+    return `<div class="hdr"><div><h2>Tareas</h2><div class="sub help">Toca un cumpleaños para editarlo o apuntar ideas de regalo · Marca el cuadrado cuando haya pasado</div></div></div>
+  ${tabs}<div class="grid">${cumplePanel('tareasf')}</div>`;
   const segF = [
     ['pend', 'Pendientes'],
     ['hecha', 'Completadas'],
@@ -154,6 +164,6 @@ function vTareas() {
       ? `<button class="ib on" data-a="gp" data-i="fecha" aria-label="Ver por fecha" title="Ahora: por área. Toca para ver por fecha">${I('tags')}</button>`
       : `<button class="ib" data-a="gp" data-i="area" aria-label="Ver por área" title="Ahora: por fecha. Toca para ver por área">${I('tags')}</button>`;
   return `<div class="hdr"><div><h2>Tareas</h2><div class="sub help">Marca el cuadrado para completar · Toca el título para editar · Las repetitivas generan la siguiente</div></div><button class="btn" data-a="nt">${I('plus')} Nueva tarea</button></div>
-  ${tabs}<div class="toolbar one ttb"><div class="seg">${segF.map(([k, n]) => `<button class="${flt === k ? 'on' : ''}" data-a="fl" data-i="${k}">${n}</button>`).join('')}</div>${gpB}</div>
-  ${body || `<div class="card">${empty('No hay tareas aquí.')}</div>`}`;
+  ${tabs}${S.tasks.filter(t => t.area !== CUMPLE).length > 3 || tkQ ? `<div class="txf docf"><input id="tkq" class="in" type="search" placeholder="Buscar tarea…" value="${esc(tkQ)}" autocomplete="off" aria-label="Buscar tarea"></div>` : ''}<div class="toolbar one ttb"><div class="seg">${segF.map(([k, n]) => `<button class="${flt === k ? 'on' : ''}" data-a="fl" data-i="${k}">${n}</button>`).join('')}</div>${gpB}</div>
+  <div id="tklist">${tareasLista()}</div>`;
 }
