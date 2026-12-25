@@ -57,6 +57,20 @@ function nuDefX(f, meal) {
   return nuMkX(f, meal, qv, pi < 0 ? { u: 'g', un: '', uw: 0 } : { u: 'ud', un: P[pi][0], uw: P[pi][1] });
 }
 
+/* Buscar por palabras: valen en cualquier orden, sin acentos, en plural o a medio escribir («griego yogur», «huevos»). */
+const NU_NEXO = new Set(['de', 'del', 'la', 'el', 'los', 'las', 'y', 'en', 'al']);
+const nuPal = q => {
+  const W = nt(q)
+      .trim()
+      .split(' ')
+      .filter(Boolean)
+      .map(w => w.replace(/^yogh?urt/, 'yogur')),
+    X = W.filter(w => !NU_NEXO.has(w));
+  return X.length ? X : W;
+};
+const nuRaiz = w => (w.length > 4 && /[lnrdz]es$/.test(w) ? w.slice(0, -2) : w.length > 3 && w.endsWith('s') ? w.slice(0, -1) : w);
+const nuHit = (n, W) => (x => W.every(w => x.includes(nuRaiz(w))))(nt(n));
+
 /* Ventana «Añadir»: m = comida. Con «Varios» se marcan varios alimentos y se añaden juntos con su cantidad de partida. */
 function nuAdd(m = nuMealNow()) {
   let meal = m,
@@ -103,19 +117,30 @@ function nuAdd(m = nuMealNow()) {
     // Al buscar, también lo apuntado en otras comidas (detrás de lo de esta).
     const recAll = k ? nuRecent() : [];
     [...recAll, ...rec, ...mis, ...tab].forEach(f => byId.set(f.id, f));
-    const hit = f => nt(f.n).includes(k);
     if (k) {
+      const W = nuPal(k),
+        hit = f => nuHit(f.n, W),
+        // Primero lo que ya se ha comido y, dentro de cada grupo, lo que empieza por lo escrito.
+        pos = f => (f.last ? 0 : 2) + (nt(f.n).startsWith(' ' + nuRaiz(W[0])) ? 0 : 1);
       const seen = new Set(),
-        L = [...rec, ...recAll, ...mis, ...tab].filter(f => hit(f) && !seen.has(nt(f.n)) && seen.add(nt(f.n))).slice(0, 40);
+        L = [...rec, ...recAll, ...mis, ...tab]
+          .filter(f => hit(f) && !seen.has(nt(f.n)) && seen.add(nt(f.n)))
+          .sort((a, b) => pos(a) - pos(b))
+          .slice(0, 40);
       list.innerHTML =
         gr
-          .filter(g => nt(g.n).includes(k))
+          .filter(g => nuHit(g.n, W))
           .map(nuGrRow)
           .join('') +
         (L.length ? L.map(f => nuRow(f, nuSub(f))).join('') : '') +
-        `<h4 class="ckgh2">${I('shopping-cart', 'sm')} En supermercados</h4><div class="nuoff">${k.length < 3 ? '<p class="mu cksm">Escribe un poco más para buscar productos de supermercado.</p>' : '<p class="mu cksm nuoffw">Buscando productos…</p>'}</div>`;
+        `<h4 class="ckgh2">${I('shopping-cart', 'sm')} En supermercados</h4><div class="nuoff">${k.length < 3 ? '<p class="mu cksm">Escribe un poco más para buscar productos de supermercado.</p>' : ''}</div>`;
+      if (k.length >= 3) {
+        // Mientras llega la respuesta, lo ya encontrado en otras búsquedas que encaje.
+        const ya = nuOffYa(k);
+        o.querySelector('.nuoff').innerHTML = offRows(ya) + (nuOffCache.has(k) ? '' : OFF_ESP);
+        offGo();
+      }
       mark();
-      if (k.length >= 3) offGo();
       return;
     }
     list.innerHTML =
@@ -131,42 +156,53 @@ function nuAdd(m = nuMealNow()) {
     mark();
   };
   // Productos de supermercado: se buscan cuando se deja de escribir un momento (o al pulsar Intro).
+  const OFF_ESP = '<p class="mu cksm nuoffw">Buscando productos…</p>';
+  const offRows = L =>
+    L.map((p, i) => {
+      const k = 'o-' + (p.bc || i);
+      byId.set(k, { ...p, id: k, off: true });
+      return nuRow(
+        { id: k, n: p.n, e: nuEmo(p.n) },
+        `${p.st ? esc(p.st) + ' · ' : ''}${p.b[0]} kcal / 100 g${p.uw ? ` · ${esc(p.un || 'ración')} ${fmtN(p.uw)} g` : ''}`
+      );
+    }).join('');
   let offT = 0;
   const offGo = (now = false) => {
     clearTimeout(offT);
-    const qq = q;
-    offT = setTimeout(
-      async () => {
+    const k = nt(q).trim(),
+      // Lo que se pinta es siempre la caja que está a la vista (se rehace al cambiar de comida).
+      pinta = h => {
+        if (!o.isConnected || nt(q).trim() !== k) return;
         const box = o.querySelector('.nuoff');
-        if (!box || qq !== q) return;
-        try {
-          const L = await nuOffSearch(qq);
-          if (qq !== q || !o.isConnected) return;
-          L.forEach((p, i) => byId.set('o-' + i, { ...p, id: 'o-' + i, off: true }));
-          box.innerHTML = L.length
-            ? L.map((p, i) =>
-                nuRow(
-                  { id: 'o-' + i, n: p.n, e: nuEmo(p.n) },
-                  `${p.st ? esc(p.st) + ' · ' : ''}${p.b[0]} kcal / 100 g${p.uw ? ` · ${esc(p.un || 'ración')} ${fmtN(p.uw)} g` : ''}`
-                )
-              ).join('')
-            : `<p class="mu cksm">No he encontrado «${esc(qq)}» en supermercados. Prueba con otras palabras, escanéalo o <button class="link" data-x="new">créalo</button>.</p>`;
-          mark();
-        } catch (e) {
-          if (qq === q && o.isConnected)
-            box.innerHTML = '<p class="mu cksm">No he podido buscar en supermercados (¿sin conexión?). Prueba otra vez en un momento.</p>';
-        }
-      },
-      now || nuOffCache.has(nt(qq).trim()) ? 0 : 900
-    );
+        if (box) ((box.innerHTML = h()), mark());
+      };
+    const ir = async () => {
+      if (!o.isConnected) return;
+      try {
+        const L = await nuOffSearch(k);
+        pinta(() =>
+          L.length
+            ? offRows(L)
+            : `<p class="mu cksm">No he encontrado «${esc(q.trim())}» en supermercados. Prueba con otras palabras, escanéalo o <button class="link" data-x="new">créalo</button>.</p>`
+        );
+      } catch (e) {
+        pinta(
+          () =>
+            offRows(nuOffYa(k)) +
+            `<p class="mu cksm">${navigator.onLine === false ? 'Sin conexión: no puedo buscar en supermercados.' : 'La base de productos no contesta ahora mismo.'} <button class="link" data-x="reoff">Reintentar</button></p>`
+        );
+      }
+    };
+    now || nuOffCache.has(k) ? ir() : (offT = setTimeout(ir, 450));
   };
   paint();
   o.querySelector('#nuq').addEventListener('keydown', e => {
     if (e.key === 'Enter' && nt(q).trim().length >= 3) (e.preventDefault(), offGo(true));
   });
   o.querySelector('#nuq').addEventListener('input', e => {
+    const antes = nt(q);
     q = e.target.value;
-    paint();
+    if (nt(q) !== antes) paint(); // un espacio o un acento no cambian la búsqueda
   });
   o.addEventListener('click', e => {
     const mb = e.target.closest('[data-m]');
@@ -199,6 +235,10 @@ function nuAdd(m = nuMealNow()) {
       return mark();
     }
     if (x === 'addmul' && sel.size) return nuPutMany([...sel.values()].map(f => nuDefX(f.off ? nuOffSave(f) : f, meal)));
+    if (x === 'reoff') {
+      o.querySelector('.nuoff').innerHTML = OFF_ESP;
+      return offGo(true);
+    }
     if (x === 'rap') nuQuick(meal);
     if (x === 'new') nuFoodForm(meal, q);
     if (x === 'scan') nuScan(meal);
@@ -539,7 +579,7 @@ const nuEmo = n =>
    xn: [azúcares, fibra, sal] por 100 g (si el producto los trae). */
 function nuOffProd(p) {
   const nu = p.nutriments || {},
-    kcal = +nu['energy-kcal_100g'] || (+nu['energy_100g'] ? +nu['energy_100g'] / 4.184 : 0),
+    kcal = +nu['energy-kcal_100g'] || (+(nu['energy_100g'] || nu['energy-kj_100g']) || 0) / 4.184,
     r1 = v => (v === undefined || v === '' || isNaN(+v) ? null : +(+v).toFixed(1)),
     br = String(p.brands || '')
       .split(',')[0]
@@ -627,34 +667,115 @@ async function nuOffLook(code) {
   const j = await r.json();
   return j.status === 1 && j.product ? nuOffProd({ code, ...j.product }) : null;
 }
-/* Buscar por nombre en Open Food Facts (productos de supermercados de España primero). Solo los que traen calorías.
-   Se guarda lo ya buscado para no repetir la consulta (la base pide no hacer muchas búsquedas seguidas). */
-const nuOffCache = new Map();
-async function nuOffSearch(q) {
-  const k = nt(q).trim();
-  if (nuOffCache.has(k)) return nuOffCache.get(k);
+/* Buscar por nombre en Open Food Facts, solo productos de España y que traen calorías, los más escaneados primero.
+   Se usa su buscador nuevo, rápido. El antiguo (nuOffViejo) rechaza muchas consultas (error 503) y queda de reserva. */
+const nuOffGet = async (url, ms) => {
   const ctl = new AbortController(),
-    t = setTimeout(() => ctl.abort(), 12000);
+    t = setTimeout(() => ctl.abort(), ms);
   try {
-    const r = await fetch(
-      'https://world.openfoodfacts.org/cgi/search.pl?action=process&json=1&search_simple=1&sort_by=unique_scans_n&page_size=30&lc=es&cc=es&tagtype_0=countries&tag_contains_0=contains&tag_0=spain&fields=' +
-        NU_OFF_F +
-        '&search_terms=' +
-        encodeURIComponent(q.trim()),
-      { signal: ctl.signal }
-    );
+    const r = await fetch(url, { signal: ctl.signal });
     if (!r.ok) throw new Error('Open Food Facts: HTTP ' + r.status);
-    const j = await r.json(),
-      seen = new Set(),
-      L = (j.products || [])
-        .map(nuOffProd)
-        .filter(p => p.ok && p.n && !seen.has(nt(p.n)) && seen.add(nt(p.n)))
-        .slice(0, 20);
-    nuOffCache.set(k, L);
-    return L;
+    return await r.json();
   } finally {
     clearTimeout(t);
   }
+};
+/* La última palabra puede estar a medias («pan int»); con apr = true se admiten faltas («galetas»).
+   Lo de Mercadona está apuntado unas veces con su marca y otras con el nombre de la tienda. */
+const nuOffQ = (W, apr) =>
+  W.map((w, i) =>
+    /^(hacendado|mercadona)$/.test(w)
+      ? '(hacendado OR mercadona OR brands:"xx:MERCADONA" OR brands:"xx:hacendado")'
+      : apr && w.length > 3
+        ? w + '~'
+        : i === W.length - 1 && w.length > 2
+          ? `(${w} OR ${w}*)`
+          : w
+  ).join(' ');
+/* Marca legible: «COCA-COLA SERVICES SA/NV» → «Coca-Cola», «carrefour-classic» → «Carrefour». */
+const nuMarca = t =>
+  t
+    .split(',')
+    .map(b => {
+      b = b
+        .trim()
+        .replace(/[\s,]+(services|france|españa|s\.?\s?[al]\.?(u\.?)?|sa\/nv|nv|gmbh)(?=\s|$).*$/i, '')
+        .replace(/^(carrefour)-.+$/i, '$1');
+      return b === b.toUpperCase() || b === b.toLowerCase()
+        ? b.toLowerCase().replace(/(^|[\s-])(\p{L})/gu, (x, a, c) => a + c.toUpperCase())
+        : b;
+    })
+    .join(', ');
+async function nuOffNuevo(W, apr) {
+  const j = await nuOffGet(
+    'https://search.openfoodfacts.org/search?langs=es,en&page_size=50&sort_by=-unique_scans_n&fields=' +
+      NU_OFF_F +
+      '&q=' +
+      encodeURIComponent(nuOffQ(W, apr) + ' countries:"en:spain"'),
+    6000
+  );
+  if (!Array.isArray(j.hits)) throw new Error('Open Food Facts: respuesta rara');
+  const tx = v => (Array.isArray(v) ? v.map(x => String(x).replace(/^[a-z]{2}:/, '')).join(', ') : v || '');
+  return j.hits.map(p => ({ ...p, brands: nuMarca(tx(p.brands)), stores: tx(p.stores) }));
+}
+async function nuOffViejo(W) {
+  const j = await nuOffGet(
+    'https://world.openfoodfacts.org/cgi/search.pl?action=process&json=1&search_simple=1&sort_by=unique_scans_n&page_size=30&lc=es&cc=es&tagtype_0=countries&tag_contains_0=contains&tag_0=spain&fields=' +
+      NU_OFF_F +
+      '&search_terms=' +
+      encodeURIComponent(W.join(' ')),
+    8000
+  );
+  return j.products || [];
+}
+/* Si uno falla se prueba el otro y, por último, el nuevo otra vez. */
+async function nuOffPide(q) {
+  const W = nuPal(q);
+  let H, err;
+  for (const f of [nuOffNuevo, nuOffViejo, nuOffNuevo]) {
+    try {
+      H = await f(W);
+      break;
+    } catch (e) {
+      err = e;
+      if (navigator.onLine === false) break;
+      await new Promise(r => setTimeout(r, 300));
+    }
+  }
+  if (!H) throw err;
+  if (!H.length) H = await nuOffNuevo(W, true).catch(() => []);
+  const seen = new Set(),
+    va = p => (!nuHit(`${p.n} ${p.st}`, W) ? 2 : nt(p.n).startsWith(' ' + nuRaiz(W[0])) ? 0 : 1);
+  return H.map(nuOffProd)
+    .filter(p => p.ok && p.n && !seen.has(nt(p.n)) && seen.add(nt(p.n)))
+    .sort((a, b) => va(a) - va(b)) // delante, los que empiezan por lo escrito; detrás, los que no lo llevan en el nombre
+    .slice(0, 25);
+}
+/* Lo buscado se guarda (nuOffCache) para no repetir la consulta, y si ya está en camino (nuOffVia) se espera a esa. */
+const nuOffCache = new Map(),
+  nuOffVia = new Map();
+function nuOffSearch(q) {
+  const k = nt(q).trim();
+  if (nuOffCache.has(k)) return Promise.resolve(nuOffCache.get(k));
+  if (!nuOffVia.has(k))
+    nuOffVia.set(
+      k,
+      nuOffPide(k)
+        .then(L => (nuOffCache.set(k, L), L))
+        .finally(() => nuOffVia.delete(k))
+    );
+  return nuOffVia.get(k);
+}
+/* Lo que se puede enseñar ya: esa misma búsqueda si está hecha, o lo de otras que encaje. */
+function nuOffYa(q) {
+  const k = nt(q).trim();
+  if (nuOffCache.has(k)) return nuOffCache.get(k);
+  const W = nuPal(k),
+    seen = new Set();
+  return [...nuOffCache.values()]
+    .flat()
+    .filter(p => nuHit(`${p.n} ${p.st}`, W) && !seen.has(nt(p.n)) && seen.add(nt(p.n)))
+    .slice(0, 25);
 }
 async function nuScan(meal) {
   const o = document.createElement('div');

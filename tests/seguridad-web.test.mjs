@@ -30,6 +30,7 @@ test('CSP: no bloquea nada de lo que usa el panel y sí lo que no está autoriza
       await ok(fetch('https://geocoding-api.open-meteo.com/v1/search?name=x'));
       await ok(fetch('https://date.nager.at/api/v3/PublicHolidays/2026/ES'));
       await ok(offLook('8480000000000'));                                      // escáner de Compra (Open Food Facts)
+      await ok(nuOffSearch('galletas'));                                       // buscador de Calorías (Open Food Facts)
       await ok(fetch(CFG.supabaseUrl + '/rest/v1/'));                            // Supabase
       await ok(fetch('https://script.google.com/macros/s/prueba/exec', { mode: 'no-cors' })); // «Sincronizar ahora» de Salud
     });
