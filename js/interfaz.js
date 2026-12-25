@@ -71,7 +71,15 @@ addEventListener('popstate', () => {
     ovSync(); // por si se abrió otra ventana mientras tanto
     return;
   }
-  if (!ovHist) return;
+  if (!ovHist) {
+    // Móvil, dentro de un panel de Ajustes: vuelve a la lista.
+    if (view === 'ajus' && ajSub) {
+      ajSub = '';
+      render();
+      window.scrollTo(0, 0);
+    }
+    return;
+  }
   ovHist = false;
   const all = document.querySelectorAll(OVSEL),
     o = all[all.length - 1];

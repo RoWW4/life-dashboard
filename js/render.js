@@ -134,7 +134,8 @@ function masonry() {
     });
   });
 }
-MQD.addEventListener && MQD.addEventListener('change', masonry);
+// Ajustes y Documentos se pintan distinto en el móvil: al cambiar de ancho, se repinta.
+MQD.addEventListener && MQD.addEventListener('change', () => (view === 'ajus' || view === 'docs' ? render() : masonry()));
 const ch = () => {
   save();
   render();

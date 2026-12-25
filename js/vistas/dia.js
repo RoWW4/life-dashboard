@@ -286,7 +286,9 @@ function vDia() {
       `Ha subido ${eur(o.x.amt - o.old)}: de ${eur(o.old)} a ${eur(o.x.amt)}`
     ]),
     ...(salFinPend() ? [[TD(), 'heart-pulse', '¿Ya terminó?', '#ec4899', '', 'salud', 'Apunta cuántos días duró · Salud']] : []),
-    ...bankAlerts().map(([d, n, t, c]) => (([a, b]) => [d, n, a, c, '', 'ajus', cap(b)])(t.includes(': ') ? cut(t, ': ') : cut(t, ' · ')))
+    ...bankAlerts().map(([d, n, t, c]) =>
+      (([a, b]) => [d, n, a, c, '', 'ajus:bank', cap(b)])(t.includes(': ') ? cut(t, ': ') : cut(t, ' · '))
+    )
   ]
     .filter(x => x[5] === 'docs' || !(dayDiff(x[0]) > IMP_DIAS))
     .sort((a, b) => a[0].localeCompare(b[0]));

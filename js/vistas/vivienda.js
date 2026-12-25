@@ -124,11 +124,14 @@ function vivCard(x, sinSig) {
   // «Viable» va en naranja hasta que el trato avanza (paso 3: solicitud hecha o visita); entonces, en verde.
   const V0 = VIV_V[x.v] || ['Sin valorar', 'var(--mu)'],
     V = (x.v === 'v' || x.v === 'a') && (+x.paso || 0) < 3 ? [V0[0], 'var(--wa)'] : V0,
-    pills = [
-      x.dor ? ['bed', esc(x.dor) + (/^1$/.test(x.dor) ? ' dormitorio' : ' dormitorios')] : '',
-      x.m2 ? ['move-horizontal', esc(String(x.m2).replace(/\s*m²/, '')) + ' m²'] : '',
-      x.ga ? ['car', esc(vivCap(String(x.ga).replace(/^\s*con\s+/i, '')))] : '',
-      vivZ(x.z) ? ['map-pin', esc(vivZ(x.z))] : ''
+    k = 'vv:' + x.id,
+    open = !!exp[k], // la ficha se ve corta; al tocar «Ver todo y escribir» se abre lo demás
+    paso = Math.max(0, Math.min(4, +x.paso || 0)),
+    info = [
+      x.dor ? esc(x.dor) + (/^1$/.test(x.dor) ? ' dormitorio' : ' dormitorios') : '',
+      x.m2 ? esc(String(x.m2).replace(/\s*m²/, '')) + ' m²' : '',
+      x.ga ? esc(vivCap(String(x.ga).replace(/^\s*con\s+/i, ''))) : '',
+      vivZ(x.z) ? esc(vivZ(x.z)) : ''
     ].filter(Boolean),
     F = [
       ['Disponibilidad', x.disp ? esc(vivCap(x.disp)) : ''],
@@ -145,12 +148,13 @@ function vivCard(x, sinSig) {
     det = (F.length ? `<dl class="vvf">${F.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>` : '') + vivHist(x);
   return `<div class="card vvc" style="--vc:${V[1]}"><div class="vvt"><span class="vvv">${V[0]}</span><span class="vvty">${esc(x.t || '')}</span>${vivNew(x) ? '<span class="vvnw">Nueva</span>' : ''}</div>
   <div class="vvn">${esc(x.n)}</div>
-  ${pills.length ? `<div class="vvpl">${pills.map(([i, t]) => `<span>${I(i, 'sm')}${t}</span>`).join('')}</div>` : ''}
-  <div class="vvhero"><div><span>Precio de la vivienda</span><b>${x.pr ? eur0(x.pr) : 'Sin precio'}</b>${x.pr ? (x.pc ? `<i class="vvok">${I('check', 'sm')}Confirmado</i>` : '<i class="vvno">Sin confirmar</i>') : ''}</div><div class="vvreal"><span>Total real</span><b>${x.tot ? '≈ ' + eur0(x.tot) : '—'}</b>${x.tot ? '' : '<i class="vves">Sin calcular todavía</i>'}${x.tot && x.pr ? `<i class="vves">+ ${eur0(x.tot - x.pr)} de impuestos y gastos</i>` : ''}</div></div>
-  ${x.cuo ? `<div class="vvcuo">${I('calendar-days', 'sm')}<span>Cuota al mes</span><b>≈ ${eur0(x.cuo)}</b><em>estimada</em></div>` : ''}
-  ${x.vm ? `<div class="vvm">${esc(vivCap(x.vm))}</div>` : ''}
-  ${vivStep(x)}${sinSig ? '' : vivSig(x)}
-  <details class="vvmas"><summary><span>Ver desglose, sueldo e historial</span>${I('chevron-down', 'sm')}</summary>${vivCoste(x)}${sueldo}${x.cuo ? '<div class="mu vvest">≈ Estimado con hipoteca a 30 años al 3%.</div>' : ''}${det ? `<div class="vvbox">${det}</div>` : ''}</details>${vivBtns(x)}</div>`;
+${info.length ? `<div class="vvin">${info.join(' · ')}</div>` : ''}
+  <div class="vv3"><div><span>Precio</span><b>${x.pr ? eur0(x.pr) : 'Sin precio'}</b>${x.pr && !x.pc ? '<i>Sin confirmar</i>' : ''}</div><div><span>Total real</span><b>${x.tot ? '≈ ' + eur0(x.tot) : '—'}</b>${x.tot ? '' : '<i>Sin calcular</i>'}</div><div><span>Cuota al mes</span><b>${x.cuo ? '≈ ' + eur0(x.cuo) : '—'}</b></div></div>
+  <div class="vvpb" aria-hidden="true">${VIV_P.map((_, i) => `<i class="${i <= paso ? 'on' : ''}"></i>`).join('')}</div>
+  <div class="vvpt"><b>${VIV_P[paso]}</b> · Paso ${paso + 1} de 5</div>
+  ${sinSig ? '' : vivSig(x)}
+  <button class="vvver" data-a="xp" data-i="${esc(k)}" aria-expanded="${open}">${open ? 'Ver menos' : 'Ver todo y escribir'} ${I(open ? 'chevron-up' : 'chevron-down', 'sm')}</button>
+  ${open ? `${x.vm ? `<div class="vvm">${esc(vivCap(x.vm))}</div>` : ''}${vivStep(x)}${vivBtns(x)}<div class="vvmas">${vivCoste(x)}${sueldo}${x.cuo ? '<div class="mu vvest">≈ Estimado con hipoteca a 30 años al 3%.</div>' : ''}${det ? `<div class="vvbox">${det}</div>` : ''}</div>` : ''}</div>`;
 }
 /* En qué punto va (paso: 0 encontrada, 1 pedida información, 2 con respuesta, 3 solicitada o visitada, 4 decidida). */
 const VIV_P = ['Encontrada', 'Pedida info', 'Respuesta', 'Solicitud', 'Decisión'];

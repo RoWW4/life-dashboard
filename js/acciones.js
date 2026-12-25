@@ -35,6 +35,12 @@ function taskMove(i, nd) {
 }
 const A = {
   go: i => {
+    // Ajustes se abre en su lista (móvil) o, con «ajus:panel», directamente en ese panel.
+    if (/^ajus/.test(i)) {
+      ajSub = i.split(':')[1] || '';
+      i = 'ajus';
+      if (view === i) window.scrollTo(0, 0);
+    }
     // Al entrar en Finanzas desde el menú, vuelve a la última pestaña abierta.
     view = i === 'fin' && secOf(view) !== 'fin' ? dinLast : i;
     if (i === 'comidas' && typeof ckW === 'object') ckW.paso = -1; // Menú abre siempre su entrada (recetas), no el asistente
@@ -805,7 +811,26 @@ const A = {
     S.fxIgn.push(k);
     ch();
   },
-  nd: () => docForm(),
+  // Ajustes en el móvil: abrir un panel de la lista (con su paso en el historial, para el botón «atrás») y volver.
+  ajs: i => {
+    ajSub = i;
+    if (!(history.state && history.state.aj)) history.pushState({ aj: 1 }, '');
+    render();
+    window.scrollTo(0, 0);
+  },
+  ajback: () => {
+    if (history.state && history.state.aj) return history.back();
+    ajSub = '';
+    render();
+    window.scrollTo(0, 0);
+  },
+  dcf: i => {
+    docF = i || '';
+    render();
+    const b = $('.dcf .on');
+    if (b) b.scrollIntoView({ inline: 'center', block: 'nearest' }); // que la elegida siga a la vista
+  },
+  nd: () => docForm(null, docF ? { cat: docF } : undefined),
   ed: i => docForm(S.docs.find(x => x.id === i)),
   dd: i =>
     CF('¿Quitar este documento de la lista? (No se borra ningún archivo)', () => {
