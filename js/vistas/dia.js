@@ -234,6 +234,8 @@ function vDia() {
     const i = x.indexOf(sep);
     return i < 0 ? [x, ''] : [x.slice(0, i), x.slice(i + sep.length)];
   };
+  // Solo lo que toca en las dos próximas semanas (o está atrasado); lo de más adelante se ve en su sección y en el calendario.
+  const IMP_DIAS = 14;
   const imp = [
     // Los cumpleaños, con dos semanas de antelación (para el regalo); los años que cumple van en su icono.
     ...open
@@ -261,7 +263,16 @@ function vDia() {
     ...S.docs
       .filter(d => d.exp && dayDiff(d.exp) <= 30)
       .map(d => [d.exp, DI[d.cat] || 'file-text', d.name, DCOL[d.cat], '', 'docs', 'Caduca · Documentos']),
-    ...carWarn().map(o => [o.d, 'car', o.n, CARC, '', 'coche', (/km/.test(o.pill) ? o.pill + ' · ' : '') + 'Coche']),
+    // Un mantenimiento ya pasado de km sale siempre, aunque su fecha quede lejos.
+    ...carWarn().map(o => [
+      o.s && o.s.kL !== null && o.s.kL <= 0 && o.d > td ? td : o.d,
+      'car',
+      o.n,
+      CARC,
+      '',
+      'coche',
+      (/km/.test(o.pill) ? o.pill + ' · ' : '') + 'Coche'
+    ]),
     ...petWarn().map(o => (([a, b]) => [o.d, o.ic, a, PETC, '', 'mascotas', (b ? b + ' · ' : '') + 'Mascotas'])(cut(o.t, ' · '))),
     ...fxUp().map(o => [
       o.x.date,
@@ -274,7 +285,9 @@ function vDia() {
     ]),
     ...(salFinPend() ? [[TD(), 'heart-pulse', '¿Ya terminó?', '#ec4899', '', 'salud', 'Apunta cuántos días duró · Salud']] : []),
     ...bankAlerts().map(([d, n, t, c]) => (([a, b]) => [d, n, a, c, '', 'ajus', cap(b)])(t.includes(': ') ? cut(t, ': ') : cut(t, ' · ')))
-  ].sort((a, b) => a[0].localeCompare(b[0]));
+  ]
+    .filter(x => !(dayDiff(x[0]) > IMP_DIAS))
+    .sort((a, b) => a[0].localeCompare(b[0]));
   const P = S.shop.filter(s => !s.done);
   // Etiqueta de cuándo: rojo si está atrasado, acento si es hoy y naranja si es más adelante.
   const when = d => {

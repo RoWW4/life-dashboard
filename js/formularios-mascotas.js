@@ -110,7 +110,7 @@ function petVacForm(v, pre) {
       [36, '3 años']
     ]
       .map(([m, l]) => `<button type="button" data-m="${m}">${l}</button>`)
-      .join('')}</div><div class="mu">Con la próxima fecha, te avisa en Mi día un mes antes.</div>${
+      .join('')}</div><div class="mu">Con la próxima fecha, te avisa en Mi día dos semanas antes.</div>${
       n ? '' : `<button class="btn done" id="fdone">${I('circle-check', 'sm')} Ya está puesta la siguiente</button>`
     }</div><div class="acts">${n ? '' : '<button class="btn ghost danger" id="fdel">Eliminar</button>'}<span class="sp"></span><button class="btn ghost" data-close>Cancelar</button><button class="btn" id="ok">${n ? 'Añadir' : 'Guardar'}</button></div>`
   );
