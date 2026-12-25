@@ -84,7 +84,7 @@ function render() {
   // Al cambiar de sección, las tarjetas entran en cascada y las barras crecen desde cero (clase .enter, solo un momento).
   if (!same) {
     const m = $('#m');
-    m.querySelectorAll('.card, .kpi, .hs, .acct').forEach((c, i) => c.style.setProperty('--i', Math.min(i, 10)));
+    m.querySelectorAll('.card, .fin3, .hs, .acct').forEach((c, i) => c.style.setProperty('--i', Math.min(i, 10)));
     m.classList.add('enter');
     clearTimeout(render.ent);
     render.ent = setTimeout(() => m.classList.remove('enter'), 1100);

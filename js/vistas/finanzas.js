@@ -811,26 +811,31 @@ const planCard = () => {
 
 function vFin() {
   const now = new Date(),
-    base = new Date(now.getFullYear(), now.getMonth() + finOff, 1),
-    m = MN(base),
-    pm = MN(new Date(base.getFullYear(), base.getMonth() - 1, 1));
-  const incL = income(m),
-    inc = incL.reduce((a, x) => a + x.amt, 0),
-    sp = spent(m),
-    cur = m === MN(now),
-    ps = spent(pm, cur ? now.getDate() : 31);
+    m = MN(new Date(now.getFullYear(), now.getMonth() + finOff, 1)),
+    inc = income(m).reduce((a, x) => a + x.amt, 0),
+    sp = spent(m);
   const ml = mLabel(m);
   return `<div class="hdr finh"><div><h2>Finanzas</h2><div class="sub help">${user && BANK && BANK.session_id ? `${I('landmark', 'sm')} Conectado al banco · ${cap(ago(BANK.last_sync))}` : 'Movimientos manuales, fijos e importados'}</div></div><div class="hact"><button class="btn ghost sm ico" data-a="fm" data-i="-1" aria-label="Mes anterior">${I('chevron-left')}</button><b style="min-width:130px;text-align:center">${ml}</b><button class="btn ghost sm ico" data-a="fm" data-i="1" aria-label="Mes siguiente" ${finOff >= 0 ? 'disabled style="opacity:.4"' : ''}>${I('chevron-right')}</button></div></div>
   <div class="fintop">${acctHTML()}
-  <div class="kpis">
-    <div class="kpi" style="--c:var(--ok)"><span class="k"><span class="hico">${I('arrow-up-right')}</span>Ingresos</span><span class="v ok">${eur(inc)}</span><span class="d">${incL.length} movimiento${incL.length === 1 ? '' : 's'}</span></div>
-    <div class="kpi" style="--c:var(--er)"><span class="k"><span class="hico">${I('arrow-down-left')}</span>Gastos</span><span class="v">${eur(sp)}</span><span class="d ${sp > ps ? 'wa' : 'ok'}">${I(sp > ps ? 'trending-up' : 'trending-down', 'sm')} ${eur(Math.abs(sp - ps))} ${cur ? `vs ${MS[+pm.slice(5)]} a día ${now.getDate()}` : 'vs mes anterior'}</span></div>
-    <div class="kpi" style="--c:var(--ac)"><span class="k"><span class="hico">${I('scale')}</span>Balance</span><span class="v ${inc - sp < 0 ? 'er' : 'ok'}">${eur(inc - sp)}</span><span class="d">Ingresos − gastos</span></div>
-    <div class="kpi" style="--c:#22c3b4"><span class="k"><span class="hico">${I('target')}</span>Tope mensual</span><span class="v">${eur(S.budget)}</span>${S.budget ? `<span class="kbar ${sp >= S.budget ? 'over' : sp >= S.budget * 0.8 ? 'near' : ''}" title="Gastado ${Math.round((sp / S.budget) * 100)} % del tope"><i style="width:${Math.min(100, (sp / S.budget) * 100).toFixed(1)}%"></i></span>` : ''}<span class="d"><a href="#" data-a="eb2">Cambiar</a></span></div>
-  </div></div>
+  <div class="fin3">${[
+    ['Ingresos', 'arrow-up-right', '--ok', inc, 'ok'],
+    ['Gastos', 'arrow-down-left', '--er', sp, ''],
+    ['Balance', 'scale', '--ac', inc - sp, inc - sp < 0 ? 'er' : 'ok']
+  ]
+    .map(
+      ([k, ic, c, v, cl]) =>
+        `<div style="--c:var(${c})"><span class="k"><span class="hico">${I(ic)}</span>${k}</span><span class="v ${cl}">${eur(v)}</span></div>`
+    )
+    .join('')}</div></div>
   ${(() => {
     const C = {
-      gasto: panel('fin', 'gasto', `${I('wallet')} Gasto del mes`, gastoHTML(m, 'fm'), 'wide'),
+      gasto: panel(
+        'fin',
+        'gasto',
+        `${I('wallet')} Gasto del mes <span class="cnt">· ${cap(MESES[+m.slice(5) - 1])}</span>`,
+        gastoBody(m),
+        'wide'
+      ),
       mov: panel(
         'fin',
         'mov',

@@ -723,15 +723,8 @@ function donut(cats, budget, sp, rem) {
         0.56)
   ).toFixed(1)}cqw">${eur(Math.abs(rem))}</b><span>${rem >= 0 ? 'Disponible' : 'Por encima'}</span></div></div>`;
 }
-/* Gasto del mes (igual en Mi día y en Finanzas): anillo con lo disponible (verde: tope − gastado; las facturas por pagar se ven debajo), total gastado con una sola línea de contexto
-   y todas las categorías en barras (icono, % del gasto y total): a la derecha en el ordenador, debajo en el móvil.
-   nav: acción de las flechas para ir a meses anteriores ('fm' en Finanzas, 'gm' en Mi día). */
-function gastoHTML(m, nav) {
-  const top = nav
-    ? `<div class="calh"><button class="ib" data-a="${nav}" data-i="-1" aria-label="Mes anterior">${I('chevron-left')}</button><b>${mLabel(m)}</b><button class="ib" data-a="${nav}" data-i="1" aria-label="Mes siguiente" ${m >= MN(new Date()) ? 'disabled style="opacity:.4"' : ''}>${I('chevron-right')}</button></div>`
-    : '';
-  return top + gastoBody(m);
-}
+/* Gasto del mes (Finanzas): anillo con lo disponible (verde: tope − gastado; las facturas por pagar se ven debajo), total gastado con una sola línea de contexto
+   y todas las categorías en barras (icono, % del gasto y total): a la derecha en el ordenador, debajo en el móvil. El mes se cambia arriba, en la cabecera. */
 function gastoBody(m) {
   const now = new Date(),
     cur = m === MN(now),
@@ -740,10 +733,11 @@ function gastoBody(m) {
     B = S.budget || 0,
     fl = cur ? fxLeft() : 0,
     rem = B - sp,
-    pc = B ? (sp / B) * 100 : 0;
-  const info = B
-    ? `<b class="${pc >= 100 ? 'er' : pc >= 80 ? 'wa' : 'ok'}">${Math.round(pc)} %</b> de tu tope`
-    : 'Define un tope en Ajustes';
+    pc = B ? (sp / B) * 100 : 0,
+    // Frente al mes anterior (en el mes en curso, hasta el mismo día).
+    pm = mAdd(m, -1),
+    dif = sp - spent(pm, cur ? now.getDate() : 31);
+  const info = `${B ? `<b class="${pc >= 100 ? 'er' : pc >= 80 ? 'wa' : 'ok'}">${Math.round(pc)} %</b> de tu tope de ` : ''}<button class="link txl gxtp" data-a="eb2" title="Cambiar el tope mensual">${B ? eur(B) : 'Poner un tope al mes'} ${I('pencil', 'sm')}</button></div><div class="mu gxdf"><span class="${dif > 0 ? 'wa' : 'ok'}">${I(dif > 0 ? 'trending-up' : 'trending-down', 'sm')} ${eur(Math.abs(dif))} ${dif > 0 ? 'más' : 'menos'}</span> que en ${MS[+pm.slice(5)]}${cur ? ' a día ' + now.getDate() : ''}`;
   const gx = `<div class="gx">${B ? donut(cats, B, sp, rem) : ''}<div class="gxi"><div class="mu">Gastado ${cur ? 'este mes' : 'en ' + MS[+m.slice(5)]}</div><div class="big">${eur(sp)}</div><div class="mu">${info}</div>${fl ? `<div class="mu gxfl">Facturas por pagar: <b class="er">${eur(fl)}</b>${B ? ` · <span class="nw">Te quedarán <b class="${rem - fl < 0 ? 'er' : 'ok'}">${eur(rem - fl)}</b></span>` : ''}</div>` : ''}</div></div>`;
   const txm = TXP().filter(x => mon(x.date) === m),
     mx = Math.max(1, ...cats.map(c => c[1])),
@@ -1135,7 +1129,7 @@ function confeti() {
    Al abrir Finanzas o Inversiones, los importes grandes cuentan desde 0 hasta su valor (unas décimas de segundo). */
 function countUp() {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  document.querySelectorAll('#m :is(.kpi .v, .acct b, .savk b, .gx .big) .money').forEach(el => {
+  document.querySelectorAll('#m :is(.fin3 .v, .acct b, .savk b, .gx .big) .money').forEach(el => {
     const tx = el.textContent,
       m = tx.match(/(\d[\d.]*)(?:,(\d+))?/);
     if (!m) return;

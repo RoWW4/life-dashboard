@@ -156,14 +156,6 @@ body.solo .card .pa{display:none}
 .navdrag,.navdrag *{cursor:grabbing!important;user-select:none}
 
 /* ---------- KPIs ---------- */
-.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:16px}
-.kpi{all:unset;box-sizing:border-box;background:var(--card);border:1px solid var(--bd);border-radius:var(--r);padding:14px 16px;box-shadow:var(--sh);display:flex;flex-direction:column;gap:3px;min-width:0;transition:border-color .15s,background .15s}
-button.kpi{cursor:pointer}button.kpi:hover{border-color:var(--bd2);background:color-mix(in srgb,var(--card) 94%,var(--tx))}
-.kpi:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
-.kpi .k{font-size:13px;color:var(--mu);display:flex;align-items:center;gap:6px;font-weight:500}
-.kpi .k .i{width:15px;height:15px;color:var(--mu)}
-.kpi .v{font-size:26px;font-weight:700;letter-spacing:-.03em;line-height:1.25;font-variant-numeric:tabular-nums}
-.kpi .d{font-size:12.5px;color:var(--mu)}
 
 /* ---------- filas ---------- */
 .row{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--sep);min-width:0;min-height:48px;box-sizing:border-box}
@@ -641,8 +633,6 @@ input[type=checkbox].ck:focus-visible{outline:2px solid var(--ac);outline-offset
   #toast{bottom:calc(140px + env(safe-area-inset-bottom,0px))}
   .grid,.grid2{grid-template-columns:1fr;gap:25px;margin-bottom:25px}
   .card{margin-bottom:25px}.grid>.card,.grid2>.card{margin-bottom:0}
-  .kpis{grid-template-columns:1fr 1fr;gap:10px}
-  .kpi{padding:12px 14px}.kpi .v{font-size:20px}
   .card{padding:15px 16px 16px}
   .donut{width:164px;height:164px}
   .gx{justify-content:center;text-align:center}.gx .legend{justify-content:center}
@@ -672,7 +662,6 @@ input[type=checkbox].ck:focus-visible{outline:2px solid var(--ac);outline-offset
 .gx{gap:26px}
 .gxi{flex:1;min-width:180px;display:flex;flex-direction:column;gap:4px}
 .gxi .big{margin:2px 0 4px}
-.kpis.two{grid-template-columns:1fr 1fr}
 /* Finanzas: anillo a la izquierda y barras de categorías a la derecha (en el móvil, debajo) */
 .gxc{margin-top:16px;border-top:1px solid var(--sep);padding-top:8px}
 @media(min-width:761px){.gxf{display:grid;grid-template-columns:auto 1fr;gap:36px;align-items:center}.gxf .gx{flex-direction:column;gap:14px;text-align:center}.gxf .gxi{min-width:0;align-items:center}.gxc{margin-top:0;border-top:0;padding:0 0 0 36px;border-left:1px solid var(--sep)}}
@@ -832,7 +821,6 @@ input[type=checkbox].ck:focus-visible{outline:2px solid var(--ac);outline-offset
 .fintop .acct .k .i{color:var(--hero-mu)}.fintop .acct .ib{color:var(--hero-mu)}.fintop .acct .ib:hover{background:var(--hero-tile);color:#fff}
 .fintop .acct b{font-size:42px;font-weight:700;letter-spacing:-.035em}
 .fintop .acct .d{color:var(--hero-mu)}
-.fintop .kpis{grid-template-columns:1fr 1fr;margin:0}
 
 /* ---------- Salud: tarjeta de seguimiento con un tinte rosa muy suave ---------- */
 .card[data-v=salud][data-k=seg]{background:linear-gradient(160deg,var(--roses),transparent 60%),var(--card)}
@@ -984,7 +972,7 @@ body.bg-all{background:#050a18}
 body.bg-all::before{content:'';position:fixed;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(3,7,20,.5),rgba(3,7,20,.78)),var(--bgimg) center/cover no-repeat,#050a18}
 body.bg-all.bg-stars::before{background-image:var(--stars);background-size:var(--stars-size)}
 .bg-all .hero{background:transparent!important;box-shadow:none;padding-left:4px;padding-right:4px;min-height:0}
-.bg-all :is(.card,nav,.kpi,.qc,.qs,.acct:not(.fintop .acct),.seg){background:color-mix(in srgb,var(--card) 74%,transparent);backdrop-filter:blur(18px) saturate(1.2);-webkit-backdrop-filter:blur(18px) saturate(1.2)}
+.bg-all :is(.card,nav,.fin3,.qc,.qs,.acct:not(.fintop .acct),.seg){background:color-mix(in srgb,var(--card) 74%,transparent);backdrop-filter:blur(18px) saturate(1.2);-webkit-backdrop-filter:blur(18px) saturate(1.2)}
 .bg-all main>.hdr,.bg-all main>.hdr h2{color:#fff}
 .bg-all main>.hdr .sub,.bg-all main>.mu,.bg-all .qlk{color:rgba(235,242,255,.78)}
 @media(max-width:760px){.hwn>b{font-size:52px}.hwx{gap:14px}.hwc{flex-basis:100%;grid-template-columns:repeat(4,1fr);padding:0;border:0}.hwc>svg{left:0;width:100%}.bg-on .hero{min-height:0}}
@@ -1044,7 +1032,6 @@ body.bg-all.bg-stars::before{background-image:var(--stars);background-size:var(-
 .bg-on .haside .hwxadd{background:rgba(8,14,30,.4);border-color:rgba(255,255,255,.18);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
 /* Tarjetas y cifras de todas las secciones algo más redondas; accesos rápidos más grandes */
 .card{border-radius:22px}
-.kpi{border-radius:20px}
 .qc{padding:8px 15px 8px 8px;border-radius:14px;font-weight:550}
 .qi{width:32px;height:32px;border-radius:10px}.qi .i{width:16px;height:16px}
 @media(max-width:760px){
@@ -1072,15 +1059,13 @@ body.bg-all.bg-stars::before{background-image:var(--stars);background-size:var(-
 .fintop .acct .k{top:24px;left:28px;right:20px;font-weight:600}
 .fintop .acct b{font-size:52px;font-weight:650;letter-spacing:-.045em;line-height:1}
 .fintop .acct .d{margin-top:8px;font-size:13px}
-.fintop .kpis{gap:14px}
-.fintop .kpi{border-radius:22px;padding:16px 18px;gap:6px;box-shadow:var(--sh2);justify-content:space-between}
-.fintop .kpi .k{font-weight:600;color:var(--tx2);gap:9px}
-.fintop .kpi .k .i{color:inherit}
-.fintop .kpi .v{font-size:28px;font-weight:650}
-.kbar{display:block;height:6px;border-radius:99px;background:var(--bd2);overflow:hidden}
-.kbar i{display:block;height:100%;border-radius:inherit;background:var(--ok)}
-.kbar.near i{background:var(--wa)}.kbar.over i{background:var(--er)}
-.bg-all .fintop .kpi{background:color-mix(in srgb,var(--card) 74%,transparent)}
+/* Ingresos, gastos y balance del mes, en una fila */
+.fin3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:var(--card);border:1px solid var(--bd);border-radius:22px;box-shadow:var(--sh2)}
+.fin3>div{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:16px 10px;min-width:0}.fin3>div+div{border-left:1px solid var(--sep)}
+.fin3 .k{display:flex;align-items:center;gap:9px;font-size:13px;font-weight:600;color:var(--tx2)}
+.fin3 .v{font-size:clamp(18px,1.7vw,26px);font-weight:650;letter-spacing:-.03em;white-space:nowrap;font-variant-numeric:tabular-nums}
+@media(max-width:760px){.fin3{border-radius:18px}.fin3>div{padding:12px 4px;gap:6px}.fin3 .k{gap:6px;font-size:12.5px}.fin3 .hico{width:24px;height:24px;border-radius:8px}.fin3 .hico .i{width:14px;height:14px}.fin3 .v{font-size:clamp(14px,4.2vw,17px)}}
+.gxtp{font-weight:600;color:var(--tx)}.gxtp .i{color:var(--mu)}.gxdf .ok,.gxdf .wa{font-weight:600;white-space:nowrap}
 @media(max-width:1180px) and (min-width:761px){.fintop{grid-template-columns:1fr}}
 @media(max-width:760px){
   .finh .hact{justify-content:space-between}
@@ -1089,10 +1074,6 @@ body.bg-all.bg-stars::before{background-image:var(--stars);background-size:var(-
   .fintop .acct{min-height:170px;padding:22px;border-radius:26px}
   .fintop .acct .k{top:18px;left:22px}
   .fintop .acct b{font-size:40px}
-  .fintop .kpis{gap:10px}
-  .fintop .kpi{padding:13px 14px;border-radius:18px}
-  .fintop .kpi .k{flex-direction:column;align-items:flex-start;gap:7px;font-size:12.5px}
-  .fintop .kpi .v{font-size:22px}
 }
 /* Móvil: casillas, botones de icono y desplegables con tamaño cómodo para el dedo */
 @media(max-width:760px){
@@ -1100,7 +1081,6 @@ body.bg-all.bg-stars::before{background-image:var(--stars);background-size:var(-
   .ib{padding:9px}
   .btn.sm.ico{padding:9px 11px}
   .sel{padding:6px 10px;font-size:13px}
-  .kpi .d a{display:inline-block;padding:6px 0}
   /* Compra: la cantidad estrecha y el precio con el resto, para que se lea entero */
 }
 /* Movimientos en el móvil: categoría y periodo en dos columnas */
@@ -1182,8 +1162,8 @@ body.bg-all.bg-stars::before{background-image:var(--stars);background-size:var(-
 .shqc .chip.del{color:var(--er);background:var(--ers);box-shadow:none}.shqc .chip.del .i{color:var(--er)}
 /* ---------- Animaciones al abrir una sección (render.js, #m.enter) ----------
    Tarjetas en cascada (--i = orden, 40 ms entre una y otra) y barras que se llenan desde cero. */
-.enter :is(.card,.kpi,.acct){animation:cardin .42s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0) * 40ms)}
-.enter :is(.bar div,.kbar i,.gbar i,.hlp i){transform-origin:left;animation:barin .8s cubic-bezier(.2,.8,.2,1) .15s both}
+.enter :is(.card,.fin3,.acct){animation:cardin .42s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0) * 40ms)}
+.enter :is(.bar div,.gbar i,.hlp i){transform-origin:left;animation:barin .8s cubic-bezier(.2,.8,.2,1) .15s both}
 @keyframes cardin{from{opacity:0;transform:translateY(10px)}}
 /* Las tarjetas destacadas (.card.hl, fondo con degradado y sombra de color) no se animan: en el móvil, al quitar la
    animación (a los 1,1 s) se volvían a dibujar de otra forma y el degradado de arriba «se apagaba» un poco. */
@@ -1191,12 +1171,12 @@ body.bg-all.bg-stars::before{background-image:var(--stars);background-size:var(-
 @keyframes barin{from{transform:scaleX(0)}}
 /* Móvil: al pulsar, botones y filas se encogen un poco (como en las apps del teléfono) */
 @media (pointer: coarse){
-  :is(.btn,.chip,.nv,.qc,.qs,.ib,.fab,.ajb,.seg button,.kpi,.link){transition:transform .12s ease}
+  :is(.btn,.chip,.nv,.qc,.qs,.ib,.fab,.ajb,.seg button,.link){transition:transform .12s ease}
   :is(.btn,.chip,.nv,.qc,.qs,.ib,.fab,.ajb,.seg button):active{transform:scale(.94)}
-  :is(.catrow,.row .link,.kpi):active{transform:scale(.98)}
+  :is(.catrow,.row .link):active{transform:scale(.98)}
   .catrow{transition:transform .12s ease}
 }
-@media (prefers-reduced-motion: reduce){.enter :is(.card,.kpi,.acct,.bar div,.kbar i,.gbar i,.hlp i){animation:none}}
+@media (prefers-reduced-motion: reduce){.enter :is(.card,.fin3,.acct,.bar div,.gbar i,.hlp i){animation:none}}
 /* ---------- Fondos hechos con código para la portada de Mi día (interfaz.js: heroBg, BGGEN) ---------- */
 .bgk-aurora{--hbg:linear-gradient(160deg,#080d26,#0e1740 60%,#0a1633)}
 .bgk-luna{--hbg:radial-gradient(120% 100% at 85% 0%,#22336b 0,#0c1436 50%,#050816 100%)}
