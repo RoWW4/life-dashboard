@@ -243,3 +243,17 @@ test('el número de ejercicios no cuenta series ni ejercicios sin hacer', () => 
   assert.equal(x.entNumEj({ ej: 30, det: { a: ['r', 10, 3, 3], b: ['t', 30, 1, 3], c: ['r', 8, 0, 3] } }), 2);
   assert.equal(x.entNumEj({ ej: 12 }), 12);
 });
+
+test('entrenador: mensajes según cómo va, y entreno libre con los ejercicios elegidos', () => {
+  const S = { entreno: { cfg: { dsem: [0, 2, 4], foco: 'full', niv: 1, dur: 15, ini: '2027-01-04' }, hechos: [], cam: {}, cej: {} } };
+  const x = carga(S, '2027-01-20');
+  assert.match(x.__ctx.entCoach().t, /primer día/);
+  S.entreno.hechos.push({ id: 'a', d: '2027-01-08', at: '2027-01-08T10:00', tipo: 'FC', ok: true, seg: 900 });
+  assert.match(x.__ctx.entCoach().t, /Hace 12 días/);
+  S.entreno.hechos.push({ id: 'b', d: '2027-01-19', at: '2027-01-19T10:00', tipo: 'FA', ok: true, seg: 900, mol: 1 });
+  assert.match(x.__ctx.entCoach().t, /molestia/);
+  const s = x.entSesion('LIB', { d: '2027-01-20', ids: ['sentadilla', 'flexrod', 'nopasa'], rondas: 3 });
+  assert.equal(s.n, 'Entreno libre');
+  assert.equal(s.rondas, 3);
+  assert.deepEqual(j(s.pasos.filter(p => p.k === 'pri' && p.r === 1).map(p => p.e)), ['sentadilla', 'flexrod']);
+});

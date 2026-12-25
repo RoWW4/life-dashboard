@@ -1524,7 +1524,8 @@ const entTips = e => (e && ENT_TIPS[ENT_TIPS_EJ[e.id] || e.pat.find(p => p !== '
 /* ---------- Lo guardado: S.entreno ----------
    cfg: {dsem: [días 0-6], foco, niv (1-3), dur (min), mat: {manc, banda}, bajo (sin saltos), quitar: [ids], son (sonidos), ini (lunes en que empezó el bloque de 4 semanas), desde (día en que se creó el plan), aj (ajuste de intensidad -2 a 2), ajd (cuándo se ajustó o se respondió a la propuesta)}
    hechos: [{id, d (día), at, fin, tipo, n, seg (segundos entrenando), ej (ejercicios hechos), g: [zonas], niv, dur, ok (completo), det: {ejercicio: [forma, cantidad, series hechas, series previstas]} (desde 12/2026), sen (cómo le pareció: f fácil, b bien, d duro), mol (tuvo alguna molestia)}]
-   cam: {día: tipo} (rutina cambiada para ese día), cej: {día: {ejercicio: el que lo sustituye}} (cambios de un día). */
+   cam: {día: tipo} (rutina cambiada para ese día), cej: {día: {ejercicio: el que lo sustituye}} (cambios de un día),
+   lib: {ids, r} (último entreno libre: ejercicios elegidos y rondas; sus hechos llevan tipo «LIB»). */
 const ENT_CFG0 = { dsem: [0, 2, 4], foco: 'full', niv: 1, dur: 15, mat: {}, bajo: false, quitar: [], son: true, ini: null };
 function entDatos() {
   const e = (S.entreno = S.entreno && typeof S.entreno === 'object' && !Array.isArray(S.entreno) ? S.entreno : {});
@@ -1799,6 +1800,57 @@ function entHistEj(idE) {
       return { d: h.d, f, v: +v || 0, hs: +hs || 0, ps: +ps || 0, ok: hs >= ps && ps > 0 };
     });
 }
+/* Entrenador: un mensaje corto según cómo va (lo más importante primero). Solo informa: no cambia el plan
+   ni da consejos médicos. Devuelve {ic, t} o null. */
+function entCoach(hoy = TD(), c = entCfg()) {
+  const H = entHechos()
+      .filter(h => h.d <= hoy)
+      .sort((a, b) => (a.d + (a.at || '')).localeCompare(b.d + (b.at || ''))),
+    u = H[H.length - 1],
+    dias = u ? Math.round((entD(hoy) - entD(u.d)) / 864e5) : 0,
+    lun = entLun(hoy);
+  if (!H.length)
+    return {
+      ic: 'sparkles',
+      t: 'Empieza con calma: el primer día es para aprender los ejercicios. Mira la ficha de cada uno antes de empezar.'
+    };
+  if (u.mol && dias <= 3)
+    return {
+      ic: 'heart-pulse',
+      t: 'La última vez notaste alguna molestia. Si sigue, cambia ese ejercicio desde su ficha o elige hoy un entreno más corto.'
+    };
+  if (dias >= 8) return { ic: 'sparkles', t: `Hace ${dias} días que no entrenas. Vuelve con uno de 15 minutos: lo importante es retomar.` };
+  const S2 = H.filter(h => h.sen).slice(-2);
+  if (S2.length === 2 && S2.every(h => h.sen === 'd') && !entSugAj(c))
+    return { ic: 'sparkles', t: 'Los últimos entrenos te han costado. Hoy puedes elegir 15 o 20 minutos: también cuenta.' };
+  // Ejercicio base en el que más ha subido en este bloque (solo si lo hizo en su último entreno).
+  const ini = entIniBloque(lun, c);
+  let mejor = null;
+  entBasesSemana(hoy, c).forEach(id => {
+    const OK = entHistEj(id).filter(x => x.d >= ini && x.ok);
+    if (OK.length < 2) return;
+    const p = OK[0],
+      q = OK[OK.length - 1],
+      r = q.f === p.f && p.v ? (q.v - p.v) / p.v : 0;
+    if (r > 0 && q.d === u.d && (!mejor || r > mejor.r)) mejor = { id, p, q, r };
+  });
+  if (mejor) {
+    const e = entEj(mejor.id),
+      ud = { r: ' repeticiones', l: ' por lado', t: ' segundos', lt: ' segundos por lado' }[mejor.q.f] || '';
+    return { ic: 'trending-up', t: `¡Vas a más! En ${e.n.toLowerCase()} has pasado de ${mejor.p.v} a ${mejor.q.v}${ud} en este bloque.` };
+  }
+  const sem = entSemana(lun, hoy),
+    falta = sem.plan.filter(p => !p.h).length,
+    quedan = 7 - entDow(hoy);
+  if (falta && entDow(hoy) >= 4 && falta <= quedan)
+    return {
+      ic: 'calendar-check',
+      t: `Te ${falta === 1 ? 'queda 1 entreno' : `quedan ${falta} entrenos`} para cumplir la semana. ¡Aún llegas!`
+    };
+  const r = entRacha(hoy);
+  if (r >= 2) return { ic: 'flame', t: `Llevas ${r} semanas seguidas cumpliendo. ¡Sigue así!` };
+  return null;
+}
 function entSesion(tipo, o = {}) {
   const c = o.cfg || entCfg(),
     dur = o.dur || c.dur,
@@ -1810,7 +1862,8 @@ function entSesion(tipo, o = {}) {
     sem = entNSem(hoy),
     suave = !!R.suave,
     S0 = ENT_SERIE[c.niv - 1],
-    prev = o.prev || entSemUsados(hoy, c, dur),
+    libre = Array.isArray(o.ids), // entreno libre: los ejercicios los elige ella
+    prev = o.prev || (libre ? new Set() : entSemUsados(hoy, c, dur)),
     semilla = entHash(tipo) + sem * 7 + (o.vez || 0) * 3;
   const usados = new Set(),
     AN = suave ? {} : entAnclas(c, blq),
@@ -1837,7 +1890,15 @@ function entSesion(tipo, o = {}) {
   };
   const pri = [],
     cej = ((S.entreno || {}).cej || {})[hoy] || {};
-  R.sl.forEach((pat, j) => {
+  if (libre)
+    o.ids.forEach(id => {
+      const e = entEj(id);
+      if (e && !usados.has(id)) {
+        usados.add(id);
+        pri.push({ k: 'pri', e: id, ...entCuanto(e, c, semB, false) });
+      }
+    });
+  (libre ? [] : R.sl).forEach((pat, j) => {
     const f = j < ENT_NFIJOS && fijos[j] && entEj(fijos[j]);
     let e = f && entVale(f, c) && !usados.has(f.id) ? f : elegir(pat, j);
     // Ejercicio cambiado a mano para este día.
@@ -1864,6 +1925,7 @@ function entSesion(tipo, o = {}) {
         p = t <= M * 1.08 ? -Math.abs(M - t) + k * 30 + (r >= 2 && !suave ? 400 : 0) + zonas(k) * 60 : -1e6 - t;
       if (p > mejor.p) mejor = { r, k, p };
     }
+  if (libre) mejor = { r: Math.min(5, Math.max(1, +o.rondas || 2)), k: pri.length };
   const ronda = pri.slice(0, mejor.k),
     mat = entMaterial(ronda.map(p => p.e)),
     // Si hace falta material, un poco más de tiempo para prepararlo antes de empezar.
@@ -1880,12 +1942,12 @@ function entSesion(tipo, o = {}) {
     g = [...new Set(ronda.flatMap(p => entEj(p.e).g))].filter(x => x !== 'mov' || suave);
   return {
     tipo,
-    n: R.n,
-    sub: R.s,
+    n: libre ? 'Entreno libre' : R.n,
+    sub: libre ? 'Elegido por ti' : R.s,
     dur,
     niv: c.niv,
     semB,
-    fase: suave ? '' : ENT_FASE[semB - 1],
+    fase: suave || libre ? '' : ENT_FASE[semB - 1],
     pasos,
     seg,
     min: Math.round(seg / 60),

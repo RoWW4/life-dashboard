@@ -2452,3 +2452,8 @@ body.locked{overflow:hidden}body.locked .app,body.locked .fabs{visibility:hidden
 .dvac{display:flex;align-items:center;gap:10px;margin:12px 0;padding:12px;border-radius:12px;background:var(--hov)}.dvac .g{flex:1;min-width:0;display:flex;flex-direction:column}.dvac .tt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dvab{display:flex;flex-wrap:wrap;gap:8px}.dvab .btn{flex:1 1 40%;justify-content:center}.dvab #dvsi{flex-basis:100%}
 .dvn{font-size:13px;line-height:1.35;color:var(--tx2);overflow-wrap:anywhere}
+.entlibb0{align-self:center;display:inline-flex;align-items:center;gap:6px;font-size:13.5px;margin-top:4px;padding:6px}
+.entlibr.on{background:color-mix(in srgb,var(--ac) 12%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ac) 45%,transparent)}
+.entlibk{flex:0 0 26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:700;background:var(--bg2);color:var(--mu)}.entlibr.on .entlibk{background:var(--ac);color:#fff}
+.entlibb{position:sticky;bottom:-20px;background:var(--el);padding:10px 0 4px;margin-top:8px;border-top:1px solid var(--bd)}.entlibb .entfl{margin-top:0}.entlibres{font-size:13px;margin:8px 0 4px}
+.entcoach{display:flex;gap:8px;align-items:flex-start;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--ac) 10%,transparent);font-size:13.5px;line-height:1.4;color:var(--tx)}.entcoach .i{flex:0 0 auto;color:var(--ac);margin-top:2px}

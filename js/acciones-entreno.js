@@ -116,9 +116,11 @@ function entFase(p, el) {
 }
 
 /* ---------- Empezar, avanzar y terminar ---------- */
-function entEmpezar(tipo, d) {
+function entEmpezar(tipo, d, lib) {
   const c = entCfg(),
-    s = entSesion(tipo, { dur: entDurV || c.dur, d: d && d >= entLun(TD()) ? d : TD() });
+    s = lib
+      ? entSesion('LIB', { d: TD(), ids: lib.ids, rondas: lib.r })
+      : entSesion(tipo, { dur: entDurV || c.dur, d: d && d >= entLun(TD()) ? d : TD() });
   const now = Date.now();
   ENR = {
     v: 1,
@@ -545,6 +547,41 @@ function entBiblioteca() {
   o.querySelector('.dlg').classList.add('entdlg');
   edVivos(o);
 }
+// Entreno libre: elige ella los ejercicios (en el orden en que los toca) y las rondas.
+let entLib = null,
+  entLibG = '';
+function entLibre() {
+  if (!entLib) {
+    const u = (S.entreno || {}).lib;
+    entLib = { ids: (u && Array.isArray(u.ids) ? u.ids : []).filter(entEj), r: (u && +u.r) || 2 };
+  }
+  const c = entCfg(),
+    sel = entLib.ids,
+    L = ENT_EJ.filter(
+      e => e.fase.includes('pri') && (!entLibG || e.g.includes(entLibG)) && (!e.mat || c.mat[e.mat]) && !(c.bajo && e.imp)
+    ).sort((a, b) => a.niv - b.niv || a.n.localeCompare(b.n, 'es')),
+    s = sel.length ? entSesion('LIB', { ids: sel, rondas: entLib.r }) : null,
+    ch = (a, i, on, t) => `<button class="chip${on ? ' on' : ''}" data-a="${a}" data-i="${i}" aria-pressed="${on}">${t}</button>`;
+  const fila = x => {
+    const k = sel.indexOf(x.id);
+    return `<li class="entejr entlibr${k >= 0 ? ' on' : ''}" data-a="entlibt" data-i="${x.id}" role="button" tabindex="0" aria-pressed="${k >= 0}">${edCaja('mini', ` data-ej="${x.id}" data-quieto`)}<div><b>${esc(x.n)}</b><small>${x.g.map(g => ENT_G[g][0]).join(' · ')} · ${ENT_NIV[x.niv - 1]}</small></div><span class="entlibk">${k >= 0 ? k + 1 : I('plus', 'sm')}</span></li>`;
+  };
+  const o =
+    modal(`<div class="entverh"><h3>${I('list-checks')} Entreno libre</h3><button class="ib" data-close aria-label="Cerrar">${I('x')}</button></div>
+    <p class="mu">Toca los ejercicios en el orden en que quieras hacerlos. Las cantidades van según tu nivel.</p>
+    <div class="entbibf">${ch('entlibg', '', !entLibG, 'Todas las zonas')}${Object.keys(ENT_G)
+      .filter(g => g !== 'mov')
+      .map(g => ch('entlibg', g, entLibG === g, ENT_G[g][0]))
+      .join('')}</div>
+    <ul class="entejs entlibl">${L.map(fila).join('')}</ul>
+    <div class="entlibb"><div class="entfl">Rondas</div><div class="seg entseg">${[1, 2, 3]
+      .map(r => `<button type="button" class="${entLib.r === r ? 'on' : ''}" data-a="entlibr" data-i="${r}">${r}</button>`)
+      .join('')}</div>
+      <div class="mu entlibres">${s ? `${sel.length} ${sel.length === 1 ? 'ejercicio' : 'ejercicios'} · Unos ${s.min} min${s.mat.length ? ' · Necesitas: ' + esc(s.mat.join(', ').toLowerCase()) : ''}` : 'Elige al menos un ejercicio'}</div>
+      <div class="acts">${sel.length ? `<button class="btn ghost" data-a="entlibx">Vaciar</button>` : ''}<span class="sp"></span><button class="btn" data-a="entlibgo"${sel.length ? '' : ' disabled'}>${I('play', 'sm')} Empezar</button></div></div>`);
+  o.querySelector('.dlg').classList.add('entdlg', 'entlibd');
+  edVivos(o);
+}
 // Lista para elegir el ejercicio que sustituye a otro en un entreno.
 function entOtrosVentana(i) {
   const [idE, tipo, d, l] = i.split('|'),
@@ -703,6 +740,42 @@ Object.assign(A, {
   },
   entotros: i => entOtrosVentana(i),
   entbib: () => entBiblioteca(),
+  entlib: () => entLibre(),
+  entlibg: g => {
+    entLibG = ENT_G[g] ? g : '';
+    entLibre();
+  },
+  entlibt: id => {
+    const L = entLib.ids;
+    entLib.ids = L.includes(id) ? L.filter(x => x !== id) : [...L, id];
+    const sc = document.querySelector('.ov .dlg'),
+      y = sc ? sc.scrollTop : 0;
+    entLibre();
+    const sc2 = document.querySelector('.ov .dlg');
+    if (sc2) sc2.scrollTop = y;
+  },
+  entlibr: r => {
+    entLib.r = +r || 2;
+    const sc = document.querySelector('.ov .dlg'),
+      y = sc ? sc.scrollTop : 0;
+    entLibre();
+    const sc2 = document.querySelector('.ov .dlg');
+    if (sc2) sc2.scrollTop = y;
+  },
+  entlibx: () => {
+    entLib.ids = [];
+    entLibre();
+  },
+  entlibgo: () => {
+    if (!entLib || !entLib.ids.length) return;
+    const go = () => {
+      entDatos().lib = { ids: [...entLib.ids], r: entLib.r };
+      save();
+      entEmpezar('LIB', TD(), entLib);
+    };
+    if (entRunLeer()) return CF('Tienes otro entreno a medias. ¿Lo descartas y empiezas este?', () => (entRunBorrar(), go()));
+    go();
+  },
   entbibg: g => {
     entBibF.g = ENT_G[g] ? g : '';
     entBiblioteca();

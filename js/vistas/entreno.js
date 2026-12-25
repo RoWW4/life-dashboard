@@ -106,9 +106,13 @@ function entHeroHTML() {
     .join('');
   return `${entSemTira()}<div class="enthero"><div class="entfig">${edCaja('', ` data-ej="${esc(s.foto)}"`)}<span class="entbadge">${badge}</span></div>
     <div class="entb"><div class="enttit"><small>${esc(R.s)}${s.fase ? ` · Semana ${s.semB} de 4 · ${s.fase}` : ''}</small><h3>${esc(R.n)}</h3></div><div class="entkpi"><div><b>${s.min}</b><small>Minutos</small></div><div><b>${s.nEj}</b><small>Ejercicios</small></div><div><b>${s.rondas}</b><small>${s.rondas === 1 ? 'Ronda' : 'Rondas'}</small></div></div>
-    <div class="entz">${s.g.map(entChipG).join('')}</div>${entMatHTML(s.mat)}${s.semB === 4 && s.fase ? '<div class="entnota">Semana suave: algo menos de esfuerzo para recuperar y empezar el siguiente bloque con más fuerza.</div>' : ''}${nota}
+    ${(() => {
+      const k = entCoach(hoy);
+      return k ? `<div class="entcoach">${I(k.ic, 'sm')}<span>${esc(k.t)}</span></div>` : '';
+    })()}<div class="entz">${s.g.map(entChipG).join('')}</div>${entMatHTML(s.mat)}${s.semB === 4 && s.fase ? '<div class="entnota">Semana suave: algo menos de esfuerzo para recuperar y empezar el siguiente bloque con más fuerza.</div>' : ''}${nota}
     <div class="seg entdur" role="group" aria-label="Duración">${durs}</div>
-    <button class="entgo" data-a="entgo" data-i="${tipo}|${d}">${I('play', 'fill')} ${t.modo === 'descanso' ? 'ENTRENAR HOY' : 'EMPEZAR'}</button></div></div>
+    <button class="entgo" data-a="entgo" data-i="${tipo}|${d}">${I('play', 'fill')} ${t.modo === 'descanso' ? 'ENTRENAR HOY' : 'EMPEZAR'}</button>
+    <button class="link entlibb0" data-a="entlib">${I('list-checks', 'sm')} Entreno libre: elige tú los ejercicios</button></div></div>
     <div class="entsec2"><b>Ejercicios${s.rondas > 1 ? ` <span class="mu">× ${s.rondas} rondas</span>` : ''}</b><button class="link entver" data-a="entver" data-i="${tipo}|${d}">Ver todos</button></div>
     <div class="entecs">${lista}</div>`;
 }
