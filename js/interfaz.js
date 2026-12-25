@@ -723,6 +723,8 @@ function donut(cats, budget, sp, rem) {
         0.56)
   ).toFixed(1)}cqw">${eur(Math.abs(rem))}</b><span>${rem >= 0 ? 'Disponible' : 'Por encima'}</span></div></div>`;
 }
+/* Límite al mes de una categoría (S.catLim = {categoría: €}); opcional: 0 si no se le ha puesto. */
+const catLim = c => +(S.catLim || {})[c] || 0;
 /* Gasto del mes (Finanzas): anillo con lo disponible (verde: tope − gastado; las facturas por pagar se ven debajo), total gastado con una sola línea de contexto
    y todas las categorías en barras (icono, % del gasto y total): a la derecha en el ordenador, debajo en el móvil. El mes se cambia arriba, en la cabecera. */
 function gastoBody(m) {
@@ -745,11 +747,21 @@ function gastoBody(m) {
     cs = cats.reduce((a, c) => a + c[1], 0);
   const bars = cats
     .map(([c, v]) => {
-      const n = txm.filter(x => x.t === 'g' && x.cat === c).length;
-      return `<button class="catrow" data-a="cd" data-i="${esc(c)}">${tile(CI[c] || 'package', col(c))}<span>${c}<span class="mu" style="display:block;font-size:12px;line-height:1.2">${n} mov. · ${Math.round((v / cs) * 100)}% del gasto</span></span><b class="amt">${eur(v)}</b>${I('chevron-right', 'cr')}<div class="bar"><div style="width:${(v / mx) * 100}%;background:${col(c)}"></div></div></button>`;
+      const n = txm.filter(x => x.t === 'g' && x.cat === c).length,
+        lim = catLim(c),
+        r = Math.round((lim - v) * 100) / 100,
+        // Con límite: lo que queda y la barra frente al límite (verde, naranja desde el 80 %, roja si se pasa). Sin él, como siempre.
+        txt = !lim
+          ? `${n} mov. · ${Math.round((v / cs) * 100)}% del gasto`
+          : r < 0
+            ? `<b class="er">${cur ? 'Te has pasado' : 'Te pasaste'} ${eur(-r)}</b>`
+            : `${cur ? 'Quedan' : 'Sobraron'} ${eur(r)} de ${eur(lim)}`,
+        w = lim ? Math.min(100, (v / lim) * 100) : (v / mx) * 100,
+        bc = !lim ? col(c) : r < 0 ? 'var(--er)' : w >= 80 ? 'var(--wa)' : 'var(--ok)';
+      return `<button class="catrow" data-a="cd" data-i="${esc(c)}">${tile(CI[c] || 'package', col(c))}<span>${c}<span class="mu" style="display:block;font-size:12px;line-height:1.2">${txt}</span></span><b class="amt">${eur(v)}</b>${I('chevron-right', 'cr')}<div class="bar"><div style="width:${w}%;background:${bc}"></div></div></button>`;
     })
     .join('');
-  return `<div class="gxf">${gx}<div class="gxc">${bars || '<div class="mu">Aún sin gastos este mes.</div>'}</div></div>`;
+  return `<div class="gxf">${gx}<div class="gxc">${bars || '<div class="mu">Aún sin gastos este mes.</div>'}${bars && !cats.some(([c]) => catLim(c)) ? `<div class="mu gxl">Toca una categoría si quieres ponerle un límite al mes.</div>` : ''}</div></div>`;
 }
 /* Festivos: nacionales y autonómicos de date.nager.at (se guardan en este dispositivo por año) + locales a mano. */
 const REGIONS = [

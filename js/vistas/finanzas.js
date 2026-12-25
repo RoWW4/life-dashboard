@@ -149,7 +149,8 @@ function catDetail(c, sel) {
     L = TXP().filter(x => ((x.t === 'g' && !x.enc) || isDev(x)) && x.cat === c && mon(x.date) === m),
     sg = x => (x.t === 'g' ? x.amt : -x.amt),
     tot = L.reduce((a, x) => a + sg(x), 0),
-    all = spent(m);
+    all = spent(m),
+    lim = catLim(c);
   const g = {};
   L.forEach(x => {
     // Las devoluciones van en su propio grupo aunque compartan concepto con un gasto.
@@ -188,11 +189,30 @@ function catDetail(c, sel) {
   const o =
     modal(`<div class="cdw" style="--cc:${col(c)}"><h3 class="cdh">${tile(CI[c] || 'package', col(c))}<span>${esc(c)}<span class="mu">${mLabel(m)}</span></span></h3>
     <div class="cdk"><div><b>${eur(tot)}</b><span>${dvt > 0 ? 'Te ha costado' : m === MN(new Date()) ? 'Este mes' : 'En ' + MS[+m.slice(5)]}</span></div><div><b>${all ? Math.round((tot / all) * 100) : 0}%</b><span>De tu gasto</span></div><div><b>${L.length}</b><span>Movimientos</span></div></div>
+    <button class="cdlim" data-lim>${I('target', 'sm')}<span>Límite al mes</span><b>${lim ? eur(lim) : 'Sin límite'}</b>${I('pencil', 'sm')}</button>
     <div class="hist">${ms.map((k, i) => `<button class="hb ${k === m ? 'on' : ''}" data-m="${k}" title="${mLabel(k)}: ${eur(hv[i])}" aria-label="Ver ${mLabel(k)}"><i style="height:${Math.max(3, (hv[i] / hmax) * 100)}%;background:${k === m ? col(c) : 'var(--bd2)'}"></i><span>${cap(MS[+k.slice(5)])}</span></button>`).join('')}</div>
     ${dvt > 0 ? `<div class="cdsum"><div><span>Gastado</span><b>${eur(gst)}</b></div><div class="ok"><span>Te han devuelto</span><b>− ${eur(dvt)}</b></div><div class="t"><span>Te ha costado a ti</span><b>${eur(tot)}</b></div></div>` : ''}
     <h4>Por concepto</h4>${rows.length ? rows.map(r => cdRow(r, `${r.c > 1 ? `<span class="mu">${r.c} veces</span>` : ''}${r.of ? `<span class="chip" title="Es solo una parte de un movimiento dividido">${I('split', 'sm')} Compra dividida</span>` : ''}<span class="mu">${fd(r.last)}</span>${r.fx ? `<span class="chip">${I('repeat', 'sm')} Fijo</span>` : ''}${r.dev ? `<span class="chip ok" title="Te devuelven parte de un gasto: resta de esta categoría">${I('arrow-down-left', 'sm')} Te devuelven</span>` : r.bank ? `<span class="chip">${I('landmark', 'sm')} Banco</span>` : ''}`, r.ofs.map(o => splitBreak(o, c)).join(''))).join('') : empty('Sin gastos este mes.')}
     ${rec.length ? `<h4>Recurrentes · ${eur(ry)}/año <span class="mu">(≈ ${eur(ry / 12)}/mes)</span></h4><div class="mu" style="margin-bottom:4px">¿Sigues usando todas? Dar de baja una te ahorra su coste anual.</div>${rec.map(r => `<div class="row cdr"><span class="g">${esc(r.n)}<span class="meta"><span class="mu">${r.d}</span></span></span><span class="amt">${eur(r.y)}<span class="mu">/año</span></span></div>`).join('')}` : ''}
     <div class="acts" style="margin-top:14px"><span class="sp"></span><button class="btn ghost" data-close>Cerrar</button><button class="btn" id="ok">${I('list-checks')} Ver movimientos</button></div></div>`);
+  o.querySelector('[data-lim]').onclick = () =>
+    CF(
+      `Límite al mes para ${c} (€). Déjalo vacío si no quieres ponerle límite.`,
+      v => {
+        const a = v.trim() ? pnum(v) : 0;
+        if (!(a >= 0)) toast('Importe no válido');
+        else {
+          const L = { ...(S.catLim || {}) };
+          if (a) L[c] = a;
+          else delete L[c];
+          S.catLim = L;
+          ch();
+          toast(a ? 'Límite guardado' : 'Sin límite');
+        }
+        catDetail(c, m);
+      },
+      dec(lim || '')
+    );
   o.querySelectorAll('.hb').forEach(
     b =>
       (b.onclick = () => {

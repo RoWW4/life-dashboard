@@ -432,6 +432,7 @@ input[type=checkbox].ck:focus-visible{outline:2px solid var(--ac);outline-offset
 .txmine{display:block;font-size:12px;color:var(--mu);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 .cdw .row.cdr .amt{font-size:15px;font-weight:700;color:var(--tx)}
 .cdw .row.cdr.dev{--cc:var(--ok);background:color-mix(in srgb,var(--ok) 7%,var(--card2))}.cdw .row.cdr.dev .amt{color:var(--ok)}
+.cdlim{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:8px;width:100%;padding:11px 12px;margin-bottom:14px;border-radius:var(--rs);background:var(--card2);font-size:13.5px;cursor:pointer}.cdlim .i{color:var(--mu)}.cdlim b{margin-left:auto}.cdlim:focus-visible{outline:2px solid var(--ac)}.gxl{font-size:12px;margin-top:8px}
 .cdsum{display:flex;flex-direction:column;gap:6px;background:var(--card2);border-radius:var(--rs);padding:10px 12px;margin-bottom:6px;font-size:13px}
 .cdsum div{display:flex;justify-content:space-between}.cdsum b{font-variant-numeric:tabular-nums}.cdsum .ok{color:var(--ok)}
 .cdsum .t{border-top:1px solid var(--bd2);padding-top:6px;font-weight:700}
