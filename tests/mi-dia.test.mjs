@@ -1,4 +1,4 @@
-// «Lo más importante» de Mi día: solo lo de las dos próximas semanas, lo atrasado y los mantenimientos pasados de km.
+// «Lo más importante» de Mi día: solo lo de las dos próximas semanas (documentos, un mes), lo atrasado y los mantenimientos pasados de km.
 // Datos inventados. Necesita Playwright.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -11,7 +11,7 @@ test('Lo más importante: solo las dos próximas semanas', { skip: !pw && 'Playw
     const L = await pg.evaluate(() => {
       const d = n => addD(TD(), n);
       S.pets = [{ id: 'p', n: 'Prueba', vac: [[-3, 'V atrasada'], [14, 'V 14'], [15, 'V 15']].map(([n, t]) => ({ id: t, n: t, d: d(-300), nx: d(n) })), med: [] }];
-      S.docs = [[10, 'Doc 10'], [22, 'Doc 22']].map(([n, t]) => ({ id: t, name: t, cat: 'Otros', exp: d(n) }));
+      S.docs = [[10, 'Doc 10'], [22, 'Doc 22'], [31, 'Doc 31']].map(([n, t]) => ({ id: t, name: t, cat: 'Otros', exp: d(n) }));
       carNext = () => [
         { k: 'mt', n: 'M 22', lvl: 'er', d: d(22), pill: '22 días', s: { kL: null } },
         { k: 'mt', n: 'M km', lvl: 'er', d: d(60), pill: 'Pasado 100 km', s: { kL: -100 } }
@@ -21,7 +21,7 @@ test('Lo más importante: solo las dos próximas semanas', { skip: !pw && 'Playw
       document.querySelector('#t').innerHTML = vDia();
       return [...document.querySelectorAll('#t .dimp .tt')].map(x => x.textContent);
     });
-    assert.deepEqual(L.sort(), ['Doc 10', 'M km', 'V 14', 'V atrasada']);
+    assert.deepEqual(L.sort(), ['Doc 10', 'Doc 22', 'M km', 'V 14', 'V atrasada']);
     assert.deepEqual(app.errs, []);
   } finally {
     await app.close();

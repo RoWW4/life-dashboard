@@ -235,6 +235,7 @@ function vDia() {
     return i < 0 ? [x, ''] : [x.slice(0, i), x.slice(i + sep.length)];
   };
   // Solo lo que toca en las dos próximas semanas (o está atrasado); lo de más adelante se ve en su sección y en el calendario.
+  // Los documentos que caducan, con un mes, para que dé tiempo a renovarlos.
   const IMP_DIAS = 14;
   const imp = [
     // Los cumpleaños, con dos semanas de antelación (para el regalo); los años que cumple van en su icono.
@@ -286,7 +287,7 @@ function vDia() {
     ...(salFinPend() ? [[TD(), 'heart-pulse', '¿Ya terminó?', '#ec4899', '', 'salud', 'Apunta cuántos días duró · Salud']] : []),
     ...bankAlerts().map(([d, n, t, c]) => (([a, b]) => [d, n, a, c, '', 'ajus', cap(b)])(t.includes(': ') ? cut(t, ': ') : cut(t, ' · ')))
   ]
-    .filter(x => !(dayDiff(x[0]) > IMP_DIAS))
+    .filter(x => x[5] === 'docs' || !(dayDiff(x[0]) > IMP_DIAS))
     .sort((a, b) => a[0].localeCompare(b[0]));
   const P = S.shop.filter(s => !s.done);
   // Etiqueta de cuándo: rojo si está atrasado, acento si es hoy y naranja si es más adelante.
