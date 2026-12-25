@@ -300,6 +300,19 @@ function vDia() {
     const dt = `<span class="tt">${esc(t)}</span>${sb ? `<span class="dsub">${esc(sb)}</span>` : ''}`;
     return `<div class="row"${ti && NATIVE_DRAG ? ` draggable="true" data-tid="${ti}"` : ''}>${(tk => (ti ? `<button class="imk" data-a="tt" data-i="${ti}" aria-label="Completar «${esc(t)}»" title="Marcar como hecha">${tk && tk.area === 'Cumpleaños' ? bdTile(tk) : tile(n, c)}<span class="imq"></span></button>` : tile(n, c)))(ti && S.tasks.find(x => x.id === ti))}${ti ? `<button class="link" data-a="et" data-i="${ti}">${dt}</button>` : go ? `<button class="link" data-a="go" data-i="${go}" title="Abrir su sección">${dt}</button>` : `<span class="g">${dt}</span>`}${d === td ? '' : when(d)}${ti ? tppBtn(S.tasks.find(x => x.id === ti)) : ''}</div>`;
   };
+  // El entreno que toca hoy según el plan (Salud → Entreno), o el que se quedó a medias; hecho o en descanso, nada.
+  const entHoy = (() => {
+      const e = S.entreno || {},
+        run = entRunLeer();
+      if (run) return [run.n, 'Entreno a medias', 'entsigue', '', 'Continuar'];
+      if (!(e.hechos || []).length && !Object.keys(e.cfg || {}).length) return null; // aún no ha creado su plan
+      const { p, modo } = entToca(td);
+      return modo === 'hoy' ? [ENT_R[p.tipo].n, `${entCfg().dur} min · Entreno de hoy`, 'entgo', p.tipo + '|' + p.d, 'Empezar'] : null;
+    })(),
+    entRow = entHoy
+      ? `<div class="row">${tile('dumbbell', '#38bdf8')}<button class="link" data-a="entirse" title="Abrir Entreno"><span class="tt">${esc(entHoy[0])}</span><span class="dsub">${entHoy[1]}</span></button><button class="btn sm" data-a="${entHoy[2]}" data-i="${entHoy[3]}">${entHoy[4]}</button></div>`
+      : '',
+    nImp = imp.length + (entRow ? 1 : 0);
   // En tres grupos: lo atrasado y lo de hoy, entero; de lo próximo, lo primero (el resto, en «Ver más»).
   const late = imp.filter(x => x[0] < td),
     lateT = late.filter(x => x[4]).length, // las que son tareas: solo esas se pueden pasar a hoy
@@ -308,12 +321,12 @@ function vDia() {
       ['Hoy', imp.filter(x => x[0] === td)],
       ['Próximamente', imp.filter(x => !(x[0] <= td))]
     ]
-      .filter(([, L]) => L.length)
-      .map(([n, L]) => {
-        const at = L === late,
-          R = L.map(impRow);
+      .map(([n, L]) => [n, n === 'Hoy' && entRow ? [...L.map(impRow), entRow] : L.map(impRow)])
+      .filter(([, R]) => R.length)
+      .map(([n, R]) => {
+        const at = n === 'Atrasado';
         return (
-          `<div class="tsep${at ? ' er' : ''}">${n} <span>· ${L.length}</span>${at && lateT ? `<button class="link tsepb" data-a="tahoy">${I('calendar-check', 'sm')} Pasar ${lateT === L.length ? 'todas' : 'tareas'} a hoy</button>` : ''}</div>` +
+          `<div class="tsep${at ? ' er' : ''}">${n} <span>· ${R.length}</span>${at && lateT ? `<button class="link tsepb" data-a="tahoy">${I('calendar-check', 'sm')} Pasar ${lateT === R.length ? 'todas' : 'tareas'} a hoy</button>` : ''}</div>` +
           (n === 'Próximamente' ? fold('d-imp', R, 4) : R.join(''))
         );
       })
@@ -322,8 +335,8 @@ function vDia() {
     imp: panel(
       'dia',
       'imp',
-      `${I('sparkles')} Lo más importante${imp.length ? ` <span class="cnt">· ${imp.length}</span>` : ''}`,
-      imp.length ? impGr : empty('Nada urgente en las próximas dos semanas.'),
+      `${I('sparkles')} Lo más importante${nImp ? ` <span class="cnt">· ${nImp}</span>` : ''}`,
+      nImp ? impGr : empty('Nada urgente en las próximas dos semanas.'),
       'hl dimp'
     ),
     cal: panel(

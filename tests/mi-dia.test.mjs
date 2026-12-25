@@ -112,3 +112,33 @@ test('Lo más importante: en grupos, con lo próximo recortado', { skip: !pw && 
     await app.close();
   }
 });
+
+test('Lo más importante: el entreno que toca hoy, hasta que se hace', { skip: !pw && 'Playwright no está instalado', timeout: 60000 }, async () => {
+  const app = await startApp(cloud());
+  try {
+    const pg = await app.open();
+    const ver = (dias, hechos = []) =>
+      pg.evaluate(
+        ([dias, hechos]) => {
+          S.tasks = [];
+          const w = entDow(TD());
+          S.entreno = dias ? { cfg: { dsem: dias.map(n => (w + n) % 7), dur: 20, desde: TD() }, hechos: hechos.map(tipo => ({ id: 'h', tipo, d: TD(), at: TD(), seg: 1200, ok: true })) } : undefined;
+          view = 'dia';
+          render();
+          return document.querySelector('.dimp').innerText.replace(/\s+/g, ' ');
+        },
+        [dias, hechos]
+      );
+    assert.match(await ver(null), /Nada urgente/); // sin plan no sale
+    assert.match(await ver([0]), /Hoy · 1 .+ 20 min · Entreno de hoy Empezar/i);
+    const tipo = (await pg.locator('.dimp [data-a="entgo"]').getAttribute('data-i')).split('|')[0];
+    assert.doesNotMatch(await ver([0], [tipo]), /Entreno/); // ya hecho
+    assert.doesNotMatch(await ver([1]), /Entreno/); // hoy no toca
+    await ver([0]);
+    await pg.click('.dimp [data-a="entgo"]');
+    await pg.waitForFunction(() => !!entRunLeer(), null, { timeout: 5000 });
+    assert.deepEqual(app.errs, []);
+  } finally {
+    await app.close();
+  }
+});
