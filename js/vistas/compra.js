@@ -55,7 +55,7 @@ const STC = {
     mercadona: '#e5392f',
     lidl: '#f5c400',
     aldi: '#3b82f6',
-    carrefour: '#22c55e',
+    carrefour: '#f97316',
     dia: '#e11d48',
     eroski: '#dc2626',
     alcampo: '#16a34a',
