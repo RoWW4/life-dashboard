@@ -226,7 +226,8 @@ function vDia() {
   const upRows = up.map(([d, , r]) => {
     const hd = d !== lastU ? `<div class="dh">${cap(wday(d))} · ${fdc(d)}</div>` : '';
     lastU = d;
-    return hd + r;
+    // El día ya va en su cabecera: a la derecha solo queda la hora, si tiene.
+    return hd + r.replace(/(<span class="when[^>]*>)[^<]*?(\d\d:\d\d)?(<\/span>)/, (x, a, h, z) => (h ? a + h + z : ''));
   });
   // Las tareas no llevan casilla: se completan tocando su icono (con un cuadradito en la esquina que lo indica).
   // Cada aviso: [fecha, icono, título, color, id de tarea, sección, detalle]. El título va en negrita y el detalle (importe, tipo…) debajo, en gris.
@@ -295,24 +296,34 @@ function vDia() {
     const n = dayDiff(d);
     return `<span class="chip ${n < 0 ? 'er' : n === 0 ? 'ac' : 'wa'}">${cap(rel(d))}</span>`;
   };
+  const impRow = ([d, n, t, c, ti, go, sb]) => {
+    const dt = `<span class="tt">${esc(t)}</span>${sb ? `<span class="dsub">${esc(sb)}</span>` : ''}`;
+    return `<div class="row"${ti && NATIVE_DRAG ? ` draggable="true" data-tid="${ti}"` : ''}>${(tk => (ti ? `<button class="imk" data-a="tt" data-i="${ti}" aria-label="Completar «${esc(t)}»" title="Marcar como hecha">${tk && tk.area === 'Cumpleaños' ? bdTile(tk) : tile(n, c)}<span class="imq"></span></button>` : tile(n, c)))(ti && S.tasks.find(x => x.id === ti))}${ti ? `<button class="link" data-a="et" data-i="${ti}">${dt}</button>` : go ? `<button class="link" data-a="go" data-i="${go}" title="Abrir su sección">${dt}</button>` : `<span class="g">${dt}</span>`}${d === td ? '' : when(d)}${ti ? tppBtn(S.tasks.find(x => x.id === ti)) : ''}</div>`;
+  };
+  // En tres grupos: lo atrasado y lo de hoy, entero; de lo próximo, lo primero (el resto, en «Ver más»).
+  const late = imp.filter(x => x[0] < td),
+    lateT = late.filter(x => x[4]).length, // las que son tareas: solo esas se pueden pasar a hoy
+    impGr = [
+      ['Atrasado', late],
+      ['Hoy', imp.filter(x => x[0] === td)],
+      ['Próximamente', imp.filter(x => !(x[0] <= td))]
+    ]
+      .filter(([, L]) => L.length)
+      .map(([n, L]) => {
+        const at = L === late,
+          R = L.map(impRow);
+        return (
+          `<div class="tsep${at ? ' er' : ''}">${n} <span>· ${L.length}</span>${at && lateT ? `<button class="link tsepb" data-a="tahoy">${I('calendar-check', 'sm')} Pasar ${lateT === L.length ? 'todas' : 'tareas'} a hoy</button>` : ''}</div>` +
+          (n === 'Próximamente' ? fold('d-imp', R, 4) : R.join(''))
+        );
+      })
+      .join('');
   const C = {
     imp: panel(
       'dia',
       'imp',
       `${I('sparkles')} Lo más importante${imp.length ? ` <span class="cnt">· ${imp.length}</span>` : ''}`,
-      imp.length
-        ? imp
-            .map(
-              (
-                [d, n, t, c, ti, go, sb],
-                _,
-                __,
-                dt = `<span class="tt">${esc(t)}</span>${sb ? `<span class="dsub">${esc(sb)}</span>` : ''}`
-              ) =>
-                `<div class="row"${ti && NATIVE_DRAG ? ` draggable="true" data-tid="${ti}"` : ''}>${(tk => (ti ? `<button class="imk" data-a="tt" data-i="${ti}" aria-label="Completar «${esc(t)}»" title="Marcar como hecha">${tk && tk.area === 'Cumpleaños' ? bdTile(tk) : tile(n, c)}<span class="imq"></span></button>` : tile(n, c)))(ti && S.tasks.find(x => x.id === ti))}${ti ? `<button class="link" data-a="et" data-i="${ti}">${dt}</button>` : go ? `<button class="link" data-a="go" data-i="${go}" title="Abrir su sección">${dt}</button>` : `<span class="g">${dt}</span>`}${when(d)}${ti ? tppBtn(S.tasks.find(x => x.id === ti)) : ''}</div>`
-            )
-            .join('')
-        : empty('Nada urgente para hoy ni mañana.'),
+      imp.length ? impGr : empty('Nada urgente en las próximas dos semanas.'),
       'hl dimp'
     ),
     cal: panel(

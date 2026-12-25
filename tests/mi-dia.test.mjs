@@ -85,3 +85,30 @@ test('Mascotas: al apuntar algo a una, pregunta por las demás de su pestaña', 
     await app.close();
   }
 });
+
+test('Lo más importante: en grupos, con lo próximo recortado', { skip: !pw && 'Playwright no está instalado', timeout: 60000 }, async () => {
+  const app = await startApp(cloud());
+  try {
+    const pg = await app.open();
+    const ver = () =>
+      pg.$$eval('.dimp .tsep, .dimp .row .tt', L => L.map(x => (x.classList.contains('tsep') ? '# ' + x.textContent.trim().split(' ·')[0] : x.textContent)));
+    await pg.evaluate(() => {
+      const T = (title, n, x) => ({ id: title, title, due: n === '' ? '' : addD(TD(), n), tm: '', pr: 'Normal', area: 'Hogar', rep: '', done: false, ...x });
+      S.tasks = [T('Tarde', -2), T('Ahora', 0, { tm: '18:30' }), T('Mañana', 1), T('Dentista', 5, { tm: '17:00' }), T('Lunes', 3), ...[2, 3, 4, 5, 6].map(n => T('Cumple ' + n, n, { area: 'Cumpleaños' }))];
+      view = 'dia';
+      render();
+    });
+    assert.deepEqual(await ver(), ['# Atrasado', 'Tarde', '# Hoy', 'Ahora', '# Próximamente', 'Mañana', 'Cumple 2', 'Cumple 3', 'Cumple 4']);
+    // En «Próximos 7 días» no se repite el día: solo la hora.
+    assert.deepEqual(await pg.$$eval('.cup .when', L => L.map(x => x.textContent)), ['17:00']);
+    await pg.click('.dimp [data-a="xp"]');
+    assert.equal((await ver()).length, 11);
+    await pg.click('.dimp [data-a="tahoy"]');
+    assert.deepEqual((await ver()).slice(0, 3), ['# Hoy', 'Tarde', 'Ahora']);
+    await pg.evaluate(() => ((S.tasks = []), render()));
+    assert.match(await pg.locator('.dimp').innerText(), /Nada urgente en las próximas dos semanas/);
+    assert.deepEqual(app.errs, []);
+  } finally {
+    await app.close();
+  }
+});
