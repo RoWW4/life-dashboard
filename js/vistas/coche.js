@@ -101,11 +101,13 @@ const kmf = n => new Intl.NumberFormat('es-ES', { useGrouping: 'always', maximum
 const hasN = v => v !== undefined && v !== null && v !== '' && !isNaN(+v);
 
 /* Km actuales (la lectura más alta: a mano, visitas o mantenimientos hechos) y km al día (para estimar cuándo toca algo por km). */
-function carKm(c = carR()) {
-  const P = [...c.km, ...c.vis.filter(v => hasN(v.km)), ...c.mt.filter(x => hasN(x.lk) && x.ld).map(x => ({ d: x.ld, km: x.lk }))]
+const carPts = c =>
+  [...c.km, ...c.vis.filter(v => hasN(v.km)), ...c.mt.filter(x => hasN(x.lk) && x.ld).map(x => ({ d: x.ld, km: x.lk }))]
     .filter(p => p.d && hasN(p.km))
     .map(p => ({ d: p.d, km: +p.km, src: p.src }))
     .sort((a, b) => a.d.localeCompare(b.d) || a.km - b.km);
+function carKm(c = carR()) {
+  const P = carPts(c);
   if (!P.length) return { cur: null, d: '', rate: null, src: '' };
   const last = P.reduce((a, p) => (p.km >= a.km ? p : a), P[0]);
   // Ritmo: desde la lectura más antigua de los últimos 6 meses que tenga al menos 14 días de margen.
@@ -295,6 +297,67 @@ function carDays() {
 const carWarn = () => (S.car ? carNext().filter(o => (o.k === 'mt' || o.k === 'kia') && o.lvl === 'er') : []);
 /* Gastos: los movimientos con categoría Coche (también las partes de un gasto dividido; las devoluciones restan). */
 const carTx = () => TXP().filter(x => x.cat === 'Coche' && gAmt(x));
+/* Tipo de cada gasto: el que se haya elegido a mano para ese concepto (S.car.gt = {concepto: tipo}) o, si no, por las
+   palabras del movimiento, su nota y la factura enlazada; lo que no se reconoce va a «Otros». */
+const CAR_GT = [
+  [
+    'tal',
+    'Taller',
+    'wrench',
+    /\b(taller\w*|neumatic\w*|rueda\w*|mecanic\w*|revision\w*|aceite|frenos?|bateria|recambio\w*|norauto|midas|feu vert|euromaster|vulco|aurgi)\b/
+  ],
+  [
+    'seg',
+    'Seguro y tasas',
+    'shield-check',
+    /\b(segur[oa]s?|poliza|aseguradora|itv|impuesto|tasas?|ivtm|dgt|trafico|multa|mapfre|mutua|allianz|axa|verti|genesis|linea directa|reale|zurich|qualitas)\b/
+  ],
+  [
+    'gas',
+    'Combustible',
+    'fuel',
+    /\b(gasoli\w*|gasoil|gasoleo|diesel|combustible|carburante\w*|repost\w*|estacion(es)? de? ?servicio|e s|repsol|cepsa|moeve|bp|shell|galp|petro\w*|ballenoil|plenoil|plenergy|q8|avia|carga electrica)\b/
+  ],
+  ['otr', 'Otros', 'car', /.?/]
+];
+const carGk = x => nt(concept(x)).trim();
+const carGt = x => {
+  const own = ((S.car || {}).gt || {})[carGk(x)];
+  if (CAR_GT.some(t => t[0] === own)) return own;
+  const f = x.fid && S.fixed.find(f => f.id === x.fid);
+  return CAR_GT.find(t => t[3].test(nt([x.desc, x.note, f && f.name].filter(Boolean).join(' '))))[0];
+};
+/* Lo que ha costado cada km en un año: gasto entre km, contando solo desde la primera lectura de km de ese año
+   (o el 1 de enero, si las hay de antes) hasta la última. Nada con menos de 60 días o 300 km: no sería fiable. */
+function carPerKm(y, T, c = carR()) {
+  const P = carPts(c),
+    at = d => {
+      const i = P.findIndex(p => p.d >= d),
+        b = P[i],
+        a = P[i - 1];
+      return b.d === d || !a ? b.km : a.km + ((b.km - a.km) * dd(d, a.d)) / dd(b.d, a.d);
+    };
+  if (!P.length) return null;
+  const a = [y + '-01-01', P[0].d].sort()[1],
+    b = [y + '-12-31', P.at(-1).d].sort()[0];
+  if (a >= b || dd(b, a) < 60) return null;
+  const km = at(b) - at(a),
+    s = T.filter(x => x.date >= a && x.date <= b).reduce((n, x) => n + gAmt(x), 0);
+  return km >= 300 && s > 0 ? { v: s / km, a, b, km: Math.round(km) } : null;
+}
+/* Gastos del año por tipo: solo los tipos con algo gastado; al tocar uno se ve de qué (carGtForm). */
+const carGtHTML = (y, T) => {
+  const L = CAR_GT.map(([k, n, ic]) => [k, n, ic, T.filter(x => carGt(x) === k).reduce((a, x) => a + gAmt(x), 0)]).filter(
+    o => Math.abs(o[3]) > 0.004
+  );
+  return L.length
+    ? `<div class="cgt n${L.length}" aria-label="Gastos de ${y} por tipo">${['gas', 'tal', 'seg', 'otr']
+        .map(k => L.find(o => o[0] === k))
+        .filter(Boolean)
+        .map(([k, n, ic, s]) => `<button data-a="cgt" data-i="${k}:${y}"><span>${I(ic, 'sm')} ${n}</span><b>${eur(s)}</b></button>`)
+        .join('')}</div>`
+    : '';
+};
 
 /* Edad del coche desde la matriculación (vale fecha o solo mes): «3 años y 10 meses». */
 const carAge = r => {
@@ -613,6 +676,8 @@ function vCoche() {
       md = new Date(new Date().getFullYear(), new Date().getMonth() + carOff, 1),
       gm = MN(md),
       gy = gm.slice(0, 4),
+      TY = T.filter(x => x.date.slice(0, 4) === gy),
+      pk = carPerKm(gy, T, c),
       TM = T.filter(x => mon(x.date) === gm).sort((a, b) => b.date.localeCompare(a.date)),
       nx = carNext(c, K),
       // «Lo próximo» enseña solo lo de este año y el siguiente; lo más lejano se cuenta abajo.
@@ -649,7 +714,8 @@ function vCoche() {
         'coche',
         'gasto',
         `${I('wallet')} Gastos`,
-        `<div class="cgnav"><button class="ib" data-a="cgm" data-i="-1" aria-label="Mes anterior">${I('chevron-left')}</button><b>${mes}</b><button class="ib" data-a="cgm" data-i="1" aria-label="Mes siguiente" ${carOff ? '' : 'disabled'}>${I('chevron-right')}</button></div><div class="cgm"><b class="big">${eur(sum(TM))}</b><span class="mu">En ${gy}: ${eur(sum(T.filter(x => x.date.slice(0, 4) === gy)))}</span></div>` +
+        `<div class="cgnav"><button class="ib" data-a="cgm" data-i="-1" aria-label="Mes anterior">${I('chevron-left')}</button><b>${mes}</b><button class="ib" data-a="cgm" data-i="1" aria-label="Mes siguiente" ${carOff ? '' : 'disabled'}>${I('chevron-right')}</button></div><div class="cgm"><b class="big">${eur(sum(TM))}</b><span class="mu"${pk ? ` title="Del ${fd(pk.a)} al ${fd(pk.b)}: ${kmf(pk.km)} km"` : ''}>En ${gy}: ${eur(sum(TY))}${pk ? ' · ' + eur(pk.v) + '/km' : ''}</span></div>` +
+          carGtHTML(gy, TY) +
           (TM.length
             ? fold(
                 'car-mov',

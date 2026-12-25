@@ -87,6 +87,7 @@ Object.assign(A, {
     carYr = i || '';
     render();
   },
+  cgt: i => carGtForm(...i.split(':')),
   ckm: () => carKmForm(),
   carup: () => carSync(true),
   cvis: i => carVisForm(i ? carS().vis.find(v => v.id === i) : null),

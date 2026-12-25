@@ -128,6 +128,39 @@ function carMtForm(x) {
   }
   o.querySelector(n ? '#cm1' : x.ld ? '#cm2' : '#cm4').focus();
 }
+/* Gastos de un tipo en un año, juntos por concepto. Con el desplegable se cambia de tipo un concepto (vale también para los siguientes). */
+function carGtForm(k, y) {
+  const g = {};
+  carTx()
+    .filter(x => x.date.slice(0, 4) === y && carGt(x) === k)
+    .forEach(x => {
+      const e = (g[carGk(x)] = g[carGk(x)] || { n: concept(x), s: 0, c: 0, d: '' });
+      e.s += gAmt(x);
+      e.c++;
+      if (x.date > e.d) e.d = x.date;
+    });
+  const t = CAR_GT.find(t => t[0] === k),
+    L = Object.entries(g).sort((a, b) => b[1].s - a[1].s);
+  if (!L.length) return document.querySelectorAll('.ov').forEach(o => o.remove());
+  const o = modal(
+    `<h3 class="cdh">${tile(t[2], CARC)}<span>${t[1]}<span class="mu">${y} · ${eur(L.reduce((a, e) => a + e[1].s, 0))}</span></span></h3>${L.map(
+      ([q, e]) =>
+        `<div class="row cgr"><span class="g"><span class="tt">${esc(e.n)}</span><br><span class="mu">${e.c > 1 ? e.c + ' veces · Última: ' : ''}${fdc(e.d)}</span></span><span class="amt">${eur(e.s)}</span><select class="in" data-q="${esc(q)}" aria-label="Tipo de «${esc(e.n)}»">${['gas', 'tal', 'seg', 'otr'].map(z => `<option value="${z}"${z === k ? ' selected' : ''}>${CAR_GT.find(t => t[0] === z)[1]}</option>`).join('')}</select></div>`
+    ).join(
+      ''
+    )}<div class="mu" style="margin-top:10px;font-size:12.5px">Si algo no va aquí, cámbialo: se recordará para las próximas veces.</div><div class="acts" style="margin-top:14px"><span class="sp"></span><button class="btn" data-close>Cerrar</button></div>`
+  );
+  o.querySelectorAll('[data-q]').forEach(
+    s =>
+      (s.onchange = () => {
+        const c = carS();
+        c.gt = { ...(c.gt || {}), [s.dataset.q]: s.value };
+        ch();
+        toast('Cambiado a ' + CAR_GT.find(t => t[0] === s.value)[1]);
+        carGtForm(k, y);
+      })
+  );
+}
 /* Ficha del coche. */
 function carInfoForm() {
   const c = carS(),
