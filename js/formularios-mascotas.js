@@ -1,6 +1,37 @@
 'use strict';
 /* Ventanas de Mascotas: ficha, vacunas, historial médico y grupos (ver vistas/mascotas.js). */
 const petOf = (k, vid) => petsR().find(p => (p[k] || []).some(v => v.id === vid));
+/* Al apuntar algo nuevo a una mascota (k = 'vac' o 'med', x = lo apuntado), pregunta si también se le ha hecho a las demás
+   de su pestaña, para no apuntarlo dos veces (devuelve si pregunta). No pregunta por las que ya lo tienen con esa fecha (o 3 días arriba o abajo). */
+function petTambien(p, k, x) {
+  const nom = v => nt(k === 'vac' ? v.n : v.what),
+    L = petsR().filter(
+      q =>
+        q.id !== p.id &&
+        petSp(q) === petSp(p) &&
+        !(q[k] || []).some(v => nom(v) === nom(x) && (v.d === x.d || (v.d && x.d && Math.abs(dd(v.d, x.d)) <= 3)))
+    );
+  if (!L.length) return false;
+  const uno = L.length === 1,
+    N = q => esc(q.n || 'la otra mascota');
+  const o = modal(
+    `<h3>${uno ? `¿También a ${N(L[0])}?` : '¿También a las demás?'}</h3><p class="mu" style="margin:0 0 14px">${k === 'vac' ? `Apunto «${esc(x.n)}» con las mismas fechas.` : `Apunto «${esc(x.what)}» también en su historial.`}</p>${
+      uno
+        ? ''
+        : `<div class="fs" style="margin-bottom:14px">${L.map(q => `<label class="chk"><input type="checkbox" class="ck" data-q="${esc(q.id)}" checked> ${N(q)}</label>`).join('')}</div>`
+    }<div class="acts"><span class="sp"></span><button class="btn ghost" data-close>No, solo a ${N(p)}</button><button class="btn" id="ok">${uno ? 'Sí, también' : 'Sí, apuntar'}</button></div>`
+  );
+  o.querySelector('#ok').onclick = () => {
+    const ids = uno ? [L[0].id] : [...o.querySelectorAll('[data-q]:checked')].map(c => c.dataset.q),
+      Q = petsR().filter(q => ids.includes(q.id));
+    Q.forEach(q => petFix(q)[k].push({ ...x, id: id() }));
+    o.remove();
+    if (!Q.length) return;
+    ch();
+    toast('Apuntado también a ' + petY(Q.map(q => q.n || 'la otra mascota')));
+  };
+  return true;
+}
 /* Ficha de la mascota (también para añadir una nueva), con su foto. */
 function petForm(p, sp) {
   const n = !p;
@@ -127,7 +158,7 @@ function petVacForm(v, pre) {
     else Object.assign(v, x);
     o.remove();
     ch();
-    toast(n ? 'Apuntado' : 'Guardado');
+    if (!n || !petTambien(p, 'vac', x)) toast(n ? 'Apuntado' : 'Guardado');
   };
   if (!n) {
     // Si hay más dosis del mismo tipo, al quitar esta saldría la anterior: se puede quitar solo esta o todo el tipo.
@@ -183,7 +214,7 @@ function petMedForm(v) {
     else Object.assign(v, x);
     o.remove();
     ch();
-    toast(n ? 'Apuntado' : 'Guardado');
+    if (!n || !petTambien(p, 'med', x)) toast(n ? 'Apuntado' : 'Guardado');
   };
   if (!n) o.querySelector('#fdel').onclick = () => carDel(o, p.med, v, 'esto del historial');
   o.querySelector('#pm1').focus();

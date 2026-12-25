@@ -27,3 +27,61 @@ test('Lo más importante: solo las dos próximas semanas', { skip: !pw && 'Playw
     await app.close();
   }
 });
+
+test('Mascotas: lo mismo en fechas cercanas sale en un solo aviso', { skip: !pw && 'Playwright no está instalado', timeout: 60000 }, async () => {
+  const app = await startApp(cloud());
+  try {
+    const pg = await app.open();
+    const L = await pg.evaluate(() => {
+      const d = n => addD(TD(), n),
+        m = (n, V) => ({ id: n, n, med: [], vac: V.map(([t, x]) => ({ id: n + t, n: t, d: d(-300), nx: d(x) })) });
+      S.pets = [m('Uno', [['Rabia', 9], ['Interna', 5], ['Anual', -10]]), m('Dos', [['rabia', 7], ['Interna', 200], ['Anual', 10]])];
+      return petWarn().map(o => [dayDiff(o.d), o.t]);
+    });
+    // Rabia, juntas con la fecha más próxima; Interna, solo la que falta; Anual, a 20 días una de otra, por separado.
+    assert.deepEqual(L, [[-10, 'Anual · Uno'], [5, 'Interna · Uno'], [7, 'rabia · Uno y Dos'], [10, 'Anual · Dos']]);
+  } finally {
+    await app.close();
+  }
+});
+
+test('Mascotas: al apuntar algo a una, pregunta por las demás de su pestaña', { skip: !pw && 'Playwright no está instalado', timeout: 60000 }, async () => {
+  const app = await startApp(cloud());
+  try {
+    const pg = await app.open();
+    await pg.evaluate(() => {
+      const nueva = (i, sp) => ({ id: i, n: i, sp, vac: [{ id: 'v' + i, n: 'Rabia', d: addD(TD(), -360), nx: addD(TD(), 5) }], med: [] });
+      S.pets = [nueva('Uno', 'gato'), nueva('Dos', 'gato'), nueva('Ave', 'ave')];
+      petSel = 'Uno';
+      view = 'mascotas';
+      render();
+      petVacForm(S.pets[0].vac[0]);
+    });
+    const vac = () => pg.evaluate(() => S.pets.map(p => p.vac.length)),
+      med = () => pg.evaluate(() => S.pets.map(p => p.med.length));
+    await pg.click('#fdone'); // «Ya está puesta la siguiente»
+    await pg.click('.dlg #ok');
+    assert.match(await pg.locator('.dlg').innerText(), /¿También a Dos\?/);
+    assert.deepEqual(await vac(), [2, 1, 1]);
+    await pg.click('.dlg #ok');
+    assert.deepEqual(await vac(), [2, 2, 1]);
+    assert.deepEqual(await pg.evaluate(() => petWarn().map(o => o.t)), ['Rabia · Ave']);
+    const ig = await pg.evaluate(() => S.pets.slice(0, 2).map(p => [p.vac[1].n, p.vac[1].d, p.vac[1].nx, p.vac[1].id]));
+    assert.deepEqual(ig[0].slice(0, 3), ig[1].slice(0, 3));
+    assert.notEqual(ig[0][3], ig[1][3]);
+    // En el historial, con «No» se queda solo en una; si la otra ya lo tiene, no pregunta.
+    await pg.evaluate(() => petMedForm(null));
+    await pg.fill('#pm1', 'Revisión');
+    await pg.click('.dlg #ok');
+    await pg.click('.dlg [data-close]');
+    assert.deepEqual(await med(), [1, 0, 0]);
+    await pg.evaluate(() => ((petSel = 'Dos'), petMedForm(null)));
+    await pg.fill('#pm1', 'Revisión');
+    await pg.click('.dlg #ok');
+    assert.equal(await pg.locator('.ov').count(), 0);
+    assert.deepEqual(await med(), [1, 1, 0]);
+    assert.deepEqual(app.errs, []);
+  } finally {
+    await app.close();
+  }
+});

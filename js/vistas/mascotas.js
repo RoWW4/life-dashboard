@@ -105,17 +105,31 @@ function petVac(p) {
     })
     .sort((a, b) => (a.v.nx || '9999').localeCompare(b.v.nx || '9999'));
 }
-/* Para Mi día: vacunas que tocan en 30 días (o vencidas) y cumpleaños de hoy o mañana. */
-const petWarn = () =>
-  petsR().flatMap(p => [
-    ...petVac(p)
-      .filter(o => o.lvl === 'er' || o.lvl === 'wa')
-      .map(o => ({ d: o.v.nx, ic: 'syringe', t: o.v.n + ' · ' + (p.n || 'Mascota') })),
-    ...(() => {
+/* Para Mi día: vacunas que tocan en 30 días (o vencidas) y cumpleaños de hoy o mañana.
+   Si a varias mascotas les toca lo mismo con 15 días o menos de diferencia, va en un solo aviso con sus nombres y la
+   fecha más próxima («Rabia · Uno y Otro»). */
+const petY = L =>
+  L.length < 2 ? L.join('') : L.slice(0, -1).join(', ') + (/^h?i(?![aeo])/.test(nt(L.at(-1)).trim()) ? ' e ' : ' y ') + L.at(-1);
+const petWarn = () => {
+  const P = petsR(),
+    G = [];
+  P.flatMap(p => petVac(p).map(o => ({ ...o, p })))
+    .filter(o => o.lvl === 'er' || o.lvl === 'wa')
+    .sort((a, b) => a.v.nx.localeCompare(b.v.nx))
+    .forEach(({ v, p }) => {
+      const k = nt(v.n),
+        g = G.find(g => g.k === k && dd(v.nx, g.d) <= 15 && !g.P.includes(p));
+      g ? g.P.push(p) : G.push({ k, d: v.nx, n: v.n, P: [p] });
+    });
+  return [
+    // Los nombres, siempre en el orden de Mascotas.
+    ...G.map(g => ({ d: g.d, ic: 'syringe', t: g.n + ' · ' + petY(P.filter(p => g.P.includes(p)).map(p => p.n || 'Mascota')) })),
+    ...P.flatMap(p => {
       const b = petBday(p.born);
       return b && b.n <= 1 ? [{ d: b.d, ic: 'cake', t: 'Cumple ' + (p.n || 'tu mascota') + ' (' + b.age + ')' }] : [];
-    })()
-  ]);
+    })
+  ];
+};
 /* Calendario: de cada mascota, la próxima dosis de cada vacuna, el cumpleaños (el del año que se mira) y las visitas al
    veterinario de hoy en adelante. Devuelve los de un día. */
 function petDay(k) {
