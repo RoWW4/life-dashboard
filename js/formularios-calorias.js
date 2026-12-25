@@ -22,12 +22,42 @@ function nuRecent(m) {
     .sort((a, b) => b.n - a.n)
     .map(({ x }) => ({ un: x.un, uw: x.uw, ...(nuFood(x.fid) || {}), id: 'r-' + x.id, n: x.n, e: x.e, b: x.b, last: x }));
 }
-const nuRow = (f, sub) =>
-  `<button class="nuit" data-f="${esc(f.id)}"><span class="e">${f.e || '🍽️'}</span><span class="g"><b>${esc(f.n)}</b><span class="mu">${sub}</span></span><span class="nuplus">${I('plus', 'sm')}</span></button>`;
+/* Súper de un producto con su nombre normal («carrefour-fr» → «Carrefour», «HACENDADO» → «Mercadona»), para que salga
+   con el color que esa tienda tiene en Compra (stVar). De varias, una de las tuyas si la hay. '' = no se sabe. */
+const NU_SUPER =
+  'Mercadona,Lidl,Aldi,Carrefour,Dia,Eroski,Alcampo,Consum,Hipercor,El Corte Inglés,Ahorramas,Bonpreu,BonÀrea,Condis,Caprabo,Coviran,Spar,Gadis,Froiz,Costco'.split(
+    ','
+  );
+function nuTienda(t, soloConocida) {
+  const L = String(t || '')
+      .split(',')
+      .map(x =>
+        nt(x)
+          .replace(/ hacendado /, ' mercadona ')
+          .replace(/ milbona /, ' lidl ')
+      )
+      .filter(x => x.trim()),
+    va = n => L.some(x => x.startsWith(nt(n)));
+  return (
+    S.stores.find(va) ||
+    NU_SUPER.find(va) ||
+    (soloConocida
+      ? ''
+      : nuMarca(String(t || ''))
+          .split(',')[0]
+          .trim())
+  );
+}
+/* Fila de un alimento. Si se sabe el súper, va teñida de su color y sin repetirlo en el nombre («Yogur · Mercadona»). */
+const nuRow = (f, sub) => {
+  const st = nuTienda(f.st),
+    [, n, br] = (st && /^(.+) · ([^·]+)$/.exec(f.n)) || [];
+  return `<button class="nuit${st ? ' nust' : ''}"${st ? ` style="${stVar(st)}"` : ''} data-f="${esc(f.id)}"><span class="e">${f.e || '🍽️'}</span><span class="g"><b>${esc(n && nuTienda(br, true) === st ? n : f.n)}</b><span class="mu">${st ? `<span class="nustn">${esc(st)}</span> · ` : ''}${sub}</span></span><span class="nuplus">${I('plus', 'sm')}</span></button>`;
+};
 const nuSub = f =>
   f.last
     ? `${nuQty(f.last)} · ${f.last.kcal} kcal`
-    : `${f.st ? esc(f.st) + ' · ' : ''}${Math.round(f.b[0])} kcal / 100 g${f.un && f.uw ? ` · 1 ${f.un} ≈ ${Math.round((f.b[0] * f.uw) / 100)} kcal` : ''}`;
+    : `${Math.round(f.b[0])} kcal / 100 g${f.un && f.uw ? ` · 1 ${f.un} ≈ ${Math.round((f.b[0] * f.uw) / 100)} kcal` : ''}`;
 
 /* Cantidad de partida de un alimento: la de la última vez, o 1 ración, o 100 g. P = raciones, pi = índice (-1 = gramos). */
 function nuDefQ(f, pre) {
@@ -162,8 +192,8 @@ function nuAdd(m = nuMealNow()) {
       const k = 'o-' + (p.bc || i);
       byId.set(k, { ...p, id: k, off: true });
       return nuRow(
-        { id: k, n: p.n, e: nuEmo(p.n) },
-        `${p.st ? esc(p.st) + ' · ' : ''}${p.b[0]} kcal / 100 g${p.uw ? ` · ${esc(p.un || 'ración')} ${fmtN(p.uw)} g` : ''}`
+        { id: k, n: p.n, e: nuEmo(p.n), st: p.st },
+        `${p.b[0]} kcal / 100 g${p.uw ? ` · ${esc(p.un || 'ración')} ${fmtN(p.uw)} g` : ''}`
       );
     }).join('');
   let offT = 0;
@@ -595,11 +625,8 @@ function nuOffProd(p) {
     ...(r => (r ? { un: r[0], uw: r[1] } : { uw: (v => (v > 0 && v !== 100 && v < 1000 ? v : 0))(+p.serving_quantity || 0) }))(
       offRacion(p.serving_size)
     ),
-    st:
-      (code && typeof bcStore === 'function' && bcStore(code, p.stores)) ||
-      String(p.stores || '')
-        .split(',')[0]
-        .trim(),
+    // Si la marca es de un súper (Hacendado), ese; si no, donde se vende.
+    st: (code && bcStore(code)) || nuTienda(p.brands, true) || nuTienda(p.stores),
     bc: code,
     ok: !!kcal
   };

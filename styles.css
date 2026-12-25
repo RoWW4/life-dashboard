@@ -2059,6 +2059,8 @@ body.locked{overflow:hidden}body.locked .app,body.locked .fabs{visibility:hidden
 
 .nuit{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:10px;width:100%;padding:8px 2px;border-radius:10px}.nuit:hover{background:var(--hov)}
 .nuit .e{font-size:19px;width:28px;text-align:center}.nuit .g{flex:1;min-width:0;display:flex;flex-direction:column}.nuit .g b{font-weight:500;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.nuit .g .mu{font-size:12px}
+/* Producto con súper conocido: fila teñida del color de la tienda (--c, el mismo que en Compra) */
+.nulist .nuit.nust{border-left:4px solid var(--c);padding-left:8px;border-radius:4px 10px 10px 4px;background:linear-gradient(90deg,color-mix(in srgb,var(--c) 16%,transparent),transparent 60%);margin-bottom:5px}.nust .nustn{color:color-mix(in srgb,var(--c) 62%,var(--tx));font-weight:600}.nuoff .nuit:not(.nust){padding-left:12px;margin-bottom:5px}
 .nuit .k{font-size:13px;color:var(--tx2);font-variant-numeric:tabular-nums;white-space:nowrap}
 .nuplus{width:28px;height:28px;display:grid;place-items:center;border-radius:50%;background:color-mix(in srgb,#f97362 16%,transparent);color:#f97362}
 
@@ -2075,7 +2077,7 @@ body.locked{overflow:hidden}body.locked .app,body.locked .fabs{visibility:hidden
 .numsel .ckch.on{background:#f97362;border-color:#f97362;color:#fff}
 .nuqa{display:flex;gap:6px;flex-wrap:wrap;margin:-6px 0 4px}
 .nuvar.on{background:color-mix(in srgb,#f97362 16%,transparent);color:#f97362;border-color:transparent}
-.numode .nuit.on{background:color-mix(in srgb,#f97362 9%,transparent)}.numode .nuit.on .nuplus{background:#f97362;color:#fff}
+.numode .nuit.on,.nulist.numode .nuit.nust.on{background:color-mix(in srgb,#f97362 9%,transparent)}.numode .nuit.on .nuplus{background:#f97362;color:#fff}
 .numul{display:flex;align-items:center;gap:10px;padding:10px 0 2px;margin-top:6px;border-top:1px solid var(--sep)}.numul[hidden]{display:none}.numul .g{flex:1;min-width:0;display:flex;flex-direction:column}.numul .g b{font-weight:600;font-size:14px}.numul .g .mu{font-size:12px}.numul .btn:disabled{opacity:.45;pointer-events:none}
 .nuqh{display:flex;align-items:center;gap:12px;margin-bottom:14px}.nuqh h3{margin:0}.nuqe{font-size:30px;width:52px;height:52px;display:grid;place-items:center;border-radius:16px;background:var(--card2)}
 .nuuseg{width:100%;margin-bottom:12px}.nuuseg button{flex:1;text-align:center}

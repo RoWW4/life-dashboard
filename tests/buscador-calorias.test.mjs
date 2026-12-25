@@ -98,3 +98,26 @@ test('en tus alimentos y los comunes, las palabras valen en cualquier orden y en
     await app.close();
   }
 });
+
+test('cada producto lleva el color de su súper, como en Compra, y sin repetirlo en el nombre', op, async () => {
+  const { app, pg } = await abre(() => [
+    { ...prod('8480000000019', 'Yogur prueba'), brands: 'Hacendado' },
+    { ...prod('2', 'Yogur natural'), brands: 'Marca', stores: 'carrefour-fr' },
+    { ...prod('3', 'Yogur sin tienda'), brands: 'Otra' }
+  ]);
+  try {
+    await pg.fill('#nuq', 'yogur');
+    await pg.waitForSelector('.nuoff [data-f]');
+    const R = await pg.$$eval('.nuoff [data-f]', L =>
+      L.map(x => [x.querySelector('.g b').textContent, x.querySelector('.nustn')?.textContent || '', x.style.getPropertyValue('--c')])
+    );
+    const col = await pg.evaluate(() => [stCol('Mercadona'), stCol('Carrefour')]);
+    assert.deepEqual(R, [
+      ['Yogur prueba', 'Mercadona', col[0]],
+      ['Yogur natural · Marca', 'Carrefour', col[1]],
+      ['Yogur sin tienda · Otra', '', '']
+    ]);
+  } finally {
+    await app.close();
+  }
+});
