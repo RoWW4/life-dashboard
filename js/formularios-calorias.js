@@ -423,11 +423,7 @@ const nuGrE = g =>
     .map(e => `<i>${e}</i>`)
     .join('');
 /* Bajo el nombre de un grupo: sus kcal y los gramos de hidratos, proteínas y grasas con su puntito de color. */
-const nuGrSub = g =>
-  (T =>
-    `<span class="nugmac"><b>${T.kcal.toLocaleString('es-ES')} kcal</b>${['c', 'p', 'g'].map(k => `<span style="--m:${NU_COL[k]}">${Math.round(T[k])} g</span>`).join('')}</span>`)(
-    nuSum(g.it)
-  );
+const nuGrSub = g => (T => nuMacs(T, `<b>${T.kcal.toLocaleString('es-ES')} kcal</b>`))(nuSum(g.it));
 /* Grupo guardado cuyos alimentos están todos apuntados en una comida (el que más lleva): {g, en (sus apuntes), resto}. */
 function nuGrIn(m, L) {
   for (const g of nuGrupos(m).sort((a, b) => b.it.length - a.it.length)) {

@@ -328,6 +328,10 @@ const nuSum = L =>
     c: 0,
     g: 0
   });
+/* Hidratos, proteínas y grasas con su puntito de color (lead = lo que va delante, p. ej. la cantidad o las kcal). */
+const nuMacG = v => (v < 10 ? Math.round(v * 10) / 10 : Math.round(v)).toLocaleString('es-ES');
+const nuMacs = (T, lead = '') =>
+  `<span class="nugmac">${lead}${['c', 'p', 'g'].map(k => `<span style="--m:${NU_COL[k]}">${nuMacG(+T[k] || 0)} g</span>`).join('')}</span>`;
 /* Cantidad en corto: «2 huevos», «150 g», «1 ración». */
 const nuQty = x => {
   if (x.u === 'g') return `${fmtN(x.q)} g`;
@@ -504,13 +508,13 @@ function nuMealCard([m, l, e, , col]) {
     gi = nuGrIn(m, L),
     xk = `nug-${nuDay}-${m}`,
     fila = x =>
-      `<button class="nuit" data-a="nued" data-i="${x.id}"><span class="e">${x.e || '🍽️'}</span><span class="g"><b>${esc(x.n)}</b><span class="mu">${nuQty(x)}</span></span><span class="k">${x.kcal} kcal</span></button>`;
+      `<button class="nuit" data-a="nued" data-i="${x.id}"><span class="e">${x.e || '🍽️'}</span><span class="g"><b>${esc(x.n)}</b>${nuMacs(x, `<em>${nuQty(x)}</em>`)}</span><span class="k">${x.kcal} kcal</span></button>`;
   return `<div class="card numeal${L.length ? '' : ' vac'}" style="--c:${col}"><div class="numh"><span class="nume">${e}</span><span class="g"><b>${l}</b><span class="mu">${L.length ? `${L.length} alimento${L.length === 1 ? '' : 's'}` : 'Sin apuntar'}</span></span>${L.length ? `<span class="nuk">${T.kcal.toLocaleString('es-ES')} <small>kcal</small></span>` : ''}<button class="nuadd" data-a="nuadd" data-i="${m}" aria-label="Añadir a ${l}">${I('plus')}</button></div>
   ${
     L.length
       ? `<div class="nuits">${
           gi
-            ? `<button class="nuit nugrow" data-a="xp" data-i="${xk}" aria-expanded="${!!exp[xk]}"><span class="e nuge n${Math.min(3, new Set(gi.g.it.map(x => x.e)).size)}">${nuGrE(gi.g)}</span><span class="g"><b>${esc(gi.g.n)}</b><span class="mu">${exp[xk] ? 'Toca para plegar' : `${gi.en.length} alimentos · toca para ver`}</span></span><span class="k">${nuSum(gi.en).kcal} kcal</span>${I(exp[xk] ? 'chevron-up' : 'chevron-down', 'sm')}</button>${exp[xk] ? `<div class="nugin">${gi.en.map(fila).join('')}</div>` : ''}`
+            ? `<button class="nuit nugrow" data-a="xp" data-i="${xk}" aria-expanded="${!!exp[xk]}"><span class="e nuge n${Math.min(3, new Set(gi.g.it.map(x => x.e)).size)}">${nuGrE(gi.g)}</span><span class="g"><b>${esc(gi.g.n)}</b>${nuMacs(nuSum(gi.en))}</span><span class="k">${nuSum(gi.en).kcal} kcal</span>${I(exp[xk] ? 'chevron-up' : 'chevron-down', 'sm')}</button>${exp[xk] ? `<div class="nugin">${gi.en.map(fila).join('')}</div>` : ''}`
             : ''
         }${(gi ? gi.resto : L)
           .map(fila)
