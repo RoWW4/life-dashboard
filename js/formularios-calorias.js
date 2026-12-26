@@ -416,9 +416,35 @@ function nuPut(x, nuevo) {
    apuntes sin id ni comida. Cada grupo sale solo en su comida y se añade entero con un toque. */
 const nuGrupos = m =>
   (Array.isArray(NU().grupos) ? NU().grupos : []).filter(g => g && g.id && Array.isArray(g.it) && g.it.length && (!m || g.m === m));
-const nuGrK = g => nuSum(g.it).kcal.toLocaleString('es-ES');
+/* Dibujos de un grupo: los de sus alimentos, primero los que más calorías tienen (hasta 3, sin repetir). */
+const nuGrE = g =>
+  [...new Set([...g.it].sort((a, b) => (b.kcal || 0) - (a.kcal || 0)).map(x => x.e || '🍽️'))]
+    .slice(0, 3)
+    .map(e => `<i>${e}</i>`)
+    .join('');
+/* Bajo el nombre de un grupo: sus kcal y los gramos de hidratos, proteínas y grasas con su puntito de color. */
+const nuGrSub = g =>
+  (T =>
+    `<span class="nugmac"><b>${T.kcal.toLocaleString('es-ES')} kcal</b>${['c', 'p', 'g'].map(k => `<span style="--m:${NU_COL[k]}">${Math.round(T[k])} g</span>`).join('')}</span>`)(
+    nuSum(g.it)
+  );
+/* Grupo guardado cuyos alimentos están todos apuntados en una comida (el que más lleva): {g, en (sus apuntes), resto}. */
+function nuGrIn(m, L) {
+  for (const g of nuGrupos(m).sort((a, b) => b.it.length - a.it.length)) {
+    const libre = [...L],
+      en = [];
+    if (
+      g.it.every(x => {
+        const i = libre.findIndex(y => nt(y.n) === nt(x.n));
+        return i >= 0 && en.push(libre.splice(i, 1)[0]);
+      })
+    )
+      return { g, en, resto: libre };
+  }
+  return null;
+}
 const nuGrRow = g =>
-  `<div class="nugr"><button class="nuit" data-g="${esc(g.id)}"><span class="e">${(NU_MEAL.find(x => x[0] === g.m) || [])[2] || '🍽️'}</span><span class="g"><b>${esc(g.n)}</b><span class="mu">${nuGrK(g)} kcal · ${esc(cap(g.it.map(x => x.n).join(', ')))}</span></span><span class="nuplus">${I('plus', 'sm')}</span></button><button class="ib" data-ge="${esc(g.id)}" aria-label="Editar ${esc(g.n)}">${I('pencil', 'sm')}</button></div>`;
+  `<div class="nugr"><button class="nuit" data-g="${esc(g.id)}"><span class="e nuge n${Math.min(3, new Set(g.it.map(x => x.e)).size)}">${nuGrE(g)}</span><span class="g"><b>${esc(g.n)}</b>${nuGrSub(g)}</span><span class="nuplus">${I('plus', 'sm')}</span></button><button class="ib" data-ge="${esc(g.id)}" aria-label="Editar ${esc(g.n)}">${I('pencil', 'sm')}</button></div>`;
 /* Añade todos los alimentos de un grupo al día que se está viendo (en su comida). */
 function nuPutGrupo(gid) {
   const g = nuGrupos().find(x => x.id === gid);

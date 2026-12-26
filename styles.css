@@ -2460,3 +2460,13 @@ body.locked{overflow:hidden}body.locked .app,body.locked .fabs{visibility:hidden
 .entlibk{flex:0 0 26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:700;background:var(--bg2);color:var(--mu)}.entlibr.on .entlibk{background:var(--ac);color:#fff}
 .entlibb{position:sticky;bottom:-20px;background:var(--el);padding:10px 0 4px;margin-top:8px;border-top:1px solid var(--bd)}.entlibb .entfl{margin-top:0}.entlibres{font-size:13px;margin:8px 0 4px}
 .entcoach{display:flex;gap:8px;align-items:flex-start;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--ac) 10%,transparent);font-size:13.5px;line-height:1.4;color:var(--tx)}.entcoach .i{flex:0 0 auto;color:var(--ac);margin-top:2px}
+
+/* Grupos de alimentos: dibujos de sus alimentos superpuestos, kcal y macros, y grupo plegado en la tarjeta de la comida. */
+.nuge{position:relative;display:inline-block;width:34px;height:28px;flex-shrink:0}.nuge i{position:absolute;font-style:normal;font-size:15px;line-height:1;filter:drop-shadow(0 1px 1px rgba(0,0,0,.35))}
+.nuge.n1 i{font-size:20px;left:7px;top:4px}.nuge.n2 i:nth-child(1){left:2px;top:2px;font-size:17px}.nuge.n2 i:nth-child(2){left:16px;top:11px}
+.nuge.n3 i:nth-child(1){left:0;top:1px;font-size:17px}.nuge.n3 i:nth-child(2){left:17px;top:0}.nuge.n3 i:nth-child(3){left:11px;top:13px}
+.nuit .e.nuge{width:34px;font-size:inherit}
+.nugmac{display:flex;align-items:center;gap:9px;font-size:12px;color:var(--mu)}.nuit .g .nugmac b{color:var(--tx2);font-weight:600;font-size:12px}.nugmac span{display:inline-flex;align-items:center;gap:4px}.nugmac span:before{content:'';width:6px;height:6px;border-radius:50%;background:var(--m)}
+.nuits .nuit.nugrow .g b{font-weight:600;color:var(--tx)}.nugrow>svg{color:var(--mu);flex-shrink:0}
+.nugin{margin:0 0 4px 14px;padding-left:12px;border-left:2px solid color-mix(in srgb,var(--c) 45%,transparent)}.nugin .nuit{padding:7px 2px}.nugin .nuit+.nuit{border-top:1px solid var(--sep)}
+.nugin+.nuit,.nugrow+.nuit{border-top:1px solid var(--sep)}
