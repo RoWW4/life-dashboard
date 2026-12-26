@@ -81,12 +81,21 @@ function savSnaps(manual = (savGet() && savGet().snaps) || [], daily = SAVD, tx 
   if (!out.length && L[0] !== D[0]) L.unshift(D[0]);
   let prev = out.length ? out[out.length - 1].d : null;
   L.forEach(x => {
-    const dep = prev === null ? x.bal : moves.filter(t => t.d > prev && t.d <= x.d).reduce((a, t) => a + t.amt, 0);
-    out.push({ id: 'auto:' + x.d, d: x.d, bal: x.bal, dep: Math.round(dep * 100) / 100, auto: true });
+    const mv = prev === null ? [] : moves.filter(t => t.d > prev && t.d <= x.d),
+      dep = prev === null ? x.bal : mv.reduce((a, t) => a + t.amt, 0);
+    out.push({ id: 'auto:' + x.d, d: x.d, bal: x.bal, dep: Math.round(dep * 100) / 100, auto: true, mv });
     prev = x.d;
   });
   return out;
 }
+/* Filas de «Apuntes», de la más reciente a la más antigua: cada aportación o retirada del banco va con su propia fecha,
+   aparte del saldo (que lleva la del último día sincronizado). */
+const savRows = L =>
+  [...L].reverse().flatMap(x => {
+    if (!(x.mv || []).some(t => t.d !== x.d)) return [x];
+    const mv = [...x.mv].sort((a, b) => b.d.localeCompare(a.d));
+    return [{ ...x, dep: 0 }, ...mv.map(t => ({ id: t.id, d: t.d, dep: t.amt, auto: true, mov: true }))];
+  });
 /* % anual bruto que se aplica un día concreto (el nuevo desde from2, si lo hay). */
 const savRate = (s, d) => (s.rate2 != null && s.from2 && d >= s.from2 ? s.rate2 : s.rate || 0) / 100;
 /* Suma de los tipos diarios (rate/365) de n días seguidos desde d: interés bruto = saldo × esto. */
@@ -297,12 +306,10 @@ function savCard(k) {
     <h4 class="savh">Apuntes</h4>
     ${fold(
       'sav',
-      [...st.L]
-        .reverse()
-        .map(
-          x =>
-            `<div class="row">${x.dep ? tile(x.dep > 0 ? 'arrow-down-left' : 'arrow-up-right', x.dep > 0 ? 'var(--ok)' : 'var(--wa)') : tile(x.auto ? 'landmark' : 'pencil', 'var(--ac)')}<span class="g">${fd(x.d)}${x.dep ? ` <span class="chip">${x.dep > 0 ? 'Aportación +' : 'Retirada −'}${money(eur(Math.abs(x.dep)))}</span>` : ''}</span><b class="amt">${money(eur(x.bal))}</b>${x.auto ? `<span class="ib" title="Del banco">${I('landmark', 'sm')}</span>` : `<button class="ib" data-a="savdel" ${dk} data-i="${x.id}" aria-label="Eliminar apunte">${I('x')}</button>`}</div>`
-        ),
+      savRows(st.L).map(
+        x =>
+          `<div class="row">${x.dep ? tile(x.dep > 0 ? 'arrow-down-left' : 'arrow-up-right', x.dep > 0 ? 'var(--ok)' : 'var(--wa)') : tile(x.auto ? 'landmark' : 'pencil', 'var(--ac)')}<span class="g">${fd(x.d)}${x.dep ? ` <span class="chip">${x.dep > 0 ? 'Aportación +' : 'Retirada −'}${money(eur(Math.abs(x.dep)))}</span>` : ''}</span>${x.mov ? '' : `<b class="amt">${money(eur(x.bal))}</b>`}${x.auto ? `<span class="ib" title="Del banco">${I('landmark', 'sm')}</span>` : `<button class="ib" data-a="savdel" ${dk} data-i="${x.id}" aria-label="Eliminar apunte">${I('x')}</button>`}</div>`
+      ),
       2
     )}`
     : empty('Aún no hay apuntes.');

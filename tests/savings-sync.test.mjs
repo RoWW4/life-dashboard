@@ -145,7 +145,7 @@ test('clasificación de los movimientos de ahorro', () => {
 // savSnaps tal cual está en la app (se extrae de js/vistas/inversiones.js).
 const src = readFileSync('js/vistas/inversiones.js', 'utf8');
 const fn = src.slice(src.indexOf('function savSnaps'), src.indexOf('\nfunction savStats'));
-const { savSnaps } = vm.runInNewContext(`const S = { sav: null }, SAVD = [], SAVT = [];\n${fn}\n;({ savSnaps });`);
+const { savSnaps, savRows } = vm.runInNewContext(`const S = { sav: null }, SAVD = [], SAVT = [];\n${fn}\n;({ savSnaps, savRows });`);
 const strip = L => JSON.parse(JSON.stringify(L.map(({ d, bal, dep, auto }) => ({ d, bal, dep, auto: !!auto }))));
 
 test('Inversiones: sin datos automáticos se usan solo los apuntes a mano', () => {
@@ -177,4 +177,11 @@ test('Inversiones: sin apuntes a mano, el primer saldo automático cuenta como a
     { d: '2026-11-01', bal: 500, dep: 500, auto: true },
     { d: '2026-11-03', bal: 600, dep: 100, auto: true },
     { d: '2026-12-01', bal: 602, dep: 0, auto: true }]);
+});
+
+test('Inversiones: cada aportación sale con su fecha, no con la del último saldo', () => {
+  const D = [{ d: '2026-11-11', bal: 500 }, { d: '2026-11-19', bal: 600 }, { d: '2026-11-26', bal: 600 }];
+  const T = [{ id: 'a', d: '2026-11-11', amt: 500, kind: 'aporte' }, { id: 'b', d: '2026-11-19', amt: 100, kind: 'aporte' }];
+  assert.deepEqual(savRows(savSnaps([], D, T)).map(x => [x.d, x.dep, x.bal ?? null]).join('|'),
+    '2026-11-26,0,600|2026-11-19,100,|2026-11-11,500,500');
 });
