@@ -14,6 +14,8 @@ Object.assign(A, {
   },
   nuadd: m => nuAdd(m || undefined),
   nugsave: m => nuGrupoForm(m),
+  nugedit: i => nuGrupoForm(null, i),
+  nugrupos: () => nuGrLista(),
   nugput: i => nuPutGrupo(i),
   nuobj: () => nuObjForm(),
   nupesos: () => nuPesoLista(),

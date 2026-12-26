@@ -523,7 +523,7 @@ function nuMealCard([m, l, e, , col]) {
     L.length
       ? `<div class="nuits">${
           gi
-            ? `<button class="nuit nugrow" data-a="xp" data-i="${xk}" aria-expanded="${!!exp[xk]}"><span class="e nuge n${Math.min(3, new Set(gi.g.it.map(x => x.e)).size)}">${nuGrE(gi.g)}</span><span class="g"><b>${esc(gi.g.n)}</b>${nuMacs(nuSum(gi.en))}</span><span class="k">${nuSum(gi.en).kcal} kcal</span>${I(exp[xk] ? 'chevron-up' : 'chevron-down', 'sm')}</button>${exp[xk] ? `<div class="nugin">${gi.en.map(fila).join('')}</div>` : ''}`
+            ? `<button class="nuit nugrow" data-a="xp" data-i="${xk}" aria-expanded="${!!exp[xk]}"><span class="e nuge n${Math.min(3, new Set(gi.g.it.map(x => x.e)).size)}">${nuGrE(gi.g)}</span><span class="g"><b>${esc(gi.g.n)}</b>${nuMacs(nuSum(gi.en))}</span><span class="k">${nuSum(gi.en).kcal} kcal</span>${I(exp[xk] ? 'chevron-up' : 'chevron-down', 'sm')}</button>${exp[xk] ? `<div class="nugin">${gi.en.map(fila).join('')}<button class="nuged" data-a="nugedit" data-i="${esc(gi.g.id)}">${I('pencil', 'sm')} Editar grupo</button></div>` : ''}`
             : ''
         }${(gi ? gi.resto : L)
           .map(fila)
@@ -541,6 +541,11 @@ function nuMealCard([m, l, e, , col]) {
           )
           .join('')
   }</div>`;
+}
+/* Fila «Mis grupos» debajo de las comidas: abre la lista para verlos, editarlos o crear uno nuevo. */
+function nuGrBtn() {
+  const n = nuGrupos().length;
+  return `<button class="card nugbtn" data-a="nugrupos"><span class="ic">🧺</span><span class="g"><b>Mis grupos</b><span class="mu">${n ? `${n} guardado${n === 1 ? '' : 's'} · Edítalos o crea uno nuevo` : 'Guarda lo que comes a menudo para añadirlo de un toque'}</span></span>${I('chevron-right')}</button>`;
 }
 /* Últimos 7 días: barras de calorías frente al objetivo y la media de los días apuntados. */
 function nuWeek(o) {
@@ -676,6 +681,6 @@ function vCalorias() {
   return `<div class="nucols"><div class="nudnav"><button class="ib" data-a="nuday" data-i="${addD(nuDay, -1)}" aria-label="Día anterior">${I('chevron-left')}</button><b>${nuDayTxt(nuDay)}</b><button class="ib" data-a="nuday" data-i="${addD(nuDay, 1)}" aria-label="Día siguiente" ${nuDay >= TD() ? 'disabled' : ''}>${I('chevron-right')}</button></div><div class="nul">
   ${o.kcal ? '' : `<button class="card nuset" data-a="nuobj"><span class="e">🎯</span><span class="g"><b>Pon tu objetivo de calorías</b><span class="mu">Con tu edad, altura, peso y actividad te calculo cuánto comer y el reparto de proteínas, hidratos y grasas.</span></span>${I('chevron-right')}</button>`}
   ${nuHero(T, o)}<div class="nuwd">${nuWeek(o)}${nuPeso()}</div></div>
-  <div class="nur"><div class="numeals">${NU_MEAL.map(nuMealCard).join('')}</div>
+  <div class="nur"><div class="numeals">${NU_MEAL.map(nuMealCard).join('')}${nuGrBtn()}</div>
   <div class="nuwm">${nuWeek(o)}${nuPeso()}</div></div></div>`;
 }

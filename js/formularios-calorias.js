@@ -101,16 +101,18 @@ const nuPal = q => {
 const nuRaiz = w => (w.length > 4 && /[lnrdz]es$/.test(w) ? w.slice(0, -2) : w.length > 3 && w.endsWith('s') ? w.slice(0, -1) : w);
 const nuHit = (n, W) => (x => W.every(w => x.includes(nuRaiz(w))))(nt(n));
 
-/* Ventana «Añadir»: m = comida. Con «Varios» se marcan varios alimentos y se añaden juntos con su cantidad de partida. */
-function nuAdd(m = nuMealNow()) {
+/* Ventana «Añadir»: m = comida. Con «Varios» se marcan varios alimentos y se añaden juntos con su cantidad de partida.
+   pick = función: se elige un alimento para un grupo (sin comidas, grupos ni atajos) y se le pasa el apunte en vez de guardarlo. */
+function nuAdd(m = nuMealNow(), pick) {
   let meal = m,
     q = '',
     multi = false;
   const sel = new Map(); // nombre → alimento marcado (en «Varios»)
-  const o = modal(`<div class="nuaddh"><h3>Añadir</h3><button class="ib" data-close aria-label="Cerrar">${I('x')}</button></div>
-    <div class="ckchs numsel">${NU_MEAL.map(([k, l, e]) => `<button class="ckch${k === meal ? ' on' : ''}" data-m="${k}">${e} ${l}</button>`).join('')}</div>
+  const o =
+    modal(`<div class="nuaddh"><h3>${pick ? 'Añadir al grupo' : 'Añadir'}</h3><button class="ib" data-close aria-label="Cerrar">${I('x')}</button></div>
+    ${pick ? '' : `<div class="ckchs numsel">${NU_MEAL.map(([k, l, e]) => `<button class="ckch${k === meal ? ' on' : ''}" data-m="${k}">${e} ${l}</button>`).join('')}</div>`}
     <div class="cksrch2">${I('search', 'sm')}<input id="nuq" type="search" placeholder="Buscar alimento" autocomplete="off" aria-label="Buscar alimento"></div>
-    <div class="nuqa">${SCAN_OK ? `<button class="btn ghost sm" data-x="scan">${I('scan-barcode', 'sm')} Escanear</button>` : ''}<button class="btn ghost sm" data-x="rap">${I('flame', 'sm')} Rápido</button><button class="btn ghost sm" data-x="new">${I('plus', 'sm')} Crear alimento</button><button class="btn ghost sm nuvar" data-x="multi" aria-pressed="false">${I('list-checks', 'sm')} Varios</button></div>
+    ${pick ? '' : `<div class="nuqa">${SCAN_OK ? `<button class="btn ghost sm" data-x="scan">${I('scan-barcode', 'sm')} Escanear</button>` : ''}<button class="btn ghost sm" data-x="rap">${I('flame', 'sm')} Rápido</button><button class="btn ghost sm" data-x="new">${I('plus', 'sm')} Crear alimento</button><button class="btn ghost sm nuvar" data-x="multi" aria-pressed="false">${I('list-checks', 'sm')} Varios</button><button class="btn ghost sm" data-x="grp">${I('layers', 'sm')} Grupos</button></div>`}
     <div class="nulist"></div>
     <div class="numul" hidden><span class="g"><b></b><span class="mu"></span></span><button class="btn" data-x="addmul">Añadir</button></div>`);
   o.querySelector('.dlg').classList.add('nudlg');
@@ -140,7 +142,7 @@ function nuAdd(m = nuMealNow()) {
   const paint = () => {
     const k = nt(q).trim(),
       rec = nuRecent(meal),
-      gr = nuGrupos(meal),
+      gr = pick ? [] : nuGrupos(meal),
       mis = NU().mis,
       tab = NU_FOOD.map(nuFromTab);
     byId.clear();
@@ -253,7 +255,7 @@ function nuAdd(m = nuMealNow()) {
         sel.has(k) ? sel.delete(k) : sel.set(k, f);
         return mark();
       }
-      return f && f.off ? nuQtyForm(nuOffSave(f), meal) : nuQtyForm(f, meal);
+      return f && f.off ? nuQtyForm(nuOffSave(f), meal, null, pick) : nuQtyForm(f, meal, null, pick);
     }
     const x = (e.target.closest('[data-x]') || {}).dataset?.x;
     if (x === 'multi') {
@@ -269,6 +271,7 @@ function nuAdd(m = nuMealNow()) {
       o.querySelector('.nuoff').innerHTML = OFF_ESP;
       return offGo(true);
     }
+    if (x === 'grp') return nuGrLista(() => nuAdd(meal));
     if (x === 'rap') nuQuick(meal);
     if (x === 'new') nuFoodForm(meal, q);
     if (x === 'scan') nuScan(meal);
@@ -298,8 +301,9 @@ const nuMealPick = (o, e, set) => {
   o.querySelectorAll('[data-m]').forEach(b => (b.classList.toggle('on', b === mb), b.setAttribute('aria-pressed', b === mb)));
   return true;
 };
-/* Cantidad: se elige la ración (1 huevo, capa fina, plato pequeño…) o gramos, y cuántas. ed = apunte que se edita. */
-function nuQtyForm(f, meal, ed) {
+/* Cantidad: se elige la ración (1 huevo, capa fina, plato pequeño…) o gramos, y cuántas. ed = apunte que se edita.
+   pick = función: el apunte es para un grupo (se le pasa en vez de guardarlo en el día). */
+function nuQtyForm(f, meal, ed, pick) {
   if (!f) return;
   // Alimento tuyo (creado o de supermercado): su ración se puede ajustar.
   const mf = [f.id, f.last && f.last.fid, ed && ed.fid].map(i => (/^m-/.test(i || '') ? nuFood(i) : null)).find(Boolean);
@@ -307,14 +311,14 @@ function nuQtyForm(f, meal, ed) {
   let { P, pi, qv } = nuDefQ(f, ed || f.last);
   const k1 = g => Math.round((f.b[0] * g) / 100);
   const o =
-    modal(`<div class="nuqh"><span class="nuqe">${f.e || '🍽️'}</span><div><h3>${esc(f.n)}</h3>${ed ? '' : `<span class="mu">${NU_MEAL.find(x => x[0] === meal)[1]}</span>`}</div></div>
-    ${ed ? `<h4 class="ckgh2 nuqt">En qué comida</h4>${nuMealChips(meal)}` : ''}
+    modal(`<div class="nuqh"><span class="nuqe">${f.e || '🍽️'}</span><div><h3>${esc(f.n)}</h3>${ed || pick ? '' : `<span class="mu">${NU_MEAL.find(x => x[0] === meal)[1]}</span>`}</div></div>
+    ${ed && !pick ? `<h4 class="ckgh2 nuqt">En qué comida</h4>${nuMealChips(meal)}` : ''}
     <h4 class="ckgh2 nuqt">¿Cuánto?</h4>
     <div class="nupo">${P.map(([un, g, ap], i) => `<button data-p="${i}" class="${i === pi ? 'on' : ''}"><b>${esc(cap(un))}</b><span>${ap ? '≈ ' : ''}${fmtN(g)} g · ${k1(g)} kcal</span></button>`).join('')}<button data-p="-1" class="${pi < 0 ? 'on' : ''}"><b>En gramos</b><span>${k1(100)} kcal / 100 g</span></button></div>
     <div class="nuapx"></div>${mf ? `<button class="link nuajr" data-x="ajr">${I('pencil', 'sm')} Ajustar ración (lo que pone el paquete)</button>` : ''}
     <div class="nuqrow"><button class="ib" data-s="-1" aria-label="Menos">${I('minus')}</button><div class="nuqin"><input id="nuqv" class="in" type="number" inputmode="decimal" min="0" step="any" value="${qv}" aria-label="Cantidad"><span class="nuqu"></span></div><button class="ib" data-s="1" aria-label="Más">${I('plus')}</button></div>
     <div class="nuqres"></div>
-    <div class="acts">${ed ? `<button class="btn ghost" data-x="del" style="color:var(--er)">${I('trash-2', 'sm')} Quitar</button>` : ''}<span class="sp"></span><button class="btn ghost" data-close>Cancelar</button><button class="btn" id="ok">${ed ? 'Guardar' : 'Añadir'}</button></div>`);
+    <div class="acts">${ed && !pick ? `<button class="btn ghost" data-x="del" style="color:var(--er)">${I('trash-2', 'sm')} Quitar</button>` : ''}<span class="sp"></span><button class="btn ghost" data-close>Cancelar</button><button class="btn" id="ok">${ed ? 'Guardar' : 'Añadir'}</button></div>`);
   const inp = o.querySelector('#nuqv'),
     res = o.querySelector('.nuqres'),
     lab = o.querySelector('.nuqu'),
@@ -360,14 +364,15 @@ function nuQtyForm(f, meal, ed) {
     }
     if (e.target.closest('[data-x="ajr"]'))
       nuRacForm(mf, pi >= 0 && P[pi][2] ? P[pi] : null, () =>
-        nuQtyForm({ ...f, ...mf, id: f.id, last: null }, meal, ed && { ...ed, un: mf.un, uw: mf.uw, u: 'ud', q: 1 })
+        nuQtyForm({ ...f, ...mf, id: f.id, last: null }, meal, ed && { ...ed, un: mf.un, uw: mf.uw, u: 'ud', q: 1 }, pick)
       );
   });
   o.querySelector('#ok').onclick = () => {
     const n = val();
     if (!n) return toast('Pon una cantidad');
-    nuPut(nuMkX(f, meal, n, cur(), ed), !ed);
+    const x = nuMkX(f, meal, n, cur(), ed);
     document.querySelectorAll('.ov').forEach(v => v.remove());
+    pick ? pick(x) : nuPut(x, !ed);
   };
   setTimeout(() => (inp.focus(), inp.select()), 50);
 }
@@ -446,48 +451,99 @@ function nuPutGrupo(gid) {
   const g = nuGrupos().find(x => x.id === gid);
   if (g) nuPutMany(g.it.map(x => ({ ...x, id: id(), m: g.m })));
 }
-/* Guardar lo apuntado en una comida como grupo (m = comida) o editar un grupo (gid): nombre y qué alimentos lleva.
-   back = qué abrir al terminar (p. ej. volver a «Añadir»). */
+/* Guardar lo apuntado en una comida como grupo (m = comida) o editar un grupo (gid). back = qué abrir al terminar. */
 function nuGrupoForm(m, gid, back) {
+  const g = gid && nuGrupos().find(x => x.id === gid),
+    L = g ? g.it : nuDayL(nuDay).filter(x => x.m === m);
+  if (!g && !L.length) return;
+  nuGrEd({ n: g ? g.n : '', m: g ? g.m : m, it: L.map(({ m: _m, ...x }) => ({ ...x, id: id() })) }, g ? g.id : '', back);
+}
+/* Ventana «Mis grupos»: todos los grupos por comida; tocar uno (o el lápiz) lo edita, y abajo se crea uno nuevo. */
+function nuGrLista(back) {
+  const G = nuGrupos(),
+    vuelve = () => nuGrLista(back);
+  const o = modal(`<div class="nuaddh"><h3>Mis grupos</h3><button class="ib" data-close aria-label="Cerrar">${I('x')}</button></div>
+    ${
+      G.length
+        ? NU_MEAL.map(([k, l, e]) =>
+            (L => (L.length ? `<h4 class="ckgh2">${e} ${l}</h4>${L.map(nuGrLRow).join('')}` : ''))(G.filter(g => g.m === k))
+          ).join('')
+        : '<p class="mu cksm">Aún no tienes grupos. Un grupo junta los alimentos que sueles comer juntos (tu batido, tus tostadas…) para añadirlos de un toque.</p>'
+    }
+    <button class="nugnew" data-x="new">${I('plus', 'sm')} Nuevo grupo</button>
+    ${back ? `<div class="acts"><button class="btn ghost" data-x="back">${I('chevron-left', 'sm')} Volver</button></div>` : ''}`);
+  o.addEventListener('click', e => {
+    const ge = e.target.closest('[data-ge]');
+    if (ge) return nuGrupoForm(null, ge.dataset.ge, vuelve);
+    const x = (e.target.closest('[data-x]') || {}).dataset?.x;
+    if (x === 'new') nuGrEd({ n: '', m: nuMealNow(), it: [] }, '', vuelve);
+    if (x === 'back') back();
+  });
+}
+const nuGrLRow = g =>
+  `<div class="nugr"><button class="nuit" data-ge="${esc(g.id)}"><span class="e nuge n${Math.min(3, new Set(g.it.map(x => x.e)).size)}">${nuGrE(g)}</span><span class="g"><b>${esc(g.n)}</b>${nuGrSub(g)}</span></button><button class="ib" data-ge="${esc(g.id)}" aria-label="Editar ${esc(g.n)}">${I('pencil', 'sm')}</button></div>`;
+/* Crear o editar un grupo: d = borrador {n, m, it} (it con id de trabajo), gid = el grupo que se edita ('' si es nuevo).
+   Para añadir un alimento o cambiar su cantidad se abre otra ventana, que al terminar vuelve aquí con el borrador. */
+function nuGrEd(d, gid, back) {
   const s = NU(),
     g = gid && nuGrupos().find(x => x.id === gid),
-    L = g ? g.it : nuDayL(nuDay).filter(x => x.m === m),
-    meal = g ? g.m : m,
-    ml = (NU_MEAL.find(x => x[0] === meal) || [])[1] || '';
-  if (!L.length) return;
-  const o = modal(`<h3>${g ? 'Editar grupo' : 'Guardar como grupo'}</h3><div class="fs">
-    <label>Nombre <input id="gn" class="in" value="${g ? esc(g.n) : ''}" placeholder="Por ejemplo: ${esc(ml)} de tostadas" autocomplete="off"></label>
-    <div><div class="mu cksm" style="margin-bottom:6px">Alimentos del grupo</div>${L.map((x, i) => `<label class="chk nugck"><input type="checkbox" class="ck" data-k="${i}" checked> <span>${x.e || '🍽️'} ${esc(x.n)} <span class="mu">· ${nuQty(x)} · ${x.kcal} kcal</span></span></label>`).join('')}</div>
-    <p class="mu cksm nugt"></p></div>
+    otra = () => nuGrEd(d, gid, back),
+    done = () => (back ? back() : document.querySelectorAll('.ov').forEach(v => v.remove()));
+  const o =
+    modal(`<div class="nuaddh"><h3>${g ? 'Editar grupo' : 'Nuevo grupo'}</h3><button class="ib" data-close aria-label="Cerrar">${I('x')}</button></div><div class="fs">
+    <label>Nombre <input id="gn" class="in" value="${esc(d.n)}" placeholder="Por ejemplo: Batido de proteínas" autocomplete="off"></label>
+    <div><div class="mu cksm">Sale en</div>${nuMealChips(d.m)}</div>
+    <div><div class="mu cksm">Alimentos</div><div class="nugel">${d.it
+      .map(
+        x =>
+          `<div class="nuger"><span class="e">${x.e || '🍽️'}</span><span class="g"><b>${esc(x.n)}</b>${nuMacs(x)}</span>${x.b ? `<button class="nugq" data-q="${esc(x.id)}" aria-label="Cambiar la cantidad de ${esc(x.n)}">${nuQtyC(x)}</button>` : `<span class="nugq off">${x.kcal} kcal</span>`}<button class="ib" data-del="${esc(x.id)}" aria-label="Quitar ${esc(x.n)}">${I('x', 'sm')}</button></div>`
+      )
+      .join('')}<button class="nugadd" data-x="add">${I('plus', 'sm')} Añadir alimento</button></div></div>
+    ${d.it.length ? (T => `<div class="nugtot"><b>${T.kcal.toLocaleString('es-ES')} kcal</b>${nuMacs(T)}</div>`)(nuSum(d.it)) : ''}</div>
     <div class="acts">${g ? `<button class="btn ghost danger" data-x="del">${I('trash-2', 'sm')} Borrar</button>` : ''}<span class="sp"></span><button class="btn ghost" data-close>Cancelar</button><button class="btn" id="ok">Guardar</button></div>`);
-  const pick = () => L.filter((_, i) => o.querySelector(`[data-k="${i}"]`).checked);
-  const tot = () =>
-    (o.querySelector('.nugt').textContent = pick().length
-      ? `Saldrá en ${ml} · ${pick().length} alimento${pick().length === 1 ? '' : 's'} · ${nuSum(pick()).kcal.toLocaleString('es-ES')} kcal`
-      : 'Marca al menos un alimento');
-  tot();
-  o.addEventListener('change', tot);
-  if (!g) setTimeout(() => o.querySelector('#gn').focus(), 50);
-  const done = () => (back ? back() : document.querySelectorAll('.ov').forEach(v => v.remove()));
+  o.querySelector('#gn').addEventListener('input', e => (d.n = e.target.value));
+  if (!d.n) setTimeout(() => o.querySelector('#gn').focus(), 50);
   o.addEventListener('click', e => {
-    if ((e.target.closest('[data-x]') || {}).dataset?.x !== 'del') return;
-    const i = s.grupos.indexOf(g);
-    s.grupos.splice(i, 1);
-    ch();
-    done();
-    toast(`Borrado: ${g.n}`, () => {
-      s.grupos.splice(i, 0, g);
+    if (nuMealPick(o, e, v => (d.m = v))) return;
+    const del = e.target.closest('[data-del]');
+    if (del) {
+      d.it = d.it.filter(x => x.id !== del.dataset.del);
+      return otra();
+    }
+    const qb = e.target.closest('[data-q]');
+    if (qb) {
+      const x = d.it.find(y => y.id === qb.dataset.q);
+      return nuQtyForm({ un: x.un, uw: x.uw, ...(nuFood(x.fid) || {}), id: x.fid || x.id, n: x.n, e: x.e, b: x.b }, d.m, x, y => {
+        d.it = d.it.map(z => (z.id === x.id ? y : z));
+        otra();
+      });
+    }
+    const x = (e.target.closest('[data-x]') || {}).dataset?.x;
+    if (x === 'add')
+      nuAdd(d.m, y => {
+        d.it.push(y);
+        otra();
+      });
+    if (x === 'del') {
+      const i = s.grupos.indexOf(g);
+      s.grupos.splice(i, 1);
       ch();
-    });
+      done();
+      toast(`Borrado: ${g.n}`, () => {
+        s.grupos.splice(i, 0, g);
+        ch();
+      });
+    }
   });
   o.querySelector('#ok').onclick = () => {
-    const n = o.querySelector('#gn').value.trim(),
-      it = pick().map(({ id: _i, m: _m, ...r }) => r);
+    const n = d.n.trim(),
+      it = d.it.map(({ id: _i, m: _m, ...r }) => r),
+      ml = (NU_MEAL.find(x => x[0] === d.m) || [])[1] || '';
     if (!n) return toast('Pon un nombre al grupo');
-    if (!it.length) return toast('Marca al menos un alimento');
+    if (!it.length) return toast('Añade al menos un alimento');
     if (!Array.isArray(s.grupos)) s.grupos = [];
-    if (g) Object.assign(g, { n: cap(n), it });
-    else s.grupos.push({ id: id(), n: cap(n), m: meal, it });
+    if (g) Object.assign(g, { n: cap(n), m: d.m, it });
+    else s.grupos.push({ id: id(), n: cap(n), m: d.m, it });
     ch();
     done();
     toast(g ? 'Grupo guardado' : `Guardado · Saldrá al añadir en ${ml}`);
