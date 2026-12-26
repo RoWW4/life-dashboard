@@ -93,6 +93,15 @@ async function syncOne(CONN) {
       }
     }
 
+    // Al volver a conectar, el banco da otro identificador a la cuenta y los ids cambian: los movimientos ya guardados
+    // con el id antiguo (misma fecha e importe) no se guardan otra vez. Se cuentan, para no perder dos iguales del mismo día.
+    const seenN = rows.size, old = {}, had = new Set(), key = r => `${r.booking_date}|${(+r.amount).toFixed(2)}`;
+    if (rows.size) for (const r of await sb(`savings_tx?user_id=eq.${uid()}&conn=eq.${CONN}&booking_date=gte.${from}&select=id,booking_date,amount`)) {
+      if (rows.has(r.id)) had.add(r.id); // ya guardado con este mismo id: solo se actualiza
+      else old[key(r)] = (old[key(r)] || 0) + 1;
+    }
+    for (const [id, r] of rows) if (!had.has(id) && old[key(r)]) { old[key(r)]--; rows.delete(id); }
+
     // merge-duplicates: si se mejora la clasificación, los ya guardados se corrigen en la siguiente sincronización.
     if (rows.size) await sb('savings_tx?on_conflict=id', { method: 'POST', body: [...rows.values()], prefer: 'resolution=merge-duplicates,return=minimal' });
     const bal = total === null ? null : { balance: total.toFixed(2), balance_type: btype, balance_at: new Date().toISOString() };
@@ -102,9 +111,9 @@ async function syncOne(CONN) {
     });
     await setStatus({ last_sync: new Date().toISOString(), last_error: null, fail_count: 0, valid_until: (sess.access && sess.access.valid_until) || st.valid_until, ...(bal || {}) }, CONN);
     const k = Object.entries(kinds).map(([a, n]) => `${n} ${a}`).join(', ') || 'ninguno';
-    await log('INFO', 'savings-sync', 'Sincronización correcta', { func: 'main', detail: `${CONN}: ${rows.size} movimientos (${k})${bal ? '' : ', sin saldo'} · campos: ${[...fields].sort().join(',')}` });
+    await log('INFO', 'savings-sync', 'Sincronización correcta', { func: 'main', detail: `${CONN}: ${seenN} movimientos (${k})${bal ? '' : ', sin saldo'} · campos: ${[...fields].sort().join(',')}` });
     // En el resumen de GitHub (público) solo cuentas y tipos, nunca importes ni conceptos.
-    summary(`## ✅ Ahorro sincronizado (${CONN})\n\n${rows.size} movimientos revisados desde ${from}: ${k}.` +
+    summary(`## ✅ Ahorro sincronizado (${CONN})\n\n${seenN} movimientos revisados desde ${from}: ${k}.` +
       (bal ? `\n\nSaldo del día guardado (tipo ${btype}).` : '\n\nEl banco no dio el saldo: se mantiene el último.'));
   } catch (e) {
     // Permiso anulado por el banco aunque Enable Banking aún lo dé por bueno (p. ej. al dar otro permiso el mismo día):

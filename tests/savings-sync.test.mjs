@@ -15,7 +15,7 @@ import { savKind } from '../scripts/eb.mjs';
 const { privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
 const PEM = privateKey.export({ type: 'pkcs8', format: 'pem' });
 
-async function run({ status = [{ session_id: 'sesion', last_sync: null, fail_count: 0 }], txErr = false, noAcc = false, balExp = false, conns = 'trade-republic' } = {}) {
+async function run({ status = [{ session_id: 'sesion', last_sync: null, fail_count: 0 }], txErr = false, noAcc = false, balExp = false, saved = [], conns = 'trade-republic' } = {}) {
   const calls = [];
   const srv = createServer((q, r) => {
     let b = ''; q.on('data', c => b += c); q.on('end', () => {
@@ -35,6 +35,7 @@ async function run({ status = [{ session_id: 'sesion', last_sync: null, fail_cou
       if (u.includes('/balances') && balExp) return json(401, { code: 401, message: 'Session is expired', error: 'EXPIRED_SESSION', detail: null });
       if (u.includes('/balances')) return json(200, { balances: [{ balance_type: 'CLAV', balance_amount: { amount: '1234.56', currency: 'EUR' } }] });
       if (q.method === 'GET' && u.startsWith('/rest/v1/bank_connections')) return json(200, typeof status === 'function' ? status(decodeURIComponent(u)) : status);
+      if (q.method === 'GET' && u.startsWith('/rest/v1/savings_tx')) return json(200, saved);
       json(q.method === 'POST' ? 201 : 204);
     });
   });
@@ -65,6 +66,20 @@ test('el robot de ahorro guarda saldo del día y movimientos clasificados, nunca
   assert.ok(!calls.some(c => /\/rest\/v1\/bank_(tx|pending)/.test(c.u)), 'no toca los movimientos de Finanzas');
   assert.deepEqual(calls.filter(c => c.u === '/rest/v1/rpc/ldb_job').map(c => c.body.p_event), ['start', 'ok']);
   assert.doesNotMatch(sum, /1234|100\.00|prueba/i, 'el resumen público no lleva importes ni conceptos');
+});
+
+test('al volver a conectar (ids nuevos) no se repiten los movimientos ya guardados', async () => {
+  const post = r => r.calls.find(c => c.m === 'POST' && c.u.startsWith('/rest/v1/savings_tx'));
+  const first = post(await run()).body;
+  const viejos = first.map((r, i) => ({ id: 'viejo' + i, booking_date: r.booking_date, amount: +r.amount }));
+  const todo = await run({ saved: viejos });
+  assert.equal(todo.code, 0);
+  assert.equal(post(todo), undefined, 'ya estaban todos: no guarda ninguno');
+  assert.ok(todo.calls.some(c => c.m === 'POST' && c.u.startsWith('/rest/v1/savings_daily')), 'el saldo sí se guarda');
+  assert.deepEqual(post(await run({ saved: viejos.slice(0, 3) })).body.map(r => r.amount), ['-20.00'], 'solo entra el nuevo');
+  assert.equal(post(await run({ saved: first })).body.length, 4, 'con el mismo id se actualizan, como siempre');
+  // Dos iguales el mismo día: uno ya guardado con su id y otro antiguo que no viene; no se descarta el conocido.
+  assert.equal(post(await run({ saved: [...first, { ...first[2], id: 'otro' }] })).body.length, 4);
 });
 
 test('si el banco falla, el robot apunta el error y termina bien (avisa el vigilante)', async () => {
