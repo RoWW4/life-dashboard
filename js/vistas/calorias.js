@@ -544,8 +544,10 @@ function nuMealCard([m, l, e, , col]) {
 }
 /* Fila «Mis grupos» debajo de las comidas: abre la lista para verlos, editarlos o crear uno nuevo. */
 function nuGrBtn() {
-  const n = nuGrupos().length;
-  return `<button class="card nugbtn" data-a="nugrupos"><span class="ic">🧺</span><span class="g"><b>Mis grupos</b><span class="mu">${n ? `${n} guardado${n === 1 ? '' : 's'} · Edítalos o crea uno nuevo` : 'Guarda lo que comes a menudo para añadirlo de un toque'}</span></span>${I('chevron-right')}</button>`;
+  const G = nuGrupos(),
+    n = G.length,
+    pv = [...new Set(G.map(g => [...g.it].sort((a, b) => (b.kcal || 0) - (a.kcal || 0))[0].e || '🍽️'))].slice(0, 4);
+  return `<button class="card numeal vac nugbtn" style="--c:#f97362" data-a="nugrupos"><span class="numh"><span class="nume">🧺</span><span class="g"><b>Mis grupos</b><span class="mu">${n ? `${n} guardado${n === 1 ? '' : 's'} · Editar o crear` : 'Guarda lo que comes a menudo'}</span></span>${pv.length ? `<span class="nugpv">${pv.map(e => `<i>${e}</i>`).join('')}</span>` : ''}<span class="nuadd">${I('chevron-right')}</span></span></button>`;
 }
 /* Últimos 7 días: barras de calorías frente al objetivo y la media de los días apuntados. */
 function nuWeek(o) {
