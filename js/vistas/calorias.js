@@ -339,6 +339,15 @@ const nuQty = x => {
   const n = +x.q || 1;
   return `${fmtN(n)} ${nuPl(x.un || 'ración', n)}${x.uw ? ` · ${fmtN(Math.round(n * x.uw))} g` : ''}`;
 };
+/* Cantidad aún más corta, para debajo de las kcal: sin repetir el alimento («1 plátano · 120 g» → «120 g», «1 ración · 8 g» → «8 g»). */
+const nuQtyC = x => {
+  if (x.u !== 'ud') return nuQty(x);
+  const n = +x.q || 1,
+    un = x.un || 'ración',
+    g = x.uw ? Math.round(n * x.uw) : 0,
+    w = nt(un).trim().split(' ')[0].slice(0, 4);
+  return g && (un === 'ración' || (w && nt(x.n).includes(w))) ? `${fmtN(g)} g` : `${fmtN(n)} ${nuPl(un, n)}`;
+};
 const fmtN = n => String(Math.round(n * 10) / 10).replace('.', ',');
 
 /* Objetivo: Mifflin-St Jeor (la fórmula que usan la mayoría de apps) × actividad, ± lo que se quiera perder o ganar.
@@ -508,7 +517,7 @@ function nuMealCard([m, l, e, , col]) {
     gi = nuGrIn(m, L),
     xk = `nug-${nuDay}-${m}`,
     fila = x =>
-      `<button class="nuit" data-a="nued" data-i="${x.id}"><span class="e">${x.e || '🍽️'}</span><span class="g"><b>${esc(x.n)}</b>${nuMacs(x, `<em>${nuQty(x)}</em>`)}</span><span class="k">${x.kcal} kcal</span></button>`;
+      `<button class="nuit" data-a="nued" data-i="${x.id}"><span class="e">${x.e || '🍽️'}</span><span class="g"><b>${esc(x.n)}</b>${nuMacs(x)}</span><span class="k nukq">${x.kcal} kcal<small>${nuQtyC(x)}</small></span></button>`;
   return `<div class="card numeal${L.length ? '' : ' vac'}" style="--c:${col}"><div class="numh"><span class="nume">${e}</span><span class="g"><b>${l}</b><span class="mu">${L.length ? `${L.length} alimento${L.length === 1 ? '' : 's'}` : 'Sin apuntar'}</span></span>${L.length ? `<span class="nuk">${T.kcal.toLocaleString('es-ES')} <small>kcal</small></span>` : ''}<button class="nuadd" data-a="nuadd" data-i="${m}" aria-label="Añadir a ${l}">${I('plus')}</button></div>
   ${
     L.length
