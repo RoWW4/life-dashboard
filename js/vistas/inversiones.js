@@ -89,12 +89,14 @@ function savSnaps(manual = (savGet() && savGet().snaps) || [], daily = SAVD, tx 
   return out;
 }
 /* Filas de «Apuntes», de la más reciente a la más antigua: cada aportación o retirada del banco va con su propia fecha,
-   aparte del saldo (que lleva la del último día sincronizado). */
-const savRows = L =>
+   aparte del saldo (que lleva la del último día sincronizado). Con hoy = true no sale el último saldo del banco,
+   porque es el mismo que ya se ve arriba en «Saldo hoy». */
+const savRows = (L, hoy) =>
   [...L].reverse().flatMap(x => {
-    if (!(x.mv || []).some(t => t.d !== x.d)) return [x];
+    const top = hoy && x.auto && L.length > 1 && x === L[L.length - 1];
+    if (!top && !(x.mv || []).some(t => t.d !== x.d)) return [x];
     const mv = [...x.mv].sort((a, b) => b.d.localeCompare(a.d));
-    return [{ ...x, dep: 0 }, ...mv.map(t => ({ id: t.id, d: t.d, dep: t.amt, auto: true, mov: true }))];
+    return [...(top ? [] : [{ ...x, dep: 0 }]), ...mv.map(t => ({ id: t.id, d: t.d, dep: t.amt, auto: true, mov: true }))];
   });
 /* % anual bruto que se aplica un día concreto (el nuevo desde from2, si lo hay). */
 const savRate = (s, d) => (s.rate2 != null && s.from2 && d >= s.from2 ? s.rate2 : s.rate || 0) / 100;
@@ -306,7 +308,7 @@ function savCard(k) {
     <h4 class="savh">Apuntes</h4>
     ${fold(
       'sav',
-      savRows(st.L).map(
+      savRows(st.L, !st.est).map(
         x =>
           `<div class="row">${x.dep ? tile(x.dep > 0 ? 'arrow-down-left' : 'arrow-up-right', x.dep > 0 ? 'var(--ok)' : 'var(--wa)') : tile(x.auto ? 'landmark' : 'pencil', 'var(--ac)')}<span class="g">${fd(x.d)}${x.dep ? ` <span class="chip">${x.dep > 0 ? 'Aportación +' : 'Retirada −'}${money(eur(Math.abs(x.dep)))}</span>` : ''}</span>${x.mov ? '' : `<b class="amt">${money(eur(x.bal))}</b>`}${x.auto ? `<span class="ib" title="Del banco">${I('landmark', 'sm')}</span>` : `<button class="ib" data-a="savdel" ${dk} data-i="${x.id}" aria-label="Eliminar apunte">${I('x')}</button>`}</div>`
       ),

@@ -199,4 +199,9 @@ test('Inversiones: cada aportación sale con su fecha, no con la del último sal
   const T = [{ id: 'a', d: '2026-11-11', amt: 500, kind: 'aporte' }, { id: 'b', d: '2026-11-19', amt: 100, kind: 'aporte' }];
   assert.deepEqual(savRows(savSnaps([], D, T)).map(x => [x.d, x.dep, x.bal ?? null]).join('|'),
     '2026-11-26,0,600|2026-11-19,100,|2026-11-11,500,500');
+  // Con el saldo de hoy ya arriba, el último no se repite en la lista; los de meses anteriores sí salen.
+  const hoy = L => savRows(L, true).map(x => [x.d, x.dep, x.bal ?? null]).join('|');
+  assert.equal(hoy(savSnaps([], D, T)), '2026-11-19,100,|2026-11-11,500,500');
+  assert.equal(hoy(savSnaps([], [...D, { d: '2026-12-02', bal: 601 }], T)), '2026-11-26,0,600|2026-11-19,100,|2026-11-11,500,500');
+  assert.equal(hoy(savSnaps([], D.slice(0, 1), T)), '2026-11-11,500,500', 'si es el único apunte, se queda');
 });
