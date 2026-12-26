@@ -92,3 +92,17 @@ select cron.schedule('vigilante', '41 * * * *', 'select public.ldb_watchdog();')
 
 -- Limpieza semanal del registro de ejecuciones de pg_cron (crece sin límite): domingos ≈ 05:29 en invierno, guarda 14 días.
 select cron.schedule('limpieza-cron', '29 4 * * 0', $$delete from cron.job_run_details where start_time < now() - interval '14 days'$$);
+
+-- Latido: cada hora llama a la función latido() de otro proyecto de Supabase (solo devuelve la hora) para que el plan
+-- gratis no lo pause por inactividad. La dirección y la clave pública están en Vault (latido_url, latido_apikey). Desde el 26/12/2026.
+select cron.schedule('latido-otro-proyecto', '26 * * * *', $$
+  select net.http_post(
+    url := (select decrypted_secret from vault.decrypted_secrets where name = 'latido_url'),
+    body := '{}'::jsonb,
+    headers := jsonb_build_object(
+      'apikey', (select decrypted_secret from vault.decrypted_secrets where name = 'latido_apikey'),
+      'Content-Type', 'application/json'),
+    timeout_milliseconds := 10000
+  )
+  where (select count(*) from vault.decrypted_secrets where name in ('latido_url', 'latido_apikey')) = 2;
+$$);

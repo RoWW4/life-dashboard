@@ -46,6 +46,7 @@ Cómo se trabaja con Claude en este proyecto (historial, pendientes, cuándo se 
   - `bank-sync`: `0 6,12,17,21 * * *` (UTC), unas 07:00, 13:00, 18:00 y 22:00 en invierno (horas desde el 26/11/2026).
   - `savings-sync`: `13 6 * * *` (UTC), unas 07:13 en invierno.
   - `vigilante`: `41 * * * *` (ver «Vigilancia y registro de errores»).
+  - `latido-otro-proyecto`: `26 * * * *`: llama a otro proyecto de Supabase para que no se pause por inactividad (dirección y clave pública en Vault).
 
 ### Vigilancia y registro de errores (desde el 10/11/2026)
 - **Registro común** (`ops_log`, 30 días): cada robot apunta lo que hace y sus errores con hora, nivel (INFO, WARNING, ERROR, CRITICAL), pieza, función y archivo:línea, ejecución de GitHub (`run_id` y enlace) y detalle **ya limpio** de tokens, identificadores de cuenta, IBAN, importes y correos (`scripts/log.mjs`). Para mirarlo: `select ts, level, source, event, detail, run_url from ops_log order by ts desc limit 50;`
