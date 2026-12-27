@@ -1361,7 +1361,7 @@ const ENT_EJ = [
     };
   })()
 ];
-/* ---- Añadidos el 27/12/2026: todos sin material (espalda, gemelos, cardio, Pilates) ----
+/* ---- Añadidos el 27/12/2026: casi todos sin material (espalda, gemelos, cardio, Pilates) ----
    Llevan «nv»: no entran como ejercicios base hasta el siguiente bloque de 4 semanas, para no cambiar los de uno empezado. */
 const ENT_NV = '2026-12-27';
 const EN = (id, n, c, g, pat, fase, f, niv, ms, k, o = {}) => ({ id, n, c, g, pat, fase, f, niv, ms, k, nv: ENT_NV, ...o });
@@ -1951,6 +1951,87 @@ ENT_EJ.push(
     7000,
     [0],
     { rm: 0.5 }
+  ),
+  /* Con mancuernas: para hacer más difíciles algunos de los del propio peso */
+  EN(
+    'sentcopa',
+    'Sentadilla con mancuerna',
+    'Sujeta una mancuerna en vertical pegada al pecho con las dos manos. Baja como si te sentaras y sube empujando con los talones.',
+    ['pier', 'glu'],
+    ['sent'],
+    ['pri'],
+    'r',
+    1,
+    3000,
+    [
+      edS({ x: 146, y: EP - 88, t: 180, h: 0, ln: [150, EP, -1], lf: [144, EP, -1], an: [14, 142], af: [12, 140] }),
+      edS({ x: 118, y: EP - 50, t: 150, h: 18, ln: [150, EP, -1], lf: [144, EP, -1], an: [24, 138], af: [22, 136] })
+    ],
+    { mat: 'manc', op: { manc: 1 } }
+  ),
+  EN(
+    'zancmanc',
+    'Zancada con mancuernas',
+    'Con una mancuerna en cada mano y los brazos estirados, da un paso largo, dobla las dos rodillas y vuelve.',
+    ['pier', 'glu'],
+    ['zanc'],
+    ['pri'],
+    'l',
+    1,
+    3000,
+    [
+      edS({ x: 148, y: EP - 88, ln: [150, EP, -1], lf: [144, EP, -1], an: [3, 2], af: [-2, -3] }),
+      edS({ x: 108, y: EP - 46, h: 2, ln: [152, EP, -1], lf: [74, EP - 1, -1], an: [3, 2], af: [-2, -3] })
+    ],
+    { mat: 'manc', op: { manc: 1 } }
+  ),
+  EN(
+    'puentemanc',
+    'Puente con mancuerna',
+    'Boca arriba con una mancuerna apoyada en la cadera, sujeta con las manos. Sube la cadera apretando los glúteos y baja despacio.',
+    ['glu', 'pier'],
+    ['cad', 'glu'],
+    ['pri'],
+    'r',
+    1,
+    2600,
+    [
+      edS({ ...ED_BOCARRIBA, ln: [192, EP, -1], lf: [186, EP, -1], an: [104, 100], af: [102, 98] }),
+      edS({ ...ED_BOCARRIBA, y: EG - 43, t: 300, h: -22, ln: [192, EP, -1], lf: [186, EP, -1], an: [132, 128], af: [130, 126] })
+    ],
+    { mat: 'manc', op: { manc: 1 } }
+  ),
+  EN(
+    'pressuelo',
+    'Press de pecho en el suelo',
+    'Boca arriba, con una mancuerna en cada mano y los codos en el suelo. Sube las mancuernas hasta estirar los brazos y baja despacio.',
+    ['pecho', 'bra'],
+    ['emp'],
+    ['pri'],
+    'r',
+    1,
+    2800,
+    [
+      edS({ ...ED_BOCARRIBA, ln: [192, EP, -1], lf: [186, EP, -1], an: [92, 180], af: [90, 178] }),
+      edS({ ...ED_BOCARRIBA, ln: [192, EP, -1], lf: [186, EP, -1], an: [176, 180], af: [174, 178] })
+    ],
+    { mat: 'manc', op: { manc: 1 } }
+  ),
+  EN(
+    'sentpress',
+    'Sentadilla y press',
+    'Mancuernas a la altura de los hombros. Haz una sentadilla y, al subir, empújalas por encima de la cabeza. Baja y repite.',
+    ['pier', 'hom', 'glu'],
+    ['sent', 'hom'],
+    ['pri'],
+    'r',
+    2,
+    3600,
+    [
+      edS({ x: 146, y: EP - 88, t: 180, h: 0, ln: [150, EP, -1], lf: [144, EP, -1], an: [172, 180], af: [170, 178] }),
+      edS({ x: 118, y: EP - 50, t: 150, h: 18, ln: [150, EP, -1], lf: [144, EP, -1], an: [30, 176], af: [28, 174] })
+    ],
+    { mat: 'manc', op: { manc: 1 }, rm: 0.8 }
   )
 );
 /* Los que se dibujan a partir de otros */
@@ -2150,7 +2231,7 @@ const ENT_TIPS_EJ = { escalador: 'core', escaladorl: 'core', buenosdias: 'cad', 
 const entTips = e => (e && ENT_TIPS[ENT_TIPS_EJ[e.id] || e.pat.find(p => p !== 'cal' && ENT_TIPS[p]) || e.pat[0]]) || [];
 
 /* ---------- Lo guardado: S.entreno ----------
-   cfg: {dsem: [días 0-6], foco, niv (1-3), dur (min), mat: {manc, banda, mas (mancuernas en cualquier ejercicio; si no, solo para bíceps)}, bajo (sin saltos), quitar: [ids], son (sonidos), ini (lunes en que empezó el bloque de 4 semanas), desde (día en que se creó el plan), aj (ajuste de intensidad -2 a 2), ajd (cuándo se ajustó o se respondió a la propuesta)}
+   cfg: {dsem: [días 0-6], foco, niv (1-3), dur (min), mat: {manc, banda}, bajo (sin saltos), quitar: [ids], son (sonidos), ini (lunes en que empezó el bloque de 4 semanas), desde (día en que se creó el plan), aj (ajuste de intensidad -2 a 2), ajd (cuándo se ajustó o se respondió a la propuesta)}
    hechos: [{id, d (día), at, fin, tipo, n, seg (segundos entrenando), ej (ejercicios hechos), g: [zonas], niv, dur, ok (completo), det: {ejercicio: [forma, cantidad, series hechas, series previstas]} (desde 12/2026), sen (cómo le pareció: f fácil, b bien, d duro), mol (tuvo alguna molestia)}]
    cam: {día: tipo} (rutina cambiada para ese día), cej: {día: {ejercicio: el que lo sustituye}} (cambios de un día),
    lib: {ids, r} (último entreno libre: ejercicios elegidos y rondas; sus hechos llevan tipo «LIB»).
@@ -2306,22 +2387,12 @@ function entVale(e, c) {
   if (e.imp && c.bajo) return false;
   return true;
 }
-const ENT_BIC = 'curl';
+const ENT_NMAT = 2; // ejercicios con material por entreno, como mucho: el resto, con el propio peso
 // Ejercicios posibles para un hueco: los del nivel (y uno por debajo); si un ejercicio con saltos no vale, su alternativa.
 function entCands(pat, fase, c, suave) {
   // En la rutina suave, los de movilidad pueden ser también de calentamiento o estiramiento.
   const fOk = e => e.fase.includes(fase) || (suave && pat === 'mov');
-  // Mancuernas «lo justo»: solo para bíceps, que casi no se trabaja con el propio peso.
-  const poco = c.mat && c.mat.manc && !c.mat.mas;
-  let L = ENT_EJ.filter(
-    e =>
-      e.pat.includes(pat) &&
-      fOk(e) &&
-      entVale(e, c) &&
-      !(poco && e.mat === 'manc' && e.id !== ENT_BIC) &&
-      e.niv <= c.niv &&
-      (!suave || !e.imp)
-  );
+  let L = ENT_EJ.filter(e => e.pat.includes(pat) && fOk(e) && entVale(e, c) && e.niv <= c.niv && (!suave || !e.imp));
   const cerca = L.filter(e => e.niv >= c.niv - 1);
   if (cerca.length) L = cerca;
   // Con material, primero los ejercicios con ese material (para que se note), sin quitar los demás.
@@ -2379,7 +2450,7 @@ function entOtros(idE, tipo, d, dur) {
         .pasos.filter(p => p.k === 'pri')
         .map(p => p.e)
     ),
-    L = [...new Map(e.pat.flatMap(pat => entCands(pat, 'pri', { ...c, mat: { ...c.mat, mas: 1 } }, false)).map(x => [x.id, x])).values()];
+    L = [...new Map(e.pat.flatMap(pat => entCands(pat, 'pri', c, false)).map(x => [x.id, x])).values()];
   const comun = x => x.g.filter(g => e.g.includes(g)).length;
   return L.filter(x => x.id !== idE && !ya.has(x.id)).sort((a, b) => comun(b) - comun(a) || a.n.localeCompare(b.n));
 }
@@ -2412,7 +2483,9 @@ function entAnclas(c, blq) {
     if (R.suave) return (res[tipo] = []);
     const mios = new Set();
     res[tipo] = R.sl.slice(0, ENT_NFIJOS).map((pat, j) => {
-      const L = entCands(pat, 'pri', c, false).filter(esta);
+      let L = entCands(pat, 'pri', c, false).filter(esta);
+      // Un solo base con material en cada rutina.
+      if ([...mios].some(x => entEj(x).mat) && L.some(e => !e.mat)) L = L.filter(e => !e.mat);
       if (!L.length) return null;
       const orden = L.map((_, i) => L[(entHash(tipo) + blq * 13 + j * 5 + i) % L.length]),
         // Mejor uno que no sea fijo en otra rutina (para no repetirlo en la semana); si no queda, uno que no esté ya en esta.
@@ -2520,12 +2593,12 @@ function entSesion(tipo, o = {}) {
     );
   // Para cada hueco, el primero libre de su lista (que va rotando con la semana): mejor uno que no haya salido esta semana.
   const elegir = (pat, j) => {
-    const L = entCands(pat, 'pri', c, suave);
+    let L = entCands(pat, 'pri', c, suave);
+    // Con el tope de ejercicios con material ya cubierto, solo los del propio peso (si los hay).
+    if ([...usados].filter(x => entEj(x).mat).length >= ENT_NMAT && L.some(e => !e.mat)) L = L.filter(e => !e.mat);
     if (!L.length) return null;
     const orden = L.map((_, k) => L[(semilla + j * 5 + k) % L.length]),
       libre = e => !usados.has(e.id);
-    // El de bíceps con mancuerna, una vez por semana en el primer hueco de brazos.
-    if (pat === 'bra' && !c.mat.mas) orden.sort((a, b) => (b.id === ENT_BIC) - (a.id === ENT_BIC));
     return (
       orden.find(e => libre(e) && !prev.has(e.id) && !fijSem.has(e.id)) ||
       orden.find(e => libre(e) && !fijSem.has(e.id)) ||

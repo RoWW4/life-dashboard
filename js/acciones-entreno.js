@@ -681,7 +681,7 @@ function entPlanVentana() {
         'dur',
         [15, 20, 30, 40].map(m => [m, m + ' min'])
       )}
-      <div class="entfl">Material</div><div class="entchk"><label><input type="checkbox" checked disabled> Sin material</label><label><input type="checkbox" data-m="manc"${v.mat.manc ? ' checked' : ''}> Mancuernas</label>${v.mat.manc ? `<label class="entsubm"><input type="checkbox" data-m="poco"${v.mat.mas ? '' : ' checked'}> Solo para bíceps: el resto, con mi propio peso</label>` : ''}<label><input type="checkbox" data-m="banda"${v.mat.banda ? ' checked' : ''}> Banda elástica</label></div>
+      <div class="entfl">Material</div><div class="entchk"><label><input type="checkbox" checked disabled> Sin material</label><label><input type="checkbox" data-m="manc"${v.mat.manc ? ' checked' : ''}> Mancuernas</label><label><input type="checkbox" data-m="banda"${v.mat.banda ? ' checked' : ''}> Banda elástica</label></div>
       <div class="entchk"><label><input type="checkbox" data-b="bajo"${v.bajo ? ' checked' : ''}> Sin saltos (menos impacto)</label><label><input type="checkbox" data-b="son"${v.son ? ' checked' : ''}> Sonidos durante el entreno</label></div>
       <div class="mu entmini">Pitidos cortos: quedan 3, 2, 1. Campana larga: para. Doble pitido que sube: empieza.</div>
       <button type="button" class="btn ghost entqb" data-k="lista">${I('eye-off', 'sm')} Ejercicios que no quiero hacer${v.quitar.length ? ` (${v.quitar.length})` : ''}</button>
@@ -711,17 +711,7 @@ function entPlanVentana() {
       v.foco = b.dataset.f;
       return pinta();
     }
-    if (b.dataset.m === 'poco') v.mat.mas = !b.checked;
-    else if (b.dataset.m) {
-      v.mat[b.dataset.m] = b.checked;
-      if (b.dataset.m === 'manc') {
-        const sc = o.querySelector('.dlg'),
-          y = sc.scrollTop;
-        pinta();
-        sc.scrollTop = y;
-        return;
-      }
-    }
+    if (b.dataset.m) v.mat[b.dataset.m] = b.checked;
     if (b.dataset.b) v[b.dataset.b] = b.checked;
     if (b.dataset.q) v.quitar = b.checked ? [...new Set([...v.quitar, b.dataset.q])] : v.quitar.filter(x => x !== b.dataset.q);
     if (b.dataset.k === 'lista') return pinta(true);

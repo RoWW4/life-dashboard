@@ -311,14 +311,17 @@ test('los ejercicios nuevos no cambian los base de un bloque ya empezado', () =>
     for (const p of x.entSesion(tipo, { d: '2026-12-28' }).pasos) if (p.fijo) assert.ok(!x.entEj(p.e).nv, `${tipo}: ${p.e}`);
 });
 
-test('mancuernas solo para bíceps salvo que se pida más', () => {
-  const dias = ['2026-12-21', '2026-12-23', '2026-12-25'],
-    mira = mat => {
-      const x = carga({ entreno: { cfg: { dsem: [0, 2, 4], foco: 'full', dur: 30, mat, desde: '2026-12-01', ini: '2026-12-21' }, hechos: [] } }, '2026-12-21');
-      return ['FA', 'FB', 'FC'].flatMap((t, i) => x.entSesion(t, { d: dias[i] }).pasos.filter(p => p.k === 'pri' && p.r === 1 && x.entEj(p.e).mat).map(p => p.e));
-    };
-  assert.deepEqual(j(mira({ manc: true })), ['curl']);
-  assert.ok(mira({ manc: true, mas: true }).length > 1);
+test('con mancuernas, salen algunos ejercicios con ellas pero la mayoría son con el propio peso', () => {
+  const vistos = new Set();
+  for (const niv of [1, 2, 3])
+    for (const lun of ['2026-12-07', '2026-12-14', '2026-12-21'])
+      ['FA', 'FB', 'FC', 'FD', 'PG', 'AR'].forEach((t, i) => {
+        const x = carga({ entreno: { cfg: { dsem: [0, 2, 4], foco: 'full', niv, dur: 30, mat: { manc: true }, desde: '2026-12-01', ini: '2026-12-07' }, hechos: [] } }, lun),
+          L = x.entSesion(t, { d: lun }).pasos.filter(p => p.k === 'pri' && p.r === 1 && x.entEj(p.e).mat).map(p => p.e);
+        assert.ok(L.length <= 2, `${t} ${lun}: ${L}`);
+        L.forEach(e => vistos.add(e));
+      });
+  assert.ok(vistos.size >= 6, [...vistos].join());
 });
 
 test('HIIT: trabajo y descanso de cada circuito, y aviso si se junta demasiado', () => {
