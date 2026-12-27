@@ -2404,7 +2404,7 @@ body.locked{overflow:hidden}body.locked .app,body.locked .fabs{visibility:hidden
 .entfinok{width:84px;height:84px;border-radius:50%;background:#2fb874;color:#fff;display:grid;place-items:center;animation:pop .3s ease}.entfinok .i{width:44px;height:44px;stroke-width:3}
 .entfinc b{font-size:24px;font-weight:800}.entfinc span{color:#7a6f68;font-size:15px}
 .entov .entst{background:#f3ebe2}.entov .entst span{color:#5e5550}
-.entov .entg{color:#2a2629}
+.entov .entg{color:#2a2629}.entpb .entg{font-size:13px}
 .entfint{text-align:center;font-size:13.5px;color:#7a6f68;margin:4px 0 8px}
 .entqt{display:flex;flex-direction:column;gap:8px;align-items:stretch;margin-top:4px}.entqt>b{font-size:14px;text-align:center}
 .seg.entqts{display:flex;background:#f3ebe2;border:0}.seg.entqts button{flex:1;text-align:center;padding:9px 6px;font-size:14px;color:#7a6f68}.seg.entqts button.on{background:#fff;color:#2b2522;box-shadow:0 1px 3px rgba(0,0,0,.1)}

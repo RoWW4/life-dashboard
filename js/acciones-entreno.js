@@ -341,7 +341,7 @@ function entPinta() {
     ? `<button class="entpb1" data-a="entpant" ${pos <= 0 ? 'disabled' : ''}>ANT.</button><button class="entpb2" data-a="entppp" aria-label="${ENR.pau ? 'Seguir' : 'Pausa'}">${I(ENR.pau ? 'play' : 'pause', 'fill')}</button><button class="entpb3" data-a="entpsig">${p.f === 'r' || p.f === 'l' ? 'HECHO' : 'SIGUIENTE'}</button>`
     : `<button class="entpb1" data-a="entpmas">+20 s</button><button class="entpb2" data-a="entppp" aria-label="${ENR.pau ? 'Seguir' : 'Pausa'}">${I(ENR.pau ? 'play' : 'pause', 'fill')}</button><button class="entpb3" data-a="entpsig">SALTAR</button>`;
   pb.innerHTML = `<div class="entpbar">${barra}</div>
-    <div class="entpn">${esc(nom)}</div>${val}<div class="entpc">${como}</div>
+    <div class="entpn">${esc(nom)}</div>${esEj ? `<div class="entz">${e.g.map(entChipG).join('')}</div>` : ''}${val}<div class="entpc">${como}</div>
     <div class="entpt"><div><b id="entptr">0:00</b><small>Transcurrido</small></div><div class="entpbig" id="entpbig"></div><div class="r"><b>${quedan}</b><small>${quedan === 1 ? 'Queda' : 'Quedan'}</small></div></div>
     <div class="entpsub" id="entpsub"></div><div class="entpprog"><i id="entppr"></i></div>
     <div class="entpbt">${bts}</div>
