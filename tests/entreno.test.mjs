@@ -41,6 +41,22 @@ test('cada ejercicio tiene datos completos y posturas que se pueden dibujar', ()
   assert.ok(x.ENT_EJ.length >= 40, 'la biblioteca debería tener al menos 40 ejercicios');
 });
 
+test('de perfil, codos y rodillas se doblan hacia el lado posible', () => {
+  const x = carga();
+  for (const e of x.ENT_EJ)
+    for (const P of e.k.filter(k => k.v === 's')) {
+      const p = x.edPose(P);
+      for (const [n, r, s] of [['an', p.sL, -1], ['af', p.sR, -1], ['ln', p.hL, 1], ['lf', p.hR, 1]]) {
+        const [m, f] = p[n],
+          u = [m[0] - r[0], m[1] - r[1]],
+          v = [f[0] - m[0], f[1] - m[1]],
+          a = (s * Math.atan2(u[0] * v[1] - u[1] * v[0], u[0] * v[0] + u[1] * v[1]) * 180) / Math.PI;
+        // Doblado del todo (más de 160°) no se distingue el lado: manos detrás de la cabeza.
+        assert.ok(a > -12 || a < -160, `${e.id}: ${n} doblado al revés (${Math.round(a)}°)`);
+      }
+    }
+});
+
 test('cada rutina se monta para todos los niveles y duraciones, y se ajusta al tiempo', () => {
   const x = carga();
   for (const tipo of Object.keys(x.ENT_R))
