@@ -19,6 +19,55 @@ function toast(t, undo) {
   clearTimeout(toast.t);
   toast.t = setTimeout(() => e.classList.remove('on', 'undo'), undo ? 6000 : 2800);
 }
+/* Móvil: el teclado no sale solo al abrir una ventana (tapa lo que hay que ver o elegir). Los focus() y select() que se piden
+   sobre una casilla de texto de una ventana (.ov) que aún no se ha tocado van a la ventana; el teclado sale al tocar la casilla.
+   Vale para todas las ventanas, también las nuevas. En el ordenador, el cursor sigue poniéndose solo. */
+const TACTIL = matchMedia('(hover:none) and (pointer:coarse)');
+const ovTocada = new WeakSet();
+document.addEventListener('pointerdown', e => ovTocada.add(e.target.closest('.ov') || document), true);
+function sinTeclado(e) {
+  const o = TACTIL.matches && e.closest('.ov');
+  return (
+    !!o &&
+    !ovTocada.has(o) &&
+    e.matches(
+      'textarea,input:not([type=checkbox],[type=radio],[type=range],[type=button],[type=file],[type=color],[type=date],[type=time],[type=month],[type=datetime-local])'
+    )
+  );
+}
+{
+  const foco = HTMLElement.prototype.focus,
+    sel = HTMLInputElement.prototype.select;
+  HTMLElement.prototype.focus = function (op) {
+    if (!sinTeclado(this)) return foco.call(this, op);
+    const d = this.closest('.dlg') || this.closest('.ov');
+    d.tabIndex = -1;
+    foco.call(d, { preventScroll: true });
+  };
+  // select() también abre el teclado: se deja para el primer toque, así lo que se escriba sustituye lo que había.
+  HTMLInputElement.prototype.select = function () {
+    if (!sinTeclado(this)) return sel.call(this);
+    this.addEventListener('click', () => sel.call(this), { once: true });
+  };
+}
+/* Con el teclado abierto (body.kb), la ventana ocupa solo el hueco que queda libre encima, con sus botones a la vista. */
+if (window.visualViewport) {
+  const vv = window.visualViewport,
+    mide = () => {
+      const b = document.body,
+        tapa = window.innerHeight - vv.height,
+        kb = TACTIL.matches && Math.abs(vv.scale - 1) < 0.05 && tapa > 120,
+        antes = b.classList.contains('kb');
+      b.classList.toggle('kb', kb);
+      if (!kb) return;
+      b.style.setProperty('--vvt', vv.offsetTop + 'px');
+      b.style.setProperty('--vvh', vv.height + 'px');
+      const a = document.activeElement;
+      if (!antes && a && a.closest('.dlg') && a !== a.closest('.dlg')) a.scrollIntoView({ block: 'center' });
+    };
+  vv.addEventListener('resize', mide);
+  vv.addEventListener('scroll', mide);
+}
 function modal(html) {
   document.querySelectorAll('.ov').forEach(o => o.remove());
   const o = document.createElement('div');

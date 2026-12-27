@@ -375,8 +375,9 @@ const A = {
       ch();
     }
     toast(ya ? 'Ya está en la lista' : '🛒 ' + cap(n) + ' añadido');
+    // En el móvil, solo si ya se estaba escribiendo: al elegir sugerencias no sale el teclado.
     const e = $('#s1');
-    if (e) e.focus();
+    if (e && (!TACTIL.matches || document.body.classList.contains('kb'))) e.focus();
   },
   sq: i => {
     const o = S.shopN[i];

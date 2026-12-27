@@ -2480,3 +2480,14 @@ body.locked{overflow:hidden}body.locked .app,body.locked .fabs{visibility:hidden
 .nugq{all:unset;cursor:pointer;font-size:13px;padding:5px 10px;border-radius:10px;background:var(--card2);white-space:nowrap}.nugq.off{cursor:default;color:var(--mu)}
 .nugadd{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:8px;width:100%;padding:11px 0;border-top:1px solid var(--sep);color:var(--ac2);font-size:14px}
 .nugtot{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;background:var(--card2)}.nugtot b{font-size:15px}
+
+/* Móvil: los botones finales de una ventana (Cancelar · Guardar) se quedan siempre a la vista, aunque haya que bajar para ver el resto. */
+.dlg:focus{outline:none}
+@media(max-width:760px){
+  .dlg:not(.wxdlg,.ckdlg,.ckdlgf,.nudlg)>.acts:last-child,.dlg:not(.wxdlg,.ckdlg,.ckdlgf,.nudlg)>div:only-child>.acts:last-child{position:sticky;bottom:calc(-22px - env(safe-area-inset-bottom,0px));z-index:3;background:var(--el);margin:0 -22px calc(-22px - env(safe-area-inset-bottom,0px));padding:10px 22px calc(22px + env(safe-area-inset-bottom,0px))}
+}
+/* Teclado del móvil abierto (interfaz.js): la ventana se ajusta al hueco libre de encima. */
+body.kb .ov{top:var(--vvt);bottom:auto;height:var(--vvh)}
+body.kb .ov .dlg{max-height:calc(var(--vvh) - 10px)}
+body.kb .dlg:not(.wxdlg,.ckdlg,.ckdlgf,.nudlg)>.acts:last-child,body.kb .dlg:not(.wxdlg,.ckdlg,.ckdlgf,.nudlg)>div:only-child>.acts:last-child{bottom:-12px;margin-bottom:-12px;padding-bottom:12px}
+body.kb .dlg:not(.wxdlg,.ckdlg,.ckdlgf,.nudlg){padding-bottom:12px}
