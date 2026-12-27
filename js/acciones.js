@@ -728,7 +728,7 @@ const A = {
     bnowAt = Date.now();
     if (!auto || !ocupado()) render();
     if (!auto) toast('🏦 Pedido al banco: tarda unos segundos');
-    // Se mira cada 6 s si ya ha terminado (suele tardar unos 20 s); como mucho 3 minutos.
+    // Se mira cada 2 s si ya ha terminado (suele tardar unos 20 s) leyendo solo el estado; los datos se traen una vez, al final. Como mucho 3 minutos.
     const t0 = BANK && BANK.last_sync,
       e0 = BANK && BANK.last_error,
       n0 = S.tx.filter(fromBank).length,
@@ -736,11 +736,23 @@ const A = {
     const mira = async () => {
       if (bnowAt !== at) return;
       if (auto && ocupado()) return setTimeout(mira, 2000);
+      const fin = Date.now() - at > 180e3,
+        q = await sb
+          .from('bank_connections')
+          .select('last_sync,last_error')
+          .eq('user_id', user.id)
+          .eq('id', 'openbank')
+          .maybeSingle()
+          .then(
+            r => r.data,
+            () => null
+          ),
+        // Las horas se comparan como fecha: según la consulta, la misma puede venir escrita de otra forma.
+        ok = !!q && +new Date(q.last_sync || 0) !== +new Date(t0 || 0),
+        mal = !!q && !!q.last_error && q.last_error !== e0;
+      if (!ok && !mal && !fin) return setTimeout(mira, 2000);
+      if (bnowAt !== at) return;
       await pull();
-      const ok = BANK && BANK.last_sync !== t0,
-        mal = BANK && BANK.last_error && BANK.last_error !== e0,
-        fin = Date.now() - at > 180e3;
-      if (!ok && !mal && !fin) return setTimeout(mira, 6000);
       bnowAt = 0;
       if (auto && !ok) bautoT = Date.now() + 15 * 60e3; // el banco no contesta: no insistir en cada entrada
       if (!auto || !ocupado()) render();
@@ -754,7 +766,7 @@ const A = {
             : 'El banco está tardando más de lo normal; lo nuevo aparecerá al volver a abrir el panel'
       );
     };
-    setTimeout(mira, 12000);
+    setTimeout(mira, 6000);
   },
   // Subida de precio vista: el pago se queda con el importe nuevo y deja de avisar por ese cargo.
   fxuok: i => {

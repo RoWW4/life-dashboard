@@ -7,12 +7,13 @@ import { log, job, guard, redact } from './log.mjs';
 
 guard('bank-sync');
 const CONN = 'openbank';
-await job('bank-sync', 'start');
+const inicio = job('bank-sync', 'start'); // a la vez que lo demás: no hace falta esperarlo para empezar
 
 const DAYS = +(process.env.DAYS_BACK || 14);
 const day = n => new Date(Date.now() - n * 864e5).toISOString().slice(0, 10);
 
 const st = await getStatus(CONN).catch(async e => { await log('ERROR', 'bank-sync', 'No se pudo leer el estado del banco en Supabase', { func: 'getStatus', err: e }); await job('bank-sync', 'fail', e.message); summary('## ❌ ' + redact(e.message)); process.exit(process.env.SIN_CORREO === '1' ? 0 : 1); });
+await inicio;
 if (!st || !st.session_id) { await job('bank-sync', 'ok'); summary('Banco aún no conectado: ejecuta antes «Conectar banco».'); process.exit(0); }
 
 // Pedida desde el panel («Actualizar banco»): se usan la IP y el navegador con los que se pulsó, si son de hace menos de 15 min.
@@ -100,6 +101,12 @@ try {
   const from = st.last_sync ? day(DAYS) : new Date().toISOString().slice(0, 8) + '01';
   const rows = new Map();
 
+  // El saldo y lo ya guardado se piden a la vez que los movimientos. Si el saldo falla así, se pide otra vez al final.
+  const antesP = sb(`bank_tx?user_id=eq.${uid()}&conn=eq.${CONN}&booking_date=gte.${from}&select=id,booking_date,amount,description`);
+  antesP.catch(() => {}); // si falla, se ve al esperarlo más abajo
+  const pideSaldo = () => eb(`${accUrl(accounts[0])}/balances`, {}, 1);
+  const saldoP = accounts[0] ? pideSaldo().catch(() => null) : null;
+
   for (const acc of accounts) {
     let list;
     // Se piden también los próximos días: los movimientos de fin de semana el banco los fecha el lunes siguiente.
@@ -145,7 +152,7 @@ try {
   // que ya estaban guardados con el id antiguo (misma fecha, importe y concepto) no se vuelven a guardar.
   const key = r => `${r.booking_date}|${(+r.amount).toFixed(2)}|${r.description}`;
   const old = {}, total = rows.size;
-  for (const r of await sb(`bank_tx?user_id=eq.${uid()}&conn=eq.${CONN}&booking_date=gte.${from}&select=id,booking_date,amount,description`)) {
+  for (const r of await antesP) {
     if (!rows.has(r.id)) old[key(r)] = (old[key(r)] || 0) + 1;
     else rows.delete(r.id); // ya guardado con este mismo id
   }
@@ -155,7 +162,7 @@ try {
   // (público) solo se escribe el tipo de saldo, nunca el importe.
   let bal = null;
   if (accounts[0]) try {
-    const { balances = [] } = await eb(`${accUrl(accounts[0])}/balances`, {}, 1);
+    const { balances = [] } = (await saldoP) || (await pideSaldo());
     const b = pickBalance(balances);
     if (b) bal = { balance: b.amount.toFixed(2), balance_type: b.type, balance_at: new Date().toISOString() };
     // Retenciones sin detalle: si el banco no las manda como movimiento, se apunta una sola pendiente con el total.

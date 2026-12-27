@@ -1,7 +1,7 @@
 /**
  * Salud del panel (Google Apps Script, en la cuenta de Google de la dueña del panel).
  *
- * Cada hora (y cuando el panel pulsa «Sincronizar ahora») lee de Google Health los últimos días:
+ * Cada hora lee de Google Health los últimos 10 días (y cuando el panel pulsa «Sincronizar ahora», solo ayer y hoy):
  *   pasos, kcal y distancia (dailyRollUp), sueño (sesiones, sin siestas: minutos, fases y horas), pulso en reposo, pulso de todo el día (media, máximo y mínimo) y entrenos,
  * y los deja en Supabase: tabla health_daily (un día por fila), health_exercise (un entreno por fila) y health_status (hora, error, batería del reloj
  * y la dirección de esta app web, que el panel usa para el botón «Sincronizar ahora»).
@@ -14,14 +14,16 @@
  * Propiedades del script (Configuración del proyecto → Propiedades del script), NUNCA en el código:
  *   EMAIL / PASSWORD · cuenta del panel     CLIENT_ID / CLIENT_SECRET · cliente OAuth del proyecto de Google Cloud
  *   APP_URL · URL de la app web (la que acaba en /exec)
- *   (REFRESH y STATE las escribe el propio script)
+ *   (REFRESH, REFRESH_PANEL, STATE y COMPLETA las escribe el propio script)
  * Instalar: pegar este archivo y el manifiesto, rellenar las propiedades, implementar como «Aplicación web»
  * (ejecutar como: yo · acceso: cualquier usuario), ejecutar conectar() y abrir el enlace del registro, y luego instalar().
  */
 const SB_URL = 'https://lvsjvdpxnuydtwajlvsv.supabase.co';
 const SB_KEY = 'sb_publishable_9XIhDkRWUeUjFY0qvk7Jhg_hgBc93wo'; // clave pública del panel (la misma que usa la web)
 const GH = 'https://health.googleapis.com/v4/users/me/dataTypes/';
-const DIAS = 10; // días que se vuelven a leer en cada sincronización (las kcal admiten como mucho 14)
+const DIAS = 10; // días que se vuelven a leer en la sincronización completa, la de cada hora (las kcal admiten como mucho 14)
+const DIAS_RAPIDA = 2; // la que pide el panel solo lee ayer y hoy, si hubo una completa hace menos de HORAS_COMPLETA
+const HORAS_COMPLETA = 3;
 
 const P = () => PropertiesService.getScriptProperties();
 const prop = k => { const v = P().getProperty(k); if (!v) throw new Error('Falta la propiedad del script ' + k); return v.trim(); };
@@ -86,9 +88,27 @@ function pedirGH(url, opciones) {
   }
   return r;
 }
-function gh(ruta, opciones) {
-  const r = pedirGH(GH + ruta, Object.assign({ contentType: 'application/json' }, opciones || {}));
-  if (r.getResponseCode() !== 200) throw new Error(ruta.split('/')[0] + ' → ' + r.getResponseCode() + ' ' + r.getContentText().slice(0, 300));
+/* Una petición a Google Health: totales por día (tok = página siguiente) o lista con filtro. */
+const pedirDias = (tipo, desde, hasta, tok) => ({ ruta: tipo + '/dataPoints:dailyRollUp', op: { method: 'post', payload: JSON.stringify(
+  Object.assign({ range: { start: civil(desde), end: civil(hasta) }, windowSizeDays: 1 }, tok ? { pageToken: tok } : {})) } });
+const pedirLista = (tipo, filtro, tok) => ({ ruta: tipo + '/dataPoints?filter=' + encodeURIComponent(filtro) + (tok ? '&pageToken=' + encodeURIComponent(tok) : ''), op: {} });
+/* Pide a la vez la primera página de cada tipo de dato (lo que más tardaba era pedirlas una detrás de otra). gh() usa
+   lo ya traído; si alguna falló, la vuelve a pedir ella sola con sus reintentos. */
+let PRE = {};
+const clavePre = q => q.ruta + '|' + (q.op.payload || '');
+function precargar(Q) {
+  PRE = {};
+  try {
+    const t = token();
+    UrlFetchApp.fetchAll(Q.map(q => Object.assign({ url: GH + q.ruta, contentType: 'application/json', headers: { Authorization: 'Bearer ' + t }, muteHttpExceptions: true }, q.op)))
+      .forEach((r, i) => { if (r.getResponseCode() === 200) PRE[clavePre(Q[i])] = r.getContentText(); });
+  } catch (e) { console.warn('a la vez: ' + e.message); }
+}
+function gh(q) {
+  const k = clavePre(q), ya = PRE[k];
+  if (ya != null) { delete PRE[k]; return JSON.parse(ya || '{}'); }
+  const r = pedirGH(GH + q.ruta, Object.assign({ contentType: 'application/json' }, q.op));
+  if (r.getResponseCode() !== 200) throw new Error(q.ruta.split('/')[0] + ' → ' + r.getResponseCode() + ' ' + r.getContentText().slice(0, 300));
   return JSON.parse(r.getContentText() || '{}');
 }
 /* Busca dentro de un punto el objeto que lleva el valor (p. ej. {steps:{countSum:'9037'}} → 9037). */
@@ -100,9 +120,7 @@ function valor(punto, campo) {
 function porDia(tipo, campo, desde, hasta) {
   const out = {}; let tok = '';
   do {
-    const cuerpo = { range: { start: civil(desde), end: civil(hasta) }, windowSizeDays: 1 };
-    if (tok) cuerpo.pageToken = tok;
-    const j = gh(tipo + '/dataPoints:dailyRollUp', { method: 'post', payload: JSON.stringify(cuerpo) });
+    const j = gh(pedirDias(tipo, desde, hasta, tok));
     (j.rollupDataPoints || []).forEach(p => { const d = deCivil(p.civilStartTime), v = valor(p, campo); if (d && v != null) out[d] = Math.round(v); });
     tok = j.nextPageToken || '';
   } while (tok);
@@ -113,9 +131,7 @@ function porDia(tipo, campo, desde, hasta) {
 function distancia(desde, hasta) {
   const out = {}; let tok = '';
   do {
-    const cuerpo = { range: { start: civil(desde), end: civil(hasta) }, windowSizeDays: 1 };
-    if (tok) cuerpo.pageToken = tok;
-    const j = gh('distance/dataPoints:dailyRollUp', { method: 'post', payload: JSON.stringify(cuerpo) });
+    const j = gh(pedirDias('distance', desde, hasta, tok));
     (j.rollupDataPoints || []).forEach(p => {
       const d = deCivil(p.civilStartTime);
       for (const k in p) {
@@ -135,7 +151,7 @@ function distancia(desde, hasta) {
 function lista(tipo, filtro) {
   const out = []; let tok = '';
   do {
-    const j = gh(tipo + '/dataPoints?filter=' + encodeURIComponent(filtro) + (tok ? '&pageToken=' + encodeURIComponent(tok) : ''));
+    const j = gh(pedirLista(tipo, filtro, tok));
     out.push(...(j.dataPoints || []));
     tok = j.nextPageToken || '';
   } while (tok);
@@ -168,9 +184,10 @@ function verSueno() {
   console.log(L.length ? JSON.stringify(L[L.length - 1], null, 1).slice(0, 6000) : 'No hay sueño en los últimos 3 días.');
   if (L.length) console.log('Línea de tiempo: ' + JSON.stringify(tramos(L[L.length - 1].sleep || {})).slice(0, 500));
 }
+const filtroSueno = (desde, hasta) => 'sleep.interval.civil_end_time >= "' + desde + 'T00:00:00" AND sleep.interval.civil_end_time < "' + hasta + 'T00:00:00"';
 function sueno(desde, hasta) {
   const out = { sleep_min: {}, awake_min: {}, light_min: {}, deep_min: {}, rem_min: {}, bed_at: {}, wake_at: {}, stages: {} }, larga = {};
-  lista('sleep', 'sleep.interval.civil_end_time >= "' + desde + 'T00:00:00" AND sleep.interval.civil_end_time < "' + hasta + 'T00:00:00"').forEach(p => {
+  lista('sleep', filtroSueno(desde, hasta)).forEach(p => {
     const s = p.sleep || {}, iv = s.interval || {}, fin = iv.endTime, sm = s.summary || {};
     if (!fin || sm.minutesAsleep == null || (s.metadata && s.metadata.nap)) return;
     const d = dia(new Date(fin)), suma = (c, v) => { out[c][d] = (out[c][d] || 0) + Number(v); };
@@ -184,9 +201,10 @@ function sueno(desde, hasta) {
   return out;
 }
 /* Pulso en reposo de cada día. */
+const filtroPulso = (desde, hasta) => 'daily_resting_heart_rate.date >= "' + desde + '" AND daily_resting_heart_rate.date < "' + hasta + '"';
 function pulso(desde, hasta) {
   const out = {};
-  lista('daily-resting-heart-rate', 'daily_resting_heart_rate.date >= "' + desde + '" AND daily_resting_heart_rate.date < "' + hasta + '"').forEach(p => {
+  lista('daily-resting-heart-rate', filtroPulso(desde, hasta)).forEach(p => {
     for (const k in p) { const v = p[k]; if (v && v.date && v.beatsPerMinute != null) out[deCivil(v)] = Math.round(Number(v.beatsPerMinute)); }
   });
   return out;
@@ -195,9 +213,7 @@ function pulso(desde, hasta) {
 function pulsoDia(desde, hasta) {
   const out = { hr_avg: {}, hr_max: {}, hr_min: {} }; let tok = '';
   do {
-    const cuerpo = { range: { start: civil(desde), end: civil(hasta) }, windowSizeDays: 1 };
-    if (tok) cuerpo.pageToken = tok;
-    const j = gh('heart-rate/dataPoints:dailyRollUp', { method: 'post', payload: JSON.stringify(cuerpo) });
+    const j = gh(pedirDias('heart-rate', desde, hasta, tok));
     (j.rollupDataPoints || []).forEach(p => {
       const d = deCivil(p.civilStartTime); if (!d) return;
       [['hr_avg', 'beatsPerMinuteAvg'], ['hr_max', 'beatsPerMinuteMax'], ['hr_min', 'beatsPerMinuteMin']].forEach(([c, k]) => {
@@ -213,7 +229,7 @@ function pulsoDia(desde, hasta) {
    inicio y fin, minutos activos (sin pausas), kcal, metros, pulso medio y pasos (del resumen metricsSummary). */
 const filtroEntrenos = (desde, hasta) => 'exercise.interval.civil_start_time >= "' + desde + '" AND exercise.interval.civil_start_time < "' + hasta + '"';
 const numero = v => (v == null || isNaN(parseFloat(v)) ? null : parseFloat(v)); // «1800s» → 1800
-function entrenos(desde, hasta, detalle, previos) {
+function entrenos(desde, hasta, detalle, previos, rapida) {
   previos = previos || {};
   return lista('exercise', filtroEntrenos(desde, hasta)).map(p => {
     const e = p.exercise || {}, iv = e.interval || {}, m = e.metricsSummary || {}, ini = iv.startTime, fin = iv.endTime;
@@ -228,11 +244,14 @@ function entrenos(desde, hasta, detalle, previos) {
       // Detalle (solo en la sincronización normal, no en historico()): el resumen entero tal como lo da Google
       // (pulso máximo, desnivel, velocidad, minutos en zona…) y el pulso minuto a minuto, para la ficha del entreno.
       // El pulso minuto a minuto es lo más lento de leer (muchas páginas por entreno): si ya está guardado y el entreno
-      // acabó hace más de 6 horas, se reutiliza en vez de volver a pedirlo en cada sincronización.
-      ...(detalle ? { det: { m: m, hr: fin ? (previos[String(p.name || ini)] && Date.now() - new Date(fin) > 6 * 3600000 ? previos[String(p.name || ini)] : pulsoEntreno(ini, fin)) : null, sp: tramosKm(e.splits) } } : {})
+      // acabó hace más de 6 horas, se reutiliza en vez de volver a pedirlo en cada sincronización (en la rápida, también
+      // si lo guardado ya llega hasta el final del entreno).
+      ...(detalle ? { det: { m: m, hr: fin ? (pulsoVale(previos[String(p.name || ini)], ini, fin, rapida) ? previos[String(p.name || ini)] : pulsoEntreno(ini, fin)) : null, sp: tramosKm(e.splits) } } : {})
     };
   }).filter(x => x && (x.dur_min == null || x.dur_min > 0));
 }
+const pulsoVale = (hr, ini, fin, rapida) => !!hr && (Date.now() - new Date(fin) > 6 * 3600000 ||
+  (rapida && hr[hr.length - 1][0] >= (new Date(fin) - new Date(ini)) / 60000 - 2));
 /* Pulso de un entreno minuto a minuto: [[minuto desde el inicio, ppm medio de ese minuto]]. Google Health no documenta
    aquí un único filtro, así que se prueban dos formas; si ninguna sirve, null (la ficha sale igual, sin gráfico). */
 function pulsoEntreno(ini, fin) {
@@ -304,12 +323,14 @@ function pedirSesion(tipo, datos) {
     method: 'post', contentType: 'application/json', headers: { apikey: SB_KEY }, payload: JSON.stringify(datos), muteHttpExceptions: true });
 }
 function sesionPanel() {
+  const c = CacheService.getScriptCache(), ya = c.get('PANEL'); if (ya) return ya; // dura una hora: no hace falta entrar cada vez
   const rt = P().getProperty('REFRESH_PANEL');
   let r = rt ? pedirSesion('refresh_token', { refresh_token: rt }) : null;
   if (!r || r.getResponseCode() !== 200) r = pedirSesion('password', { email: prop('EMAIL'), password: prop('PASSWORD') });
   if (r.getResponseCode() !== 200) throw new Error('no he podido entrar en el panel (HTTP ' + r.getResponseCode() + '; revisa EMAIL y PASSWORD)');
   const j = JSON.parse(r.getContentText());
   if (j.refresh_token) P().setProperty('REFRESH_PANEL', j.refresh_token);
+  c.put('PANEL', j.access_token, Math.max(60, Math.min(3000, (j.expires_in || 3600) - 600)));
   return j.access_token;
 }
 const entrar = sesionPanel;
@@ -335,7 +356,7 @@ function guardar(token, tabla, filas, clave) {
 /* ---------- Sincronizar ---------- */
 /* Lee todos los datos de [desde, hasta) y los guarda. Cada tipo por separado: si uno falla, los demás se guardan
    igual y esa columna no se toca. Devuelve los avisos. */
-function leerYGuardar(token, desde, hasta, sinDetalle) {
+function leerYGuardar(token, desde, hasta, sinDetalle, rapida) {
   const avisos = [], datos = {}, ahora = new Date().toISOString();
   const tipos = { // cada lectura devuelve {columna: {día: valor}}
     pasos: () => ({ steps: porDia('steps', 'countSum', desde, hasta) }),
@@ -345,8 +366,10 @@ function leerYGuardar(token, desde, hasta, sinDetalle) {
     pulso: () => ({ rhr: pulso(desde, hasta) }),
     'pulso del día': () => pulsoDia(desde, hasta),
   };
+  precargar(['steps', 'total-calories', 'distance', 'heart-rate'].map(t => pedirDias(t, desde, hasta)).concat([
+    pedirLista('sleep', filtroSueno(desde, hasta)), pedirLista('daily-resting-heart-rate', filtroPulso(desde, hasta)), pedirLista('exercise', filtroEntrenos(desde, hasta))]));
   for (const t in tipos) { try { Object.assign(datos, tipos[t]()); } catch (e) { avisos.push(t + ': ' + e.message); } }
-  try { const E = entrenos(desde, hasta, !sinDetalle, sinDetalle ? {} : pulsosGuardados(token, desde)); if (E.length) guardar(token, 'health_exercise', E.map(x => Object.assign(x, { updated_at: ahora })), 'user_id,id'); }
+  try { const E = entrenos(desde, hasta, !sinDetalle, sinDetalle ? {} : pulsosGuardados(token, desde), rapida); if (E.length) guardar(token, 'health_exercise', E.map(x => Object.assign(x, { updated_at: ahora })), 'user_id,id'); }
   catch (e) { avisos.push('entrenos: ' + e.message); }
   const cols = Object.keys(datos);
   const dias = [...new Set(cols.flatMap(c => Object.keys(datos[c])))].filter(d => d >= desde && d < hasta).sort();
@@ -354,12 +377,16 @@ function leerYGuardar(token, desde, hasta, sinDetalle) {
     const f = { day: d, updated_at: ahora }; cols.forEach(c => { f[c] = datos[c][d] != null ? datos[c][d] : null; }); return f; }), 'user_id,day');
   return avisos;
 }
-function sincronizar() {
+/* rapida === true: la pide el panel (doGet). Lee solo ayer y hoy si hace poco que terminó bien una completa; si no, la hace
+   completa. La de cada hora es siempre completa (Google le pasa un objeto, no true). */
+function sincronizar(rapida) {
   const lock = LockService.getScriptLock(); if (!lock.tryLock(30000)) return 'ocupado';
   let token = null;
   try {
     const hoy = dia(new Date()); token = entrar();
-    const avisos = leerYGuardar(token, sumar(hoy, -(DIAS - 1)), sumar(hoy, 1)), estado0 = {};
+    const corta = rapida === true && Date.now() - Number(P().getProperty('COMPLETA') || 0) < HORAS_COMPLETA * 3600000;
+    const avisos = leerYGuardar(token, sumar(hoy, -((corta ? DIAS_RAPIDA : DIAS) - 1)), sumar(hoy, 1), false, corta), estado0 = {};
+    if (!corta && !avisos.length) P().setProperty('COMPLETA', String(Date.now()));
     let url = ''; try { url = urlApp() || ''; } catch (e) {}
     if (/\/dev$/.test(url)) url = '';
     try { const b = bateria(); if (b) Object.assign(estado0, b); } catch (e) { avisos.push('batería: ' + e.message); }
@@ -396,7 +423,7 @@ function historico(dias) {
 function doGet(e) {
   const p = (e && e.parameter) || {};
   if (p.code || p.error) return recibirPermiso(p);
-  let res; try { res = { ok: true, estado: sincronizar() }; } catch (e) { res = { ok: false, error: String(e.message || e) }; }
+  let res; try { res = { ok: true, estado: sincronizar(true) }; } catch (e) { res = { ok: false, error: String(e.message || e) }; }
   return ContentService.createTextOutput(JSON.stringify(res)).setMimeType(ContentService.MimeType.JSON);
 }
 

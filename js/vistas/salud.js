@@ -84,30 +84,72 @@ let HL = null,
   HLP = null, // pasos de cada día del último año ({día: pasos}), para saber qué días cuentan como entrenados
   hlT = 0;
 const HL_OLD = 5 * 60 * 1000; // al abrir Salud se pide sincronizar si lo último tiene más de 5 min
-async function hlLoad() {
+/* Trae los datos. Con «nuevo» (después de sincronizar) solo los últimos 10 días, que es lo único que puede haber cambiado,
+   y se juntan con los que ya había. Se guarda una copia en este dispositivo (HL_K) para enseñarla al momento la próxima vez. */
+const HL_K = 'ldb-hl',
+  HL_EX = 'id,day,start_at,end_at,type,name,dur_min,kcal,dist_m,avg_hr,steps,det';
+let hlRaw = null; // entrenos tal como vienen de la nube, sin los que añade el panel
+async function hlLoad(nuevo) {
   if (!sb || !user) return;
+  nuevo = nuevo === true && !!(HL && HL.length && hlRaw && HLP);
+  const d10 = addD(TD(), -10),
+    d400 = addD(TD(), -400);
   const [a, b, c, p] = await Promise.all([
-    sb.from('health_daily').select(HL_COLS).gte('day', addD(TD(), -13)).order('day'),
+    sb
+      .from('health_daily')
+      .select(HL_COLS)
+      .gte('day', nuevo ? d10 : addD(TD(), -13))
+      .order('day'),
     sb.from('health_status').select('last_sync,last_error,sync_url').eq('user_id', user.id).maybeSingle(),
     sb
       .from('health_exercise')
-      .select('id,day,start_at,end_at,type,name,dur_min,kcal,dist_m,avg_hr,steps,det')
-      .gte('day', addD(TD(), -400))
+      .select(HL_EX)
+      .gte('day', nuevo ? d10 : d400)
       .order('start_at', { ascending: false }),
-    sb.from('health_daily').select('day,steps').gte('day', addD(TD(), -400))
+    nuevo ? { data: null } : sb.from('health_daily').select('day,steps').gte('day', d400),
+    // Actividades grabadas con el móvil (vistas/actividad.js): se unen con el entreno del reloj de la misma hora.
+    nuevo ? null : rutLoad().catch(() => {})
   ]);
-  if (!p.error) HLP = Object.fromEntries((p.data || []).filter(x => x.steps != null).map(x => [x.day, x.steps]));
-  if (!a.error) {
-    HL = a.data || [];
-    hlDesde = null;
-    if (hlWk < 0) await hlMas(hlDesdeWk());
-  } else HL = HL || [];
-  HLE = c.error ? HLE || [] : c.data || [];
-  // Actividades grabadas con el móvil (vistas/actividad.js): se unen con el entreno del reloj de la misma hora.
-  await rutLoad().catch(() => {});
+  const pasos = L => Object.fromEntries((L || []).filter(x => x.steps != null).map(x => [x.day, x.steps]));
+  if (nuevo) {
+    if (!a.error) {
+      HL = [...HL.filter(x => x.day < d10), ...(a.data || [])];
+      HLP = { ...HLP, ...pasos(a.data) };
+    }
+    if (!c.error) hlRaw = [...(c.data || []), ...hlRaw.filter(x => x.day < d10)];
+  } else {
+    if (!p.error) HLP = pasos(p.data);
+    if (!a.error) {
+      HL = a.data || [];
+      hlDesde = null;
+      if (hlWk < 0) await hlMas(hlDesdeWk());
+    } else HL = HL || [];
+    if (!c.error) hlRaw = c.data || [];
+  }
+  HLE = (hlRaw || []).map(x => ({ ...x }));
   rutUnir();
   if (!b.error) HLS = b.data || null;
   hlT = Date.now();
+  try {
+    const d13 = addD(TD(), -13);
+    localStorage.setItem(HL_K, JSON.stringify({ u: user.id, HL: HL.filter(x => x.day >= d13), HLS, HLP, E: hlRaw, R: RUT }));
+  } catch (e) {} // sin sitio: la próxima vez se espera a la nube, como antes
+}
+// Lo último que se vio en este dispositivo, para no empezar en «Cargando…». Lo de la nube lo sustituye enseguida.
+function hlCopia() {
+  if (HL !== null) return;
+  try {
+    const c = JSON.parse(localStorage.getItem(HL_K));
+    if (!c || c.u !== user.id || !Array.isArray(c.HL) || !c.HL.length) return;
+    HL = c.HL;
+    HLS = c.HLS;
+    HLP = c.HLP;
+    hlRaw = c.E || [];
+    HLE = hlRaw.map(x => ({ ...x }));
+    if (RUT === null) RUT = c.R || null;
+    rutUnir();
+    hlPaint();
+  } catch (e) {}
 }
 const hlPaint = () => {
   const e = document.getElementById('hlbox');
@@ -126,6 +168,7 @@ const hlSyncBtn = () => {
 function hlOpen() {
   if (!sb || !user || Date.now() - hlT < 60000) return;
   hlT = Date.now();
+  hlCopia();
   hlLoad()
     .then(() => {
       hlPaint();
@@ -147,17 +190,25 @@ async function hlSync(manual) {
     errAntes = HLS.last_error;
   try {
     // La llamada va sin CORS (no se puede leer la respuesta): el resultado se sabe por health_status (hora o error nuevos).
+    // Se mira cada 2 s y también en cuanto responde (el script contesta al terminar).
     let red = '';
-    await fetch(HLS.sync_url, { mode: 'no-cors' }).catch(e => {
-      red = e.message || 'sin conexión';
-      logErr('salud', e);
-    });
-    for (let i = 0; i < 36 && !red; i++) {
-      await new Promise(r => setTimeout(r, 5000));
+    const fin = fetch(HLS.sync_url, { mode: 'no-cors' }).catch(e => {
+        red = e.message || 'sin conexión';
+        logErr('salud', e);
+      }),
+      t0 = Date.now(),
+      pausa = () => new Promise(r => setTimeout(r, 2000));
+    let espera = Promise.race([fin, pausa()]),
+      dicho = false;
+    fin.then(() => (dicho = true));
+    while (Date.now() - t0 < 180e3) {
+      await espera;
+      if (red) break;
       const { data, error } = await sb.from('health_status').select('last_sync,last_error,sync_url').eq('user_id', user.id).maybeSingle();
       if (!error && data && (data.last_sync !== antes || data.last_error !== errAntes)) break;
+      espera = dicho ? pausa() : Promise.race([fin, pausa()]);
     }
-    await hlLoad();
+    await hlLoad(true);
     if (manual)
       toast(
         red
