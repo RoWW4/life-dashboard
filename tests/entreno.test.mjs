@@ -285,15 +285,15 @@ test('músculos de cada ejercicio y sesiones rápidas', () => {
     assert.ok(p.length && [...p, ...a].every(k => m.ENT_M[k]) && new Set([...p, ...a]).size === p.length + a.length, 'músculos de ' + e.id);
   }
   for (const k of Object.keys(m.ENT_RAP)) {
-    for (const id of m.ENT_RAP[k].ids.split(/[ /]/)) assert.ok(x.entEj(id), `${k}: no existe ${id}`);
+    for (const id of m.ENT_RAP[k].ids.split(/[ /]/).filter(y => y !== '|')) assert.ok(x.entEj(id), `${k}: no existe ${id}`);
     for (const niv of [1, 2, 3])
       for (const bajo of [false, true]) {
         const quitar = ['plancha', 'puente', 'nino'],
           s = m.entRapida(k, { ...x.entCfg(), niv, bajo, quitar }),
           E = s.pasos.filter(p => p.k === 'pri').map(p => x.entEj(p.e));
-        assert.equal(s.nEj, m.ENT_RAP[k].ids.split(' ').length, `${k} ${niv}: faltan ejercicios`);
+        assert.equal(s.nEj, m.ENT_RAP[k].ids.split(' ').filter(y => y !== '|').length, `${k} ${niv}: faltan ejercicios`);
         assert.ok(E.every(e => e.niv <= niv && !e.mat && !(bajo && e.imp) && !quitar.includes(e.id)), `${k} ${niv}: ejercicio que no toca`);
-        assert.ok(s.min >= 6 && s.min <= 13, `${k} ${niv}: ${s.min} min`);
+        assert.ok(s.min >= 6 && s.min <= 16, `${k} ${niv}: ${s.min} min`);
       }
   }
   // Una sesión rápida es un extra: no cumple el entreno del plan ni cuenta en la evolución de los ejercicios.
@@ -309,4 +309,31 @@ test('los ejercicios nuevos no cambian los base de un bloque ya empezado', () =>
   const x = carga({ entreno: { cfg: { ini: '2026-12-21', desde: '2026-12-21', niv: 1 }, hechos: [] } }, '2026-12-28');
   for (const tipo of Object.keys(x.ENT_R))
     for (const p of x.entSesion(tipo, { d: '2026-12-28' }).pasos) if (p.fijo) assert.ok(!x.entEj(p.e).nv, `${tipo}: ${p.e}`);
+});
+
+test('mancuernas solo para bíceps salvo que se pida más', () => {
+  const dias = ['2026-12-21', '2026-12-23', '2026-12-25'],
+    mira = mat => {
+      const x = carga({ entreno: { cfg: { dsem: [0, 2, 4], foco: 'full', dur: 30, mat, desde: '2026-12-01', ini: '2026-12-21' }, hechos: [] } }, '2026-12-21');
+      return ['FA', 'FB', 'FC'].flatMap((t, i) => x.entSesion(t, { d: dias[i] }).pasos.filter(p => p.k === 'pri' && p.r === 1 && x.entEj(p.e).mat).map(p => p.e));
+    };
+  assert.deepEqual(j(mira({ manc: true })), ['curl']);
+  assert.ok(mira({ manc: true, mas: true }).length > 1);
+});
+
+test('HIIT: trabajo y descanso de cada circuito, y aviso si se junta demasiado', () => {
+  const S = { entreno: { cfg: { desde: '2026-12-01' }, hechos: [] } },
+    x = carga(S, '2026-12-23'),
+    m = x.__ctx.__m,
+    ver = k => m.entRapida(k, { ...x.entCfg(), niv: 2 }).pasos;
+  const n = k => ver(k).filter(p => p.k === 'pri').length;
+  assert.deepEqual(['hiit1', 'hiit30', 'tabata', 'minuto'].map(n), [8, 15, 16, 12]);
+  ver('minuto').forEach((p, i, L) => p.mto && assert.equal(p.s + L[i - 1].s, 60));
+  assert.ok(ver('hiit1').some(p => p.k === 'cal'));
+  const av = () => x.__ctx.entHiitAviso('2026-12-23');
+  assert.equal(av(), '');
+  S.entreno.hechos.push({ id: 'a', d: '2026-12-22', tipo: 'RAP', rap: 'tabata', ok: true });
+  assert.match(av(), /Ayer/);
+  S.entreno.hechos = ['2026-12-18', '2026-12-20'].map(d => ({ id: d, d, tipo: 'RAP', rap: 'hiit1', ok: true }));
+  assert.match(av(), /2 días/);
 });

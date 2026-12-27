@@ -2500,3 +2500,4 @@ body.kb .dlg:not(.wxdlg,.ckdlg,.ckdlgf,.nudlg){padding-bottom:12px}
 .entmapa .off{fill:color-mix(in srgb,var(--tx) 22%,var(--card2))}.entmapa .on{fill:#f0653f}
 .entrapn{margin:-4px 0 10px;font-size:13px}
 .entec small{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.entdlg .entcomo{margin:10px 0 0;font-size:14px;line-height:1.45}.entsalt{margin-top:12px}.entchk .entsubm{margin-left:26px;font-size:13.5px}

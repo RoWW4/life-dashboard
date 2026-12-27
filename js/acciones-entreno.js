@@ -120,7 +120,7 @@ function entEmpezar(tipo, d, lib) {
   const c = entCfg(),
     s =
       lib && lib.rap
-        ? entRapida(lib.rap)
+        ? entRapida(lib.rap, c, lib.bajo)
         : lib
           ? entSesion('LIB', { d: TD(), ids: lib.ids, rondas: lib.r })
           : entSesion(tipo, { dur: entDurV || c.dur, d: d && d >= entLun(TD()) ? d : TD() });
@@ -206,6 +206,8 @@ function entAvanza(auto, t) {
   ENR.ini = now;
   if (ENR.i >= ENR.pasos.length) return entCompleta();
   const q = ENR.pasos[ENR.i];
+  // «Cada minuto»: el descanso es lo que queda del minuto en que empezó el ejercicio.
+  if (q.mto) q.s = Math.max(5, Math.round(60 - el / 1000));
   ENR._pip = null;
   if (entEsEj(p)) {
     // Acaba un ejercicio: campana larga. Si el siguiente va seguido, después suena también el de empezar.
@@ -485,14 +487,34 @@ function entVer(tipo, d) {
   edVivos(o);
 }
 // Sesión rápida: qué ejercicios trae y empezar.
+let entRapBajo = null; // sin saltos en las sesiones rápidas (null: lo del plan)
 function entRapVer(k) {
-  const s = entRapida(k);
+  const c = entCfg(),
+    bajo = entRapBajo ?? !!c.bajo,
+    s = entRapida(k, c, bajo);
   if (!s) return;
-  const L = s.pasos.filter(p => p.k === 'pri' && p.r === 1),
+  const R = ENT_RAP[k],
+    salta = entRapida(k, c, false).pasos.some(p => p.e && entEj(p.e).imp),
+    av = R.hi === 1 ? entHiitAviso() : '',
+    L = s.pasos.filter(p => p.k === 'pri' && p.r === 1),
     des = s.pasos.find(p => p.k === 'des');
   const o =
     modal(`<div class="entverh"><h3>${I(ENT_RAP[k].ic)} ${esc(s.n)}</h3><button class="ib" data-close aria-label="Cerrar">${I('x')}</button></div>
-    <div class="mu">${esc(s.sub)} · ${s.min} min · ${s.nEj} ejercicios${s.rondas > 1 ? ' × ' + s.rondas + ' rondas' : ''}${des ? ` · Descansos de ${des.s} s` : ''}</div>
+    <div class="mu">${esc(s.sub)} · ${s.min} min · ${s.nEj} ejercicios${s.rondas > 1 ? ' × ' + s.rondas + ' rondas' : ''}${des && !R.hi ? ` · Descansos de ${des.s} s` : ''}</div>
+    ${R.como ? `<p class="entcomo">${esc(R.como)}${s.pasos.some(p => p.k === 'cal') ? ' Incluye un calentamiento corto.' : ''}</p>` : ''}${av ? `<div class="entnota">${av}</div>` : ''}
+    ${
+      salta
+        ? `<div class="seg entseg entsalt" role="group" aria-label="Saltos">${[
+            ['', 'Con saltos'],
+            ['1', 'Sin saltos']
+          ]
+            .map(
+              ([v, t]) =>
+                `<button class="${!!v === bajo ? 'on' : ''}" data-a="entrapb" data-i="${k}|${v}" aria-pressed="${!!v === bajo}">${t}</button>`
+            )
+            .join('')}</div>`
+        : ''
+    }
     <div class="entz">${s.g.map(entChipG).join('')}</div>${entMatHTML(s.mat)}
     <ul class="entejs">${L.map(p => `<li class="entejr" data-a="entej" data-i="${p.e}|||r${k}" role="button" tabindex="0">${edCaja('mini', ` data-ej="${p.e}" data-quieto`)}<div><b>${esc(entEj(p.e).n)}</b><small>${entValTxt(p)}</small></div>${I('chevron-right', 'sm')}</li>`).join('')}</ul>
     <div class="acts"><span class="sp"></span><button class="btn ghost" data-close>Cerrar</button><button class="btn" data-a="entrapgo" data-i="${k}">${I('play', 'fill')} Empezar</button></div>`);
@@ -659,7 +681,7 @@ function entPlanVentana() {
         'dur',
         [15, 20, 30, 40].map(m => [m, m + ' min'])
       )}
-      <div class="entfl">Material</div><div class="entchk"><label><input type="checkbox" checked disabled> Sin material</label><label><input type="checkbox" data-m="manc"${v.mat.manc ? ' checked' : ''}> Mancuernas</label><label><input type="checkbox" data-m="banda"${v.mat.banda ? ' checked' : ''}> Banda elástica</label></div>
+      <div class="entfl">Material</div><div class="entchk"><label><input type="checkbox" checked disabled> Sin material</label><label><input type="checkbox" data-m="manc"${v.mat.manc ? ' checked' : ''}> Mancuernas</label>${v.mat.manc ? `<label class="entsubm"><input type="checkbox" data-m="poco"${v.mat.mas ? '' : ' checked'}> Solo para bíceps: el resto, con mi propio peso</label>` : ''}<label><input type="checkbox" data-m="banda"${v.mat.banda ? ' checked' : ''}> Banda elástica</label></div>
       <div class="entchk"><label><input type="checkbox" data-b="bajo"${v.bajo ? ' checked' : ''}> Sin saltos (menos impacto)</label><label><input type="checkbox" data-b="son"${v.son ? ' checked' : ''}> Sonidos durante el entreno</label></div>
       <div class="mu entmini">Pitidos cortos: quedan 3, 2, 1. Campana larga: para. Doble pitido que sube: empieza.</div>
       <button type="button" class="btn ghost entqb" data-k="lista">${I('eye-off', 'sm')} Ejercicios que no quiero hacer${v.quitar.length ? ` (${v.quitar.length})` : ''}</button>
@@ -689,7 +711,17 @@ function entPlanVentana() {
       v.foco = b.dataset.f;
       return pinta();
     }
-    if (b.dataset.m) v.mat[b.dataset.m] = b.checked;
+    if (b.dataset.m === 'poco') v.mat.mas = !b.checked;
+    else if (b.dataset.m) {
+      v.mat[b.dataset.m] = b.checked;
+      if (b.dataset.m === 'manc') {
+        const sc = o.querySelector('.dlg'),
+          y = sc.scrollTop;
+        pinta();
+        sc.scrollTop = y;
+        return;
+      }
+    }
     if (b.dataset.b) v[b.dataset.b] = b.checked;
     if (b.dataset.q) v.quitar = b.checked ? [...new Set([...v.quitar, b.dataset.q])] : v.quitar.filter(x => x !== b.dataset.q);
     if (b.dataset.k === 'lista') return pinta(true);
@@ -762,8 +794,13 @@ Object.assign(A, {
   entotros: i => entOtrosVentana(i),
   entbib: () => entBiblioteca(),
   entrap: k => entRapVer(k),
+  entrapb: i => {
+    const [k, v] = i.split('|');
+    entRapBajo = !!v;
+    entRapVer(k);
+  },
   entrapgo: k => {
-    const go = () => entEmpezar('RAP', TD(), { rap: k });
+    const go = () => entEmpezar('RAP', TD(), { rap: k, bajo: entRapBajo ?? !!entCfg().bajo });
     if (entRunLeer()) return CF('Tienes otro entreno a medias. ¿Lo descartas y empiezas este?', () => (entRunBorrar(), go()));
     go();
   },

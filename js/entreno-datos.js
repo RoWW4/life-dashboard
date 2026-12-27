@@ -2150,7 +2150,7 @@ const ENT_TIPS_EJ = { escalador: 'core', escaladorl: 'core', buenosdias: 'cad', 
 const entTips = e => (e && ENT_TIPS[ENT_TIPS_EJ[e.id] || e.pat.find(p => p !== 'cal' && ENT_TIPS[p]) || e.pat[0]]) || [];
 
 /* ---------- Lo guardado: S.entreno ----------
-   cfg: {dsem: [días 0-6], foco, niv (1-3), dur (min), mat: {manc, banda}, bajo (sin saltos), quitar: [ids], son (sonidos), ini (lunes en que empezó el bloque de 4 semanas), desde (día en que se creó el plan), aj (ajuste de intensidad -2 a 2), ajd (cuándo se ajustó o se respondió a la propuesta)}
+   cfg: {dsem: [días 0-6], foco, niv (1-3), dur (min), mat: {manc, banda, mas (mancuernas en cualquier ejercicio; si no, solo para bíceps)}, bajo (sin saltos), quitar: [ids], son (sonidos), ini (lunes en que empezó el bloque de 4 semanas), desde (día en que se creó el plan), aj (ajuste de intensidad -2 a 2), ajd (cuándo se ajustó o se respondió a la propuesta)}
    hechos: [{id, d (día), at, fin, tipo, n, seg (segundos entrenando), ej (ejercicios hechos), g: [zonas], niv, dur, ok (completo), det: {ejercicio: [forma, cantidad, series hechas, series previstas]} (desde 12/2026), sen (cómo le pareció: f fácil, b bien, d duro), mol (tuvo alguna molestia)}]
    cam: {día: tipo} (rutina cambiada para ese día), cej: {día: {ejercicio: el que lo sustituye}} (cambios de un día),
    lib: {ids, r} (último entreno libre: ejercicios elegidos y rondas; sus hechos llevan tipo «LIB»).
@@ -2306,11 +2306,22 @@ function entVale(e, c) {
   if (e.imp && c.bajo) return false;
   return true;
 }
+const ENT_BIC = 'curl';
 // Ejercicios posibles para un hueco: los del nivel (y uno por debajo); si un ejercicio con saltos no vale, su alternativa.
 function entCands(pat, fase, c, suave) {
   // En la rutina suave, los de movilidad pueden ser también de calentamiento o estiramiento.
   const fOk = e => e.fase.includes(fase) || (suave && pat === 'mov');
-  let L = ENT_EJ.filter(e => e.pat.includes(pat) && fOk(e) && entVale(e, c) && e.niv <= c.niv && (!suave || !e.imp));
+  // Mancuernas «lo justo»: solo para bíceps, que casi no se trabaja con el propio peso.
+  const poco = c.mat && c.mat.manc && !c.mat.mas;
+  let L = ENT_EJ.filter(
+    e =>
+      e.pat.includes(pat) &&
+      fOk(e) &&
+      entVale(e, c) &&
+      !(poco && e.mat === 'manc' && e.id !== ENT_BIC) &&
+      e.niv <= c.niv &&
+      (!suave || !e.imp)
+  );
   const cerca = L.filter(e => e.niv >= c.niv - 1);
   if (cerca.length) L = cerca;
   // Con material, primero los ejercicios con ese material (para que se note), sin quitar los demás.
@@ -2368,7 +2379,7 @@ function entOtros(idE, tipo, d, dur) {
         .pasos.filter(p => p.k === 'pri')
         .map(p => p.e)
     ),
-    L = [...new Map(e.pat.flatMap(pat => entCands(pat, 'pri', c, false)).map(x => [x.id, x])).values()];
+    L = [...new Map(e.pat.flatMap(pat => entCands(pat, 'pri', { ...c, mat: { ...c.mat, mas: 1 } }, false)).map(x => [x.id, x])).values()];
   const comun = x => x.g.filter(g => e.g.includes(g)).length;
   return L.filter(x => x.id !== idE && !ya.has(x.id)).sort((a, b) => comun(b) - comun(a) || a.n.localeCompare(b.n));
 }
@@ -2513,6 +2524,8 @@ function entSesion(tipo, o = {}) {
     if (!L.length) return null;
     const orden = L.map((_, k) => L[(semilla + j * 5 + k) % L.length]),
       libre = e => !usados.has(e.id);
+    // El de bíceps con mancuerna, una vez por semana en el primer hueco de brazos.
+    if (pat === 'bra' && !c.mat.mas) orden.sort((a, b) => (b.id === ENT_BIC) - (a.id === ENT_BIC));
     return (
       orden.find(e => libre(e) && !prev.has(e.id) && !fijSem.has(e.id)) ||
       orden.find(e => libre(e) && !fijSem.has(e.id)) ||

@@ -229,8 +229,62 @@ function entMusSemHTML(hoy = TD()) {
 
 /* ---------- Sesiones rápidas ----------
    Entrenos cortos ya montados, sin tocar el plan: cuentan como actividad pero no sustituyen al entreno de la semana.
-   ids: ejercicios en orden («a/b» = b si el nivel es principiante); t trabajo y d descanso en segundos; r rondas. */
+   ids: ejercicios en orden («a/b» = b si el nivel es principiante; «|» separa bloques); t trabajo y d descanso en segundos;
+   r rondas (de cada bloque); db descanso entre bloques; hi: 1 HIIT, 2 cardio (van en su apartado); como: explicación corta; fo: ejercicio de la portada;
+   sua: descansos activos; mto: cada ejercicio empieza con el minuto y se descansa lo que sobra. Los HIIT llevan calentamiento. */
+const ENT_RAP_CAL = ['marcha', 'brazos', 'pasotoque'];
 const ENT_RAP = {
+  hiit1: {
+    fo: 'boxeo',
+    n: 'HIIT para empezar',
+    s: '30 s de trabajo y 60 s de descanso',
+    como: 'Haz cada ejercicio 30 segundos con ganas y descansa 60. Si terminas entera, prueba el HIIT 30/30.',
+    ic: 'flame',
+    hi: 1,
+    t: 30,
+    d: 60,
+    r: 2,
+    ids: 'boxeo sentadilla jackp escaladorl'
+  },
+  hiit30: {
+    fo: 'patinador',
+    n: 'HIIT 30/30',
+    s: '30 s fuerte y 30 s suave',
+    como: 'Alterna 30 segundos fuertes con 30 suaves. En los suaves no te pares: camina en el sitio.',
+    ic: 'flame',
+    hi: 1,
+    sua: 1,
+    t: 30,
+    d: 30,
+    r: 3,
+    ids: 'jacks sentadilla escalador/escaladorl patinador/pasotoque boxeo'
+  },
+  tabata: {
+    fo: 'escaladorl',
+    n: 'Tabata',
+    s: '20 s a tope y 10 s de descanso',
+    como: 'Dos bloques de 4 minutos. Son 20 segundos todo lo fuerte que puedas y 10 de descanso, 8 veces por bloque.',
+    ic: 'timer',
+    hi: 1,
+    t: 20,
+    d: 10,
+    db: 60,
+    r: 4,
+    ids: 'jacks sentadilla | rodaltas/marcha escalador/escaladorl'
+  },
+  minuto: {
+    fo: 'flexion',
+    n: 'Cada minuto',
+    s: 'Repeticiones y descansas lo que sobre',
+    como: 'Cada ejercicio empieza con un minuto nuevo. Haz las repeticiones, toca «Hecho» y descansa lo que quede de ese minuto.',
+    ic: 'clock',
+    hi: 1,
+    mto: 1,
+    t: 30,
+    d: 30,
+    r: 3,
+    ids: 'sentadilla flexion/flexrod burpee/burpees/oblipie puente'
+  },
   siete: {
     n: 'Circuito clásico',
     s: 'Todo el cuerpo, estilo 7 minutos',
@@ -241,9 +295,11 @@ const ENT_RAP = {
     ids: 'jacks pared flexion/flexrod crunch subida sentadilla fondos plancha rodaltas zancada flextoque/tocahombro planlat/planlatr'
   },
   cardio: {
+    fo: 'rodaltas',
     n: 'Cardio sin saltos',
     s: 'Sube pulsaciones sin hacer ruido',
     ic: 'heart-pulse',
+    hi: 2,
     t: 35,
     d: 10,
     r: 2,
@@ -296,11 +352,15 @@ const ENT_RAP = {
   }
 };
 // Monta una sesión rápida según el nivel, los saltos y los ejercicios quitados (se cambian por otro del mismo tipo).
-function entRapida(k, c = entCfg()) {
+// bajo: sin saltos solo en esta sesión (si no se dice, lo del plan).
+function entRapida(k, c = entCfg(), bajo = c.bajo) {
   const R = ENT_RAP[k];
   if (!R) return null;
-  const ids = [];
+  c = { ...c, bajo: !!bajo };
+  const ids = [],
+    blq = [[]];
   R.ids.split(' ').forEach(x => {
+    if (x === '|') return blq.push([]);
     const op = x.split('/').map(entEj),
       vale = e => e && entVale(e, c) && !ids.includes(e.id);
     // Primero uno de su nivel; si tiene saltos y no los quiere, su versión sin saltos; si está quitado, otro parecido.
@@ -310,18 +370,44 @@ function entRapida(k, c = entCfg()) {
         fase = b.fase.includes('pri') ? 'pri' : 'est';
       e = b.pat.flatMap(p => ENT_EJ.filter(y => y.pat.includes(p) && y.fase.includes(fase) && y.niv <= c.niv && !y.mat)).find(vale);
     }
-    if (e) ids.push(e.id);
+    if (e) {
+      ids.push(e.id);
+      blq[blq.length - 1].push(e.id);
+    }
   });
   const mat = entMaterial(ids),
     pasos = [{ k: 'prep', s: mat.length ? 20 : 10, e: ids[0] }];
-  for (let r = 1; r <= R.r; r++)
-    ids.forEach((idE, j) => {
-      const e = entEj(idE),
-        lado = e.f === 'l' || e.f === 'lt',
-        v = lado ? Math.max(15, Math.round(R.t / 2)) : R.t;
-      pasos.push({ k: 'pri', e: idE, f: lado ? 'lt' : 't', v, s: lado ? 2 * v + ENT_CAMBIO : v, r, rs: R.r });
-      if (j < ids.length - 1 || r < R.r) pasos.push({ k: 'des', s: R.d, e: ids[(j + 1) % ids.length] });
-    });
+  if (R.hi === 1)
+    ENT_RAP_CAL.map(entEj)
+      .filter(e => entVale(e, c))
+      .forEach(e => pasos.push({ k: 'cal', e: e.id, f: 't', v: 30, s: 30 }));
+  if (pasos[1]) pasos[0].e = pasos[1].e;
+  if (pasos[1]) pasos.push({ k: 'des', s: 10, e: ids[0], txt: 'Empieza lo bueno' });
+  const paso = (B, b, r, j) => {
+    const e = entEj(B[j]),
+      lado = e.f === 'l' || e.f === 'lt',
+      v = lado ? Math.max(15, Math.round(R.t / 2)) : R.t;
+    let p = { k: 'pri', e: e.id, f: lado ? 'lt' : 't', v, s: lado ? 2 * v + ENT_CAMBIO : v, r, rs: R.r };
+    // «Cada minuto»: por repeticiones si el ejercicio las tiene, dejando al menos 20 s para descansar.
+    if (R.mto && e.f === 'r') {
+      const seg = e.ms / (e.rc || 1) / 1000,
+        n = Math.min(entCuanto(e, c, 1, false).v, Math.floor(40 / seg));
+      p = { ...p, f: 'r', v: n, s: Math.round(n * seg) };
+    }
+    pasos.push(p);
+    if (j < B.length - 1 || r < R.r)
+      pasos.push({
+        k: 'des',
+        s: R.mto ? 60 - p.s : R.d,
+        e: B[(j + 1) % B.length],
+        ...(R.mto ? { mto: 1 } : {}),
+        ...(R.sua ? { txt: 'Suave: camina en el sitio' } : {})
+      });
+    else if (blq[b + 1]) pasos.push({ k: 'des', s: R.db, e: blq[b + 1][0], txt: 'Fin del bloque ' + (b + 1) });
+  };
+  blq.forEach((B, b) => {
+    for (let r = 1; r <= R.r; r++) B.forEach((_, j) => paso(B, b, r, j));
+  });
   const seg = pasos.reduce((a, p) => a + p.s, 0);
   return {
     tipo: 'RAP',
@@ -339,17 +425,29 @@ function entRapida(k, c = entCfg()) {
     rondas: R.r,
     g: [...new Set(ids.flatMap(i => entEj(i).g))].filter(g => g !== 'mov'),
     mat,
-    foto: ids[0]
+    foto: R.fo || ids[Math.min(1, ids.length - 1)]
   };
 }
-// Tarjetas de las sesiones rápidas (debajo de los ejercicios del día).
+// Aviso si se junta demasiado HIIT: ayer u hoy, o ya dos en los últimos 7 días (contando hoy).
+function entHiitAviso(hoy = TD()) {
+  const H = entHechos().filter(h => h.rap && (ENT_RAP[h.rap] || {}).hi === 1 && h.ok !== false && h.d <= hoy && h.d >= entMas(hoy, -6));
+  if (H.some(h => h.d === hoy)) return 'Hoy ya has hecho HIIT. Mejor deja descansar el cuerpo al menos un día.';
+  if (H.some(h => h.d === entMas(hoy, -1))) return 'Ayer hiciste HIIT. Mejor deja un día en medio.';
+  if (new Set(H.map(h => h.d)).size >= 2)
+    return 'Ya llevas 2 días de HIIT en la última semana. Con eso es suficiente: hoy va mejor algo suave.';
+  return '';
+}
+// Tarjetas de las sesiones rápidas y de HIIT y cardio (debajo de los ejercicios del día).
 function entRapHTML() {
-  return `<div class="entsec2"><b>Sesiones rápidas</b></div><p class="mu entrapn">Cortas y sueltas. Son un extra: no cambian tu plan.</p><div class="entecs">${Object.keys(
-    ENT_RAP
-  )
-    .map(k => {
-      const s = entRapida(k);
-      return `<button class="entec" data-a="entrap" data-i="${k}"><span class="entecf"><span class="entfijo">${s.min} min</span>${edCaja('mini', ` data-ej="${s.pasos[Math.min(3, s.pasos.length - 1)].e}" data-quieto`)}</span><b>${esc(s.n)}</b><small>${esc(s.sub)}</small></button>`;
-    })
-    .join('')}</div>`;
+  const G = [
+    ['HIIT y cardio', 'Para subir pulsaciones, sin material. Con 1 o 2 días a la semana basta.', k => ENT_RAP[k].hi],
+    ['Sesiones rápidas', 'Cortas y sueltas. Son un extra: no cambian tu plan.', k => !ENT_RAP[k].hi]
+  ];
+  return G.map(([t, p, f]) => entRapGrupo(t, p, Object.keys(ENT_RAP).filter(f))).join('');
+}
+function entRapGrupo(t, p, L) {
+  return `<div class="entsec2"><b>${t}</b></div><p class="mu entrapn">${p}</p><div class="entecs">${L.map(k => {
+    const s = entRapida(k);
+    return `<button class="entec" data-a="entrap" data-i="${k}"><span class="entecf"><span class="entfijo">${s.min} min</span>${edCaja('mini', ` data-ej="${s.foto}" data-quieto`)}</span><b>${esc(s.n)}</b><small>${esc(s.sub)}</small></button>`;
+  }).join('')}</div>`;
 }
