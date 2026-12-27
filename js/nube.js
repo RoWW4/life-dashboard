@@ -13,7 +13,7 @@ let sb = null,
   pushT = 0,
   BANK = null,
   PEND = [],
-  HELD = 0,
+  RET = [], // retenciones e ingresos que el banco aún no ha detallado (ver heldUpd)
   syncTxt = '',
   cloudN = 0;
 /* Cuentas de ahorro sincronizadas, por conexión (trade-republic, bankinter…): conexión (bank_connections, purpose
@@ -494,32 +494,72 @@ async function pullBank() {
   if (r.add || r.link) toast(`🏦 Banco: ${r.add} nuevos · ${r.link} enlazados con fijos o facturas`);
   return true;
 }
-/* Dinero retenido (HELD, negativo): Openbank no manda las retenciones como movimiento, pero el saldo que da ya las
-   descuenta. Se compara con un saldo de referencia S.held = {b, at}: el saldo de una sincronización (at = su last_sync)
-   más lo que ha llegado del banco después (bank_tx creados tras at). Lo que falta es lo retenido.
-   Si sobra (un ingreso que el banco ya suma al saldo pero aún no manda como movimiento), no se enseña nada.
-   Cuando cuadra justo, la referencia pasa al saldo de ahora (así la consulta se queda en lo último). */
+/* Dinero que el saldo del banco ya cuenta pero cuyo movimiento aún no ha mandado: compras retenidas (−) e ingresos (+).
+   Openbank no los manda como pendientes, así que se deducen de cómo cambia el saldo entre dos sincronizaciones.
+   S.ret (texto JSON, para que al juntar dos dispositivos nunca se mezclen a medias) = {b, at, l}: saldo b de la
+   sincronización at, y l = lo que falta por llegar, cada cosa por separado: [{a importe, d día en que se vio, t concepto opcional}].
+   Si entre dos sincronizaciones hay a la vez un gasto y un ingreso, solo se ve la diferencia; se corrige al llegar el ingreso. */
+const retLee = () => {
+  try {
+    const r = JSON.parse(S.ret);
+    return r && r.at && Array.isArray(r.l) ? r : null;
+  } catch (e) {
+    return null;
+  }
+};
+// Nueva lista a partir de la anterior (h), el saldo de ahora y los importes que han llegado desde entonces.
+function retCalc(h, bal, at, llegan) {
+  const c = x => Math.round(x * 100),
+    d = iso(new Date(at)),
+    l = h.l.map(x => ({ ...x, a: c(x.a) })),
+    resto = llegan.map(c).filter(a => {
+      const i = l.findIndex(x => x.a === a);
+      if (i >= 0) l.splice(i, 1);
+      return i < 0;
+    }),
+    suma = L => L.reduce((s, x) => s + x, 0);
+  // Lo que falta por explicar (r): primero se descuenta de lo pendiente si ha llegado algo de ese signo; lo demás es nuevo.
+  let r = suma(h.l.map(x => c(x.a))) + c(bal) - c(h.b) - suma(llegan.map(c)) - suma(l.map(x => x.a));
+  const sg = r > 0 ? -1 : 1;
+  let tope = Math.min(Math.abs(r), Math.abs(suma(resto.filter(a => a * sg > 0))));
+  for (const x of l) {
+    if (x.a * sg <= 0 || !tope) continue;
+    const q = Math.min(tope, Math.abs(x.a));
+    x.a -= sg * q;
+    r += sg * q;
+    tope -= q;
+  }
+  if (r) l.push({ a: r, d });
+  // Una retención anulada deja un − y un + iguales que nunca llegarán: a los 7 días se quitan los dos.
+  const viejo = addD(d, -7);
+  l.forEach(x => {
+    const y = x.a && x.d <= viejo && l.find(z => z.a === -x.a && z.d <= viejo);
+    if (y) x.a = y.a = 0;
+  });
+  return { b: bal, at, l: l.filter(x => x.a).map(x => ({ ...x, a: x.a / 100 })) };
+}
 async function heldUpd() {
   if (!BANK || BANK.balance == null || !BANK.last_sync) return false;
   const bal = +BANK.balance,
     at = BANK.last_sync,
-    h = S.held,
-    h0 = HELD;
-  if (!h || !h.at) {
-    S.held = { b: bal, at };
-    HELD = 0;
+    h = retLee(),
+    antes = JSON.stringify(RET);
+  RET = h ? h.l : [];
+  const cambia = () => JSON.stringify(RET) !== antes;
+  if (!h) {
+    S.ret = JSON.stringify({ b: bal, at, l: [] });
     save();
-    return h0 !== 0;
+    return cambia();
   }
-  const r = await sb.from('bank_tx').select('amount').eq('conn', 'openbank').gt('created_at', h.at);
-  if (r.error) return false;
-  const u = Math.round((bal - h.b - (r.data || []).reduce((a, x) => a + +x.amount, 0)) * 100) / 100;
-  HELD = u < -0.005 ? u : 0;
-  if (Math.abs(u) < 0.005) {
-    if (h.b !== bal || h.at !== at) {
-      S.held = { b: bal, at };
-      save();
-    }
-  }
-  return HELD !== h0;
+  // Sin sincronización nueva, o si en la última el banco no dio el saldo (se quedó el viejo), no se toca nada.
+  if (new Date(at) <= new Date(h.at) || (BANK.balance_at && new Date(at) - new Date(BANK.balance_at) > 5 * 60e3)) return cambia();
+  const r = await sb.from('bank_tx').select('amount').eq('conn', 'openbank').gt('created_at', h.at).lte('created_at', at);
+  if (r.error) return cambia();
+  const llegan = (r.data || []).map(x => +x.amount);
+  if (bal === h.b && !llegan.length) return cambia();
+  const n = retCalc(h, bal, at, llegan);
+  RET = n.l;
+  S.ret = JSON.stringify(n);
+  save();
+  return cambia();
 }
