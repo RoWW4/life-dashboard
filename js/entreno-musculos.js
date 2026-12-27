@@ -442,17 +442,24 @@ function entHiitAviso(hoy = TD()) {
     return 'Ya llevas 2 días de HIIT en la última semana. Con eso es suficiente: hoy va mejor algo suave.';
   return '';
 }
-// Tarjetas de las sesiones rápidas y de HIIT y cardio (debajo de los ejercicios del día).
-function entRapHTML() {
-  const G = [
-    ['HIIT y cardio', 'Para subir pulsaciones, sin material. Con 1 o 2 días a la semana basta.', k => ENT_RAP[k].hi],
-    ['Sesiones rápidas', 'Cortas y sueltas. Son un extra: no cambian tu plan.', k => !ENT_RAP[k].hi]
-  ];
-  return G.map(([t, p, f]) => entRapGrupo(t, p, Object.keys(ENT_RAP).filter(f))).join('');
-}
-function entRapGrupo(t, p, L) {
-  return `<div class="entsec2"><b>${t}</b></div><p class="mu entrapn">${p}</p><div class="entecs">${L.map(k => {
-    const s = entRapida(k);
-    return `<button class="entec" data-a="entrap" data-i="${k}"><span class="entecf"><span class="entfijo">${s.min} min</span>${edCaja('mini', ` data-ej="${s.foto}" data-quieto`)}</span><b>${esc(s.n)}</b><small>${esc(s.sub)}</small></button>`;
-  }).join('')}</div>`;
-}
+// Los dos grupos de sesiones (una línea cada uno en «Mi entrenamiento»; al tocarla se abre la lista).
+const ENT_RAPG = {
+  hi: {
+    n: 'HIIT y cardio',
+    ic: 'flame',
+    c: 'Para subir pulsaciones',
+    s: 'Sin material. Con 1 o 2 días a la semana basta.',
+    f: k => !!ENT_RAP[k].hi
+  },
+  ra: {
+    n: 'Sesiones rápidas',
+    ic: 'timer',
+    c: 'Abdomen, glúteos, espalda…',
+    s: 'Cortas y sueltas. Son un extra: no cambian tu plan.',
+    f: k => !ENT_RAP[k].hi
+  }
+};
+const entRapFila = k => {
+  const s = entRapida(k);
+  return `<li class="entejr" data-a="entrap" data-i="${k}" role="button" tabindex="0">${edCaja('mini', ` data-ej="${s.foto}" data-quieto`)}<div><b>${esc(s.n)}</b><small>${s.min} min · ${esc(s.sub)}</small></div>${I('chevron-right', 'sm')}</li>`;
+};

@@ -97,37 +97,32 @@ function entHeroHTML() {
   const durs = [15, 20, 30, 40]
     .map(m => `<button class="${m === dur ? 'on' : ''}" data-a="entdur" data-i="${m}" aria-pressed="${m === dur}">${m} min</button>`)
     .join('');
-  const ejs = s.pasos.filter(p => p.k === 'pri' && p.r === 1);
-  const lista = ejs
-    .map(
-      p =>
-        `<button class="entec" data-a="entej" data-i="${p.e}|${tipo}|${d}|"><span class="entecf">${p.fijo ? '<span class="entfijo" title="Se repite las 4 semanas del bloque para ver cómo progresas">Base</span>' : ''}${edCaja('mini', ` data-ej="${p.e}" data-quieto`)}</span><b>${esc(entEj(p.e).n)}</b><small>${entValTxt(p)}</small></button>`
-    )
-    .join('');
   return `${entSemTira()}<div class="enthero"><div class="entfig">${edCaja('', ` data-ej="${esc(s.foto)}"`)}<span class="entbadge">${badge}</span></div>
-    <div class="entb"><div class="enttit"><small>${esc(R.s)}${s.fase ? ` · Semana ${s.semB} de 4 · ${s.fase}` : ''}</small><h3>${esc(R.n)}</h3></div><div class="entkpi"><div><b>${s.min}</b><small>Minutos</small></div><div><b>${s.nEj}</b><small>Ejercicios</small></div><div><b>${s.rondas}</b><small>${s.rondas === 1 ? 'Ronda' : 'Rondas'}</small></div></div>
+    <div class="entb"><div class="enttit"><small>${esc(R.s)}${s.fase ? ` · Semana ${s.semB} de 4 · ${s.fase}` : ''}</small><h3>${esc(R.n)}</h3><div class="entmeta">${s.min} min · ${s.nEj} ejercicios${s.rondas > 1 ? ` · ${s.rondas} rondas` : ''}</div></div>
     ${(() => {
       const k = entCoach(hoy);
       return k ? `<div class="entcoach">${I(k.ic, 'sm')}<span>${esc(k.t)}</span></div>` : '';
-    })()}<div class="entz">${s.g.map(entChipG).join('')}</div>${entMatHTML(s.mat)}${s.semB === 4 && s.fase ? '<div class="entnota">Semana suave: algo menos de esfuerzo para recuperar y empezar el siguiente bloque con más fuerza.</div>' : ''}${nota}
+    })()}${entMatHTML(s.mat)}${s.semB === 4 && s.fase ? '<div class="entnota">Semana suave: algo menos de esfuerzo para recuperar y empezar el siguiente bloque con más fuerza.</div>' : ''}${nota}
     <div class="seg entdur" role="group" aria-label="Duración">${durs}</div>
     <button class="entgo" data-a="entgo" data-i="${tipo}|${d}">${I('play', 'fill')} ${t.modo === 'descanso' ? 'ENTRENAR HOY' : 'EMPEZAR'}</button>
-    <button class="link entlibb0" data-a="entlib">${I('list-checks', 'sm')} Entreno libre: elige tú los ejercicios</button></div></div>
-    <div class="entsec2"><b>Ejercicios${s.rondas > 1 ? ` <span class="mu">× ${s.rondas} rondas</span>` : ''}</b><button class="link entver" data-a="entver" data-i="${tipo}|${d}">Ver todos</button></div>
-    <div class="entecs">${lista}</div>${entRapHTML()}`;
+    <button class="link entver" data-a="entver" data-i="${tipo}|${d}">Ver los ${s.nEj} ejercicios</button></div></div>
+    ${entMasHTML()}`;
+}
+
+/* ---------- Más entrenos: una línea por tipo; al tocarla se abre su lista ---------- */
+function entMasHTML() {
+  const f = (ic, a, i, t, n) =>
+    `<button class="entmas" data-a="${a}" data-i="${i}"><span class="entpli">${I(ic, 'sm')}</span><span><b>${t}</b><small>${n}</small></span>${I('chevron-right', 'sm')}</button>`;
+  return `<div class="entmasl">${Object.entries(ENT_RAPG)
+    .map(([k, g]) => f(g.ic, 'entrapl', k, g.n, g.c))
+    .join('')}${f('list-checks', 'entlib', '', 'Entreno libre', 'Elige tú los ejercicios')}</div>`;
 }
 
 /* ---------- Mi progreso: resumen, calendario del mes y minutos por semana ---------- */
 function entStatsHTML() {
   const H = entHechos(),
-    hoy = TD(),
-    mes = hoy.slice(0, 7);
+    hoy = TD();
   if (!H.length) return '';
-  const HM = H.filter(h => h.d.startsWith(mes)),
-    dias = new Set(HM.map(h => h.d)).size,
-    min = entMin(HM.reduce((a, h) => a + (h.seg || 0), 0)),
-    r = entRacha(hoy);
-  const tile = (ic, v, k) => `<div class="entst">${I(ic, 'sm')}<b>${v}</b><span>${k}</span></div>`;
   const lun = entLun(hoy),
     W = [...Array(8)].map((_, i) => {
       const l = entMas(lun, (i - 7) * 7),
@@ -140,17 +135,28 @@ function entStatsHTML() {
     (w, i) =>
       `<div class="entbw${i === 7 ? ' cur' : ''}" title="Semana del ${+w.l.slice(8)}/${+w.l.slice(5, 7)}: ${w.n} ${w.n === 1 ? 'entreno' : 'entrenos'}, ${w.m} min"><span class="entbv">${w.m || ''}</span><i style="height:${w.m ? Math.max(4, (w.m / mx) * 100) : 0}%"></i><small>${+w.l.slice(8)}/${+w.l.slice(5, 7)}</small></div>`
   ).join('');
-  const d30 = entMas(hoy, -29),
-    Z = Object.keys(ENT_G)
-      .filter(g => g !== 'mov')
-      .map(g => [g, H.filter(h => h.d >= d30 && (h.g || []).includes(g)).length])
-      .filter(([, n]) => n)
-      .sort((a, b) => b[1] - a[1]);
-  return `${entSemResHTML(hoy)}${entBasesHTML(hoy)}<div class="entsts">${tile('flame', r, r === 1 ? 'Semana seguida' : 'Semanas seguidas')}${tile('calendar-check', dias, dias === 1 ? 'Día este mes' : 'Días este mes')}${tile('clock', min, 'Min este mes')}</div>
-  <div class="entsec">Minutos por semana</div><div class="entbars" role="img" aria-label="Minutos entrenados en las últimas 8 semanas: ${W.map(w => w.m).join(', ')}">${barras}</div>
-  ${entMusSemHTML(hoy)}
-  ${Z.length ? `<div class="entsec">Zonas trabajadas · Últimos 30 días</div><div class="entz">${Z.map(([g, n]) => `<span class="entg" style="--c:${ENT_G[g][1]}">${ENT_G[g][0]} <b>${n}</b></span>`).join('')}</div>` : ''}`;
+  return `${entSemResHTML(hoy)}${entMusSemHTML(hoy)}<div class="entpleg">${entPleg('bas', 'Ejercicios base', entBasesHTML(hoy))}${entPleg(
+    'min',
+    'Minutos por semana',
+    `<div class="entbars" role="img" aria-label="Minutos entrenados en las últimas 8 semanas: ${W.map(w => w.m).join(', ')}">${barras}</div>`
+  )}${entPleg('his', 'Historial', `<div id="enthis">${entHistHTML()}</div>`)}</div>`;
 }
+// Apartado plegado de «Mi progreso» (se recuerda abierto mientras no se cierre el panel).
+const entAb = {};
+document.addEventListener(
+  'toggle',
+  ev => {
+    const d = ev.target;
+    if (!d.matches || !d.matches('.entdet[data-ab]')) return;
+    entAb[d.dataset.ab] = d.open;
+    if (d.open) edVivos(d);
+  },
+  true
+);
+const entPleg = (k, t, h) =>
+  h
+    ? `<details class="entdet"${entAb[k] ? ' open' : ''} data-ab="${k}"><summary><b>${t}</b>${I('chevron-down', 'sm')}</summary><div>${h}</div></details>`
+    : '';
 
 /* ---------- Esta semana comparada con la anterior ---------- */
 function entSemResHTML(hoy = TD()) {
@@ -227,8 +233,7 @@ function entBasesHTML(hoy = TD()) {
       : '';
     return `<li class="entbr" data-a="entej" data-i="${id}" role="button" tabindex="0"><span class="entbrf">${edCaja('mini', ` data-ej="${id}" data-quieto`)}</span><div><b>${esc(e.n)}</b><small>${txt}</small></div>${barras}${dif}</li>`;
   };
-  return `<div class="entsec">Ejercicios base · Del ${+ini.slice(8)}/${+ini.slice(5, 7)} al ${+entMas(ini, 27).slice(8)}/${+entMas(ini, 27).slice(5, 7)}</div>
-  <p class="mu entbrn">${entSemBloque(lun, c) === 4 ? 'Esta semana es suave: es normal que las cantidades bajen un poco.' : 'Se repiten las 4 semanas del bloque para que veas si vas a más.'}</p>
+  return `<p class="mu entbrn">Bloque del ${+ini.slice(8)}/${+ini.slice(5, 7)} al ${+entMas(ini, 27).slice(8)}/${+entMas(ini, 27).slice(5, 7)}. ${entSemBloque(lun, c) === 4 ? 'Esta semana es suave: es normal que las cantidades bajen un poco.' : 'Se repiten las 4 semanas del bloque para que veas si vas a más.'}</p>
   <ul class="entbrs">${ids.slice(0, 4).map(fila).join('')}</ul>${
     ids.length > 4
       ? `<details class="entbrm"><summary>Ver los ${ids.length} ejercicios base</summary><ul class="entbrs">${ids.slice(4).map(fila).join('')}</ul></details>`
@@ -298,7 +303,7 @@ function entPaneles() {
       'salud',
       'eprog',
       `${I('trending-up')} Mi progreso`,
-      `<div id="enthis">${entHistHTML()}</div>${st || `<p class="mu entvac">Cuando termines tu primer entreno, aquí verás tus días, minutos y zonas trabajadas.</p>`}`
+      `${st || `<p class="mu entvac">Cuando termines tu primer entreno, aquí verás tus días, minutos y zonas trabajadas.</p>`}`
     )
   };
 }

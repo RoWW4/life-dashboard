@@ -466,7 +466,7 @@ function entVer(tipo, d) {
     lun = entLun(TD()),
     plan = d >= lun ? entPlan(entLun(d)).find(p => p.d === d) : null;
   const fila = p =>
-    `<li class="entejr" data-a="entej" data-i="${p.e}|${tipo}|${d}|l" role="button" tabindex="0">${edCaja('mini', ` data-ej="${p.e}" data-quieto`)}<div><b>${esc(entEj(p.e).n)}</b><small>${entValTxt(p)}</small></div>${I('chevron-right', 'sm')}</li>`;
+    `<li class="entejr" data-a="entej" data-i="${p.e}|${tipo}|${d}|l" role="button" tabindex="0">${edCaja('mini', ` data-ej="${p.e}" data-quieto`)}<div><b>${esc(entEj(p.e).n)}${p.fijo ? ' <span class="chip" title="Se repite las 4 semanas del bloque para ver cómo progresas">Base</span>' : ''}</b><small>${entValTxt(p)}</small></div>${I('chevron-right', 'sm')}</li>`;
   const grupo = (t, L) => (L.length ? `<div class="entsec">${t}</div><ul class="entejs">${L.map(fila).join('')}</ul>` : '');
   const cal = s.pasos.filter(p => p.k === 'cal'),
     pri = s.pasos.filter(p => p.k === 'pri' && p.r === 1),
@@ -483,6 +483,15 @@ function entVer(tipo, d) {
     ${grupo('Calentamiento', cal)}${grupo('Ejercicios' + (s.rondas > 1 ? ' · ' + s.rondas + ' rondas' : ''), pri)}${grupo('Estiramientos', est)}
     <div class="mu entnota">Descansos de ${ENT_SERIE[c.niv - 1].d} s entre ejercicios${s.rondas > 1 ? ' y de ' + ENT_SERIE[c.niv - 1].dr + ' s entre rondas' : ''}. Toca un ejercicio para ver cómo se hace.</div>
     ${cambiar}<div class="acts"><span class="sp"></span><button class="btn ghost" data-close>Cerrar</button><button class="btn" data-a="entgo" data-i="${tipo}|${d}">${I('play', 'fill')} Empezar</button></div>`);
+  o.querySelector('.dlg').classList.add('entdlg');
+  edVivos(o);
+}
+// Lista de sesiones de un grupo (HIIT y cardio, o rápidas).
+function entRapLista(g) {
+  const G = ENT_RAPG[g];
+  if (!G) return;
+  const o = modal(`<div class="entverh"><h3>${I(G.ic)} ${G.n}</h3><button class="ib" data-close aria-label="Cerrar">${I('x')}</button></div>
+    <div class="mu">${G.s}</div><ul class="entejs">${Object.keys(ENT_RAP).filter(G.f).map(entRapFila).join('')}</ul>`);
   o.querySelector('.dlg').classList.add('entdlg');
   edVivos(o);
 }
@@ -517,7 +526,7 @@ function entRapVer(k) {
     }
     <div class="entz">${s.g.map(entChipG).join('')}</div>${entMatHTML(s.mat)}
     <ul class="entejs">${L.map(p => `<li class="entejr" data-a="entej" data-i="${p.e}|||r${k}" role="button" tabindex="0">${edCaja('mini', ` data-ej="${p.e}" data-quieto`)}<div><b>${esc(entEj(p.e).n)}</b><small>${entValTxt(p)}</small></div>${I('chevron-right', 'sm')}</li>`).join('')}</ul>
-    <div class="acts"><span class="sp"></span><button class="btn ghost" data-close>Cerrar</button><button class="btn" data-a="entrapgo" data-i="${k}">${I('play', 'fill')} Empezar</button></div>`);
+    <div class="acts"><span class="sp"></span><button class="btn ghost" data-a="entrapl" data-i="${R.hi ? 'hi' : 'ra'}">${I('chevron-left', 'sm')} Volver</button><button class="btn" data-a="entrapgo" data-i="${k}">${I('play', 'fill')} Empezar</button></div>`);
   o.querySelector('.dlg').classList.add('entdlg');
   edVivos(o);
 }
@@ -783,6 +792,7 @@ Object.assign(A, {
   },
   entotros: i => entOtrosVentana(i),
   entbib: () => entBiblioteca(),
+  entrapl: g => entRapLista(g),
   entrap: k => entRapVer(k),
   entrapb: i => {
     const [k, v] = i.split('|');
