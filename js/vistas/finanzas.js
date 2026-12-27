@@ -425,20 +425,28 @@ function txListHTML() {
   );
 }
 /* Pendientes del banco que no estén ya apuntados a mano o como fijo (mismo importe, ±4 días).
-   Al final, lo que el saldo ya cuenta y el banco aún no ha detallado (RET, ver heldUpd en nube.js): cada cosa en su fila,
-   con el día en que se vio. */
+   Al final, lo que el saldo ya cuenta y el banco aún no ha detallado (RET, ver heldUpd en nube.js): una fila con todo
+   lo retenido y otra con todos los ingresos, desde el día en que se vio lo primero. */
 const pendList = () =>
   [
     ...PEND,
     ...(PEND.length
       ? []
-      : RET.map((x, i) => ({
-          id: 'ret' + i,
-          booking_date: x.d,
-          since: x.d,
-          amount: x.a,
-          description: x.t || (x.a < 0 ? 'Retenido por el banco (sin detalle)' : 'Ingreso por confirmar (sin detalle)')
-        })))
+      : [-1, 1].flatMap(sg => {
+          const L = RET.filter(x => x.a * sg > 0),
+            d = L.map(x => x.d).sort()[0];
+          return L.length
+            ? [
+                {
+                  id: 'ret' + sg,
+                  booking_date: d,
+                  since: d,
+                  amount: Math.round(L.reduce((s, x) => s + x.a, 0) * 100) / 100,
+                  description: sg < 0 ? 'Retenido por el banco (sin detalle)' : 'Ingresos por confirmar (sin detalle)'
+                }
+              ]
+            : [];
+        }))
   ].filter(
     p =>
       !S.tx.some(

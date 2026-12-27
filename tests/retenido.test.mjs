@@ -30,28 +30,31 @@ test('retenido: gastos e ingresos sin detalle salen por separado y se van cuando
     sync('13', 550);
     await los2([-30, 100], 'un ingreso no esconde el gasto retenido');
     assert.match(await A.evaluate(() => txListHTML()), /Retenido desde 11[\s\S]*En el saldo desde 13/);
-    sync('14', 550, 100);
+    // Otra compra retenida: el panel la suma en la misma fila.
+    sync('14', 545);
+    await los2([-35, 100], 'todo lo retenido, junto en una fila');
+    sync('15', 545, 100, -5);
     await los2([-30], 'llega el ingreso');
-    sync('15', 550, -30);
+    sync('15', 545, -30); conn.last_sync = '2026-11-15T12:00:05Z'; conn.balance_at = '2026-11-15T12:00:00Z'; st.db.bank_tx.at(-1).created_at = '2026-11-15T12:00:01Z';
     await los2([], 'llega el gasto');
     // Gasto de 40 e ingresos de 240 entre dos sincronizaciones: solo se ve +200; al llegar los ingresos aparece el gasto.
-    sync('16', 750);
+    sync('16', 745);
     await los2([200], 'a la vez, solo se ve la diferencia');
-    sync('17', 750, 170, 70);
+    sync('17', 745, 170, 70);
     await los2([-40], 'al llegar los ingresos queda el gasto');
-    sync('18', 750, -40);
+    sync('18', 745, -40);
     await los2([], 'todo cuadra');
     // Mismo importe con signo contrario: se ven los dos aunque sumen 0, y se van a la vez.
-    sync('19', 725); await los2([-25], 'encargo');
-    sync('20', 750); await los2([-25, 25], 'encargo pagado');
-    sync('21', 750, -25, 25); await los2([], 'llegan los dos');
+    sync('19', 720); await los2([-25], 'encargo');
+    sync('20', 745); await los2([-25, 25], 'encargo pagado');
+    sync('21', 745, -25, 25); await los2([], 'llegan los dos');
     // Dos compras retenidas vistas juntas que llegan de una en una.
-    sync('22', 700); sync('23', 700, -20); await los2([-30], 'llega solo una');
-    sync('24', 700, -30); await los2([], 'llega la otra');
+    sync('22', 695); sync('23', 695, -20); await los2([-30], 'llega solo una');
+    sync('24', 695, -30); await los2([], 'llega la otra');
     // El banco no da el saldo en una sincronización: no se inventa nada.
     const antes = conn.balance_at;
-    sync('25', 700, -10); conn.balance_at = antes; await los2([], 'saldo viejo');
-    sync('26', 690); await los2([], 'saldo al día');
+    sync('25', 695, -10); conn.balance_at = antes; await los2([], 'saldo viejo');
+    sync('26', 685); await los2([], 'saldo al día');
     // Retención anulada: a los 7 días se quitan las dos.
     assert.deepEqual(await A.evaluate(() => retCalc({ b: 50, at: '2026-11-01T10:00:00Z', l: [{ a: -20, d: '2026-11-01' }, { a: 20, d: '2026-11-02' }] }, 40, '2026-11-20T10:00:00Z', []).l), [{ a: -10, d: '2026-11-20' }]);
     // Con céntimos y concepto.
