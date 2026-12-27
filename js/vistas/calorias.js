@@ -523,7 +523,7 @@ function nuMealCard([m, l, e, , col]) {
     L.length
       ? `<div class="nuits">${
           gi
-            ? `<button class="nuit nugrow" data-a="xp" data-i="${xk}" aria-expanded="${!!exp[xk]}"><span class="e nuge n${Math.min(3, new Set(gi.g.it.map(x => x.e)).size)}">${nuGrE(gi.g)}</span><span class="g"><b>${esc(gi.g.n)}</b>${nuMacs(nuSum(gi.en))}</span><span class="k">${nuSum(gi.en).kcal} kcal</span>${I(exp[xk] ? 'chevron-up' : 'chevron-down', 'sm')}</button>${exp[xk] ? `<div class="nugin">${gi.en.map(fila).join('')}<button class="nuged" data-a="nugedit" data-i="${esc(gi.g.id)}">${I('pencil', 'sm')} Editar grupo</button></div>` : ''}`
+            ? `<button class="nuit nugrow" data-a="xp" data-i="${xk}" aria-expanded="${!!exp[xk]}"><span class="e nuge n${Math.min(3, new Set(gi.g.it.map(x => x.e)).size)}">${nuGrE(gi.g)}</span><span class="g"><b>${esc(gi.g.n)}</b>${nuMacs(nuSum(gi.en))}</span><span class="k">${nuSum(gi.en).kcal} kcal</span>${I(exp[xk] ? 'chevron-up' : 'chevron-down', 'sm')}</button>${exp[xk] ? `<div class="nugin">${gi.en.map(fila).join('')}<div class="nugacs"><button class="nuged" data-a="nugedit" data-i="${esc(gi.g.id)}">${I('pencil', 'sm')} Editar grupo</button><button class="nuged del" data-a="nugquit" data-i="${m}">${I('trash-2', 'sm')} Quitar de ${l}</button></div></div>` : ''}`
             : ''
         }${(gi ? gi.resto : L)
           .map(fila)

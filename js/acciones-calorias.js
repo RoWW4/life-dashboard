@@ -17,6 +17,24 @@ Object.assign(A, {
   nugedit: i => nuGrupoForm(null, i),
   nugrupos: () => nuGrLista(),
   nugput: i => nuPutGrupo(i),
+  // Quita del día que se está viendo los alimentos de un grupo apuntado en una comida; el grupo guardado no se toca.
+  nugquit: m => {
+    const s = NU(),
+      d = nuDay,
+      gi = nuGrIn(
+        m,
+        nuDayL(d).filter(x => x.m === m)
+      );
+    if (!gi) return;
+    const ids = new Set(gi.en.map(x => x.id));
+    s.dia[d] = s.dia[d].filter(x => !ids.has(x.id));
+    if (!s.dia[d].length) delete s.dia[d];
+    ch();
+    toast(`Quitado: ${gi.g.n}`, () => {
+      (s.dia[d] = s.dia[d] || []).push(...gi.en);
+      ch();
+    });
+  },
   nuobj: () => nuObjForm(),
   nupesos: () => nuPesoLista(),
   nupesoc: () => nuPesoCadaForm(),
