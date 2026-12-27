@@ -2099,7 +2099,7 @@ body.locked{overflow:hidden}body.locked .app,body.locked .fabs{visibility:hidden
 .nuits{padding:4px 14px 8px 20px}
 .nuits .nuit{padding:9px 2px}.nuits .nuit+.nuit{border-top:1px solid var(--sep)}.nuits .nuit .g b{font-size:14px;font-weight:500;color:var(--tx2)}.nuits .nuit .e{font-size:17px}
 .nucopy{all:unset;cursor:pointer;display:flex;align-items:center;gap:6px;padding:10px 14px 12px 68px;font-size:13px;color:var(--ac2)}
-.nuqt{margin:4px 0 8px}
+.nuqt{margin:4px 0 8px}.nuuseg+.nuqrow{margin:10px 0 14px}
 .nupo{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:8px;margin-bottom:14px}
 .nupo button{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;gap:2px;padding:9px 12px;border-radius:13px;border:1px solid var(--bd);background:var(--card);font-size:13.5px}.nupo button span{font-size:11.5px;color:var(--mu)}
 .nupo button.on{border-color:#f97362;background:color-mix(in srgb,#f97362 14%,var(--card))}

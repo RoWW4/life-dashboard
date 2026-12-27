@@ -579,33 +579,69 @@ function nuDel(i) {
   });
 }
 /* «Rápido»: solo calorías (y, si se quiere, proteínas, hidratos y grasas), sin buscar nada. */
+/* Las calorías y nutrientes que se escriben son de una ración entera; al lado, cuántas se han comido (0,5 = la mitad). El
+   apunte guarda lo comido y, si no es 1, la ración entera en r = [kcal, p, c, g] para poder cambiar la cantidad después. */
 function nuQuick(meal, ed) {
-  const x = ed || { n: '', kcal: '', p: '', c: '', g: '' };
+  const R = ed && (ed.r || [ed.kcal, ed.p, ed.c, ed.g]),
+    x = R ? { n: ed.n, kcal: R[0], p: R[1], c: R[2], g: R[3] } : { n: '', kcal: '', p: '', c: '', g: '' };
   let m2 = ed ? ed.m : meal;
   const o = modal(`<h3>${ed ? 'Editar' : 'Añadir rápido'}</h3>${ed ? nuMealChips(m2) : ''}<div class="fs">
     <label>Qué era <input id="qn" class="in" value="${esc(x.n)}" placeholder="Por ejemplo: menú del día"></label>
     <label>Calorías <input id="qk" class="in" type="number" inputmode="numeric" min="0" value="${x.kcal}" placeholder="kcal"></label>
     <div class="nu3"><label>Proteínas <input id="qp" class="in" type="number" inputmode="decimal" min="0" value="${x.p}" placeholder="g"></label><label>Hidratos <input id="qc" class="in" type="number" inputmode="decimal" min="0" value="${x.c}" placeholder="g"></label><label>Grasas <input id="qg" class="in" type="number" inputmode="decimal" min="0" value="${x.g}" placeholder="g"></label></div>
-    <p class="mu cksm">Proteínas, hidratos y grasas son opcionales.</p></div>
+    <p class="mu cksm">Pon los datos de la ración entera. Proteínas, hidratos y grasas son opcionales.</p></div>
+    <h4 class="ckgh2 nuqt">¿Cuánto has comido?</h4>
+    <div class="seg nuuseg">${[
+      [0.5, 'La mitad'],
+      [1, 'Entera'],
+      [2, 'Dos']
+    ]
+      .map(([v, l]) => `<button data-c="${v}">${l}</button>`)
+      .join('')}</div>
+    <div class="nuqrow"><button class="ib" data-s="-1" aria-label="Menos">${I('minus')}</button><div class="nuqin"><input id="qq" class="in" type="number" inputmode="decimal" min="0" step="any" value="${(ed && +ed.q) || 1}" aria-label="Cantidad"><span class="nuqu"></span></div><button class="ib" data-s="1" aria-label="Más">${I('plus')}</button></div>
     <div class="acts">${ed ? `<button class="btn ghost" data-x="del" style="color:var(--er)">${I('trash-2', 'sm')} Quitar</button>` : ''}<span class="sp"></span><button class="btn ghost" data-close>Cancelar</button><button class="btn" id="ok">${ed ? 'Guardar' : 'Añadir'}</button></div>`);
-  const v = s => pnum(o.querySelector(s).value) || 0;
+  const v = s => pnum(o.querySelector(s).value) || 0,
+    qq = o.querySelector('#qq'),
+    upd = () => {
+      const n = Math.max(0, v('#qq'));
+      o.querySelector('.nuqu').textContent = `${nuRac(n)}${v('#qk') ? ` · ${Math.round(v('#qk') * n).toLocaleString('es-ES')} kcal` : ''}`;
+      o.querySelectorAll('[data-c]').forEach(
+        b => (b.classList.toggle('on', +b.dataset.c === n), b.setAttribute('aria-pressed', +b.dataset.c === n))
+      );
+    };
+  upd();
+  o.addEventListener('input', upd);
+  o.addEventListener('click', e => {
+    const c = e.target.closest('[data-c]'),
+      s = e.target.closest('[data-s]'),
+      n = v('#qq');
+    if (c) qq.value = c.dataset.c;
+    else if (s) qq.value = Math.max(0, Math.round((n + (n < 1 || (n === 1 && s.dataset.s < 0) ? 0.25 : 0.5) * s.dataset.s) * 100) / 100);
+    else return;
+    upd();
+  });
   o.querySelector('[data-x="del"]')?.addEventListener('click', () => (o.remove(), nuDel(ed.id)));
   o.addEventListener('click', e => nuMealPick(o, e, v => (m2 = v)));
   o.querySelector('#ok').onclick = () => {
     if (!v('#qk')) return toast('Pon las calorías');
+    const n = v('#qq'),
+      r = [Math.round(v('#qk')), v('#qp'), v('#qc'), v('#qg')],
+      d1 = y => +(y * n).toFixed(1);
+    if (!(n > 0)) return toast('Pon una cantidad');
     nuPut(
       {
         id: ed ? ed.id : id(),
         m: m2,
         n: o.querySelector('#qn').value.trim() || 'Comida rápida',
-        e: '⚡',
-        q: 1,
+        e: (ed && ed.e) || '⚡',
+        q: n,
         u: 'r',
         un: 'ración',
-        kcal: Math.round(v('#qk')),
-        p: v('#qp'),
-        c: v('#qc'),
-        g: v('#qg')
+        kcal: Math.round(r[0] * n),
+        p: d1(r[1]),
+        c: d1(r[2]),
+        g: d1(r[3]),
+        ...(n === 1 ? {} : { r })
       },
       !ed
     );

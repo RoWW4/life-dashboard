@@ -332,10 +332,16 @@ const nuSum = L =>
 const nuMacG = v => (v < 10 ? Math.round(v * 10) / 10 : Math.round(v)).toLocaleString('es-ES');
 const nuMacs = (T, lead = '') =>
   `<span class="nugmac">${lead}${['c', 'p', 'g'].map(k => `<span style="--m:${NU_COL[k]}">${nuMacG(+T[k] || 0)} g</span>`).join('')}</span>`;
+/* Raciones de un apunte rápido: «½ ración», «1½ raciones», «0,3 raciones». */
+const nuRac = n => {
+  const e = Math.floor(n),
+    f = { 0.25: '¼', 0.5: '½', 0.75: '¾' }[n - e];
+  return `${f ? (e || '') + f : fmtN(n)} ${n > 1 || (n < 1 && !f) ? 'raciones' : 'ración'}`;
+};
 /* Cantidad en corto: «2 huevos», «150 g», «1 ración». */
 const nuQty = x => {
   if (x.u === 'g') return `${fmtN(x.q)} g`;
-  if (x.u === 'r') return '1 ración';
+  if (x.u === 'r') return nuRac(+x.q || 1);
   const n = +x.q || 1;
   return `${fmtN(n)} ${nuPl(x.un || 'ración', n)}${x.uw ? ` · ${fmtN(Math.round(n * x.uw))} g` : ''}`;
 };
