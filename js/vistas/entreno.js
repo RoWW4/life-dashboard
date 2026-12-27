@@ -114,7 +114,7 @@ function entHeroHTML() {
     <button class="entgo" data-a="entgo" data-i="${tipo}|${d}">${I('play', 'fill')} ${t.modo === 'descanso' ? 'ENTRENAR HOY' : 'EMPEZAR'}</button>
     <button class="link entlibb0" data-a="entlib">${I('list-checks', 'sm')} Entreno libre: elige tú los ejercicios</button></div></div>
     <div class="entsec2"><b>Ejercicios${s.rondas > 1 ? ` <span class="mu">× ${s.rondas} rondas</span>` : ''}</b><button class="link entver" data-a="entver" data-i="${tipo}|${d}">Ver todos</button></div>
-    <div class="entecs">${lista}</div>`;
+    <div class="entecs">${lista}</div>${entRapHTML()}`;
 }
 
 /* ---------- Mi progreso: resumen, calendario del mes y minutos por semana ---------- */
@@ -148,6 +148,7 @@ function entStatsHTML() {
       .sort((a, b) => b[1] - a[1]);
   return `${entSemResHTML(hoy)}${entBasesHTML(hoy)}<div class="entsts">${tile('flame', r, r === 1 ? 'Semana seguida' : 'Semanas seguidas')}${tile('calendar-check', dias, dias === 1 ? 'Día este mes' : 'Días este mes')}${tile('clock', min, 'Min este mes')}</div>
   <div class="entsec">Minutos por semana</div><div class="entbars" role="img" aria-label="Minutos entrenados en las últimas 8 semanas: ${W.map(w => w.m).join(', ')}">${barras}</div>
+  ${entMusSemHTML(hoy)}
   ${Z.length ? `<div class="entsec">Zonas trabajadas · Últimos 30 días</div><div class="entz">${Z.map(([g, n]) => `<span class="entg" style="--c:${ENT_G[g][1]}">${ENT_G[g][0]} <b>${n}</b></span>`).join('')}</div>` : ''}`;
 }
 

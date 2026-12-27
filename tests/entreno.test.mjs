@@ -11,9 +11,9 @@ const j = v => JSON.parse(JSON.stringify(v)); // los arrays del otro contexto no
 function carga(S = {}, hoy = '2026-12-23') {
   const ctx = { S, TD: () => hoy, console };
   vm.createContext(ctx);
-  for (const f of ['js/entreno-dibujo.js', 'js/entreno-datos.js']) vm.runInContext(readFileSync(f, 'utf8'), ctx, { filename: f });
+  for (const f of ['js/entreno-dibujo.js', 'js/entreno-datos.js', 'js/entreno-musculos.js']) vm.runInContext(readFileSync(f, 'utf8'), ctx, { filename: f });
   vm.runInContext(
-    'globalThis.__x = { __ctx: globalThis, ENT_EJ, ENT_R, ENT_FOCO, entEj, entCfg, entSesion, entSemana, entToca, entRacha, entNumEj, entPlan, edPose, edEn, edSvg };',
+    'globalThis.__m = { ENT_M, ENT_MUS, ENT_RAP, entMus, entRapida, entMusSeries }; globalThis.__x = { __ctx: globalThis, ENT_EJ, ENT_R, ENT_FOCO, entEj, entCfg, entSesion, entSemana, entToca, entRacha, entNumEj, entPlan, edPose, edEn, edSvg };',
     ctx
   );
   return ctx.__x;
@@ -272,4 +272,41 @@ test('entrenador: mensajes según cómo va, y entreno libre con los ejercicios e
   assert.equal(s.n, 'Entreno libre');
   assert.equal(s.rondas, 3);
   assert.deepEqual(j(s.pasos.filter(p => p.k === 'pri' && p.r === 1).map(p => p.e)), ['sentadilla', 'flexrod']);
+});
+
+test('músculos de cada ejercicio y sesiones rápidas', () => {
+  const S = { entreno: { cfg: { desde: '2026-12-01' }, hechos: [], cam: {}, cej: {} } },
+    x = carga(S, '2026-12-23'),
+    ctx = x.__ctx;
+  const m = ctx.__m;
+  assert.deepEqual(x.ENT_EJ.map(e => e.id).sort().join(), Object.keys(m.ENT_MUS).sort().join());
+  for (const e of x.ENT_EJ) {
+    const [p, a] = m.entMus(e.id);
+    assert.ok(p.length && [...p, ...a].every(k => m.ENT_M[k]) && new Set([...p, ...a]).size === p.length + a.length, 'músculos de ' + e.id);
+  }
+  for (const k of Object.keys(m.ENT_RAP)) {
+    for (const id of m.ENT_RAP[k].ids.split(/[ /]/)) assert.ok(x.entEj(id), `${k}: no existe ${id}`);
+    for (const niv of [1, 2, 3])
+      for (const bajo of [false, true]) {
+        const quitar = ['plancha', 'puente', 'nino'],
+          s = m.entRapida(k, { ...x.entCfg(), niv, bajo, quitar }),
+          E = s.pasos.filter(p => p.k === 'pri').map(p => x.entEj(p.e));
+        assert.equal(s.nEj, m.ENT_RAP[k].ids.split(' ').length, `${k} ${niv}: faltan ejercicios`);
+        assert.ok(E.every(e => e.niv <= niv && !e.mat && !(bajo && e.imp) && !quitar.includes(e.id)), `${k} ${niv}: ejercicio que no toca`);
+        assert.ok(s.min >= 6 && s.min <= 13, `${k} ${niv}: ${s.min} min`);
+      }
+  }
+  // Una sesión rápida es un extra: no cumple el entreno del plan ni cuenta en la evolución de los ejercicios.
+  S.entreno.hechos.push({ id: 'r', d: '2026-12-21', tipo: 'RAP', rap: 'siete', ok: true, det: { sentadilla: ['t', 30, 1, 1] } });
+  const sem = x.entSemana('2026-12-21', '2026-12-23');
+  assert.equal(sem.hechos, 0);
+  assert.equal(sem.extra.length, 1);
+  assert.equal(ctx.entHistEj('sentadilla').length, 0);
+  assert.equal(m.entMusSeries('2026-12-23').cua, 1);
+});
+
+test('los ejercicios nuevos no cambian los base de un bloque ya empezado', () => {
+  const x = carga({ entreno: { cfg: { ini: '2026-12-21', desde: '2026-12-21', niv: 1 }, hechos: [] } }, '2026-12-28');
+  for (const tipo of Object.keys(x.ENT_R))
+    for (const p of x.entSesion(tipo, { d: '2026-12-28' }).pasos) if (p.fijo) assert.ok(!x.entEj(p.e).nv, `${tipo}: ${p.e}`);
 });

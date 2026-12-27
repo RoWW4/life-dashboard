@@ -118,9 +118,12 @@ function entFase(p, el) {
 /* ---------- Empezar, avanzar y terminar ---------- */
 function entEmpezar(tipo, d, lib) {
   const c = entCfg(),
-    s = lib
-      ? entSesion('LIB', { d: TD(), ids: lib.ids, rondas: lib.r })
-      : entSesion(tipo, { dur: entDurV || c.dur, d: d && d >= entLun(TD()) ? d : TD() });
+    s =
+      lib && lib.rap
+        ? entRapida(lib.rap)
+        : lib
+          ? entSesion('LIB', { d: TD(), ids: lib.ids, rondas: lib.r })
+          : entSesion(tipo, { dur: entDurV || c.dur, d: d && d >= entLun(TD()) ? d : TD() });
   const now = Date.now();
   ENR = {
     v: 1,
@@ -130,6 +133,7 @@ function entEmpezar(tipo, d, lib) {
     dur: s.dur,
     niv: s.niv,
     foto: s.foto,
+    ...(s.rap ? { rap: s.rap } : {}),
     pasos: s.pasos,
     i: 0,
     ini: now,
@@ -366,7 +370,7 @@ function entPintaFin() {
       .map(entChipG)
       .join('')}</div>
     ${entQueTalHTML(h)}
-    <p class="mu entfint">${h.ok ? 'Ya está apuntado en tu calendario y cuenta para tu objetivo de la semana.' : 'Se ha guardado y cuenta en Actividad con el tiempo que has entrenado, pero no para tu objetivo de la semana.'}</p>
+    <p class="mu entfint">${h.ok && h.rap ? 'Ya está apuntado en tu calendario. Es un extra: tu plan de la semana sigue igual.' : h.ok ? 'Ya está apuntado en tu calendario y cuenta para tu objetivo de la semana.' : 'Se ha guardado y cuenta en Actividad con el tiempo que has entrenado, pero no para tu objetivo de la semana.'}</p>
     <button class="entgo" data-a="entpok">HECHO</button>`;
 }
 // «¿Qué tal?» al acabar: cómo le ha parecido y si ha tenido alguna molestia; y, si toca, la propuesta de ajustar.
@@ -421,6 +425,7 @@ function entGuardar(ok) {
       niv: ENR.niv,
       dur: ENR.dur,
       ok: !!ok,
+      ...(ENR.rap ? { rap: ENR.rap } : {}),
       det: entDetalle()
     };
   entDatos().hechos.push(h);
@@ -479,6 +484,21 @@ function entVer(tipo, d) {
   o.querySelector('.dlg').classList.add('entdlg');
   edVivos(o);
 }
+// Sesión rápida: qué ejercicios trae y empezar.
+function entRapVer(k) {
+  const s = entRapida(k);
+  if (!s) return;
+  const L = s.pasos.filter(p => p.k === 'pri' && p.r === 1),
+    des = s.pasos.find(p => p.k === 'des');
+  const o =
+    modal(`<div class="entverh"><h3>${I(ENT_RAP[k].ic)} ${esc(s.n)}</h3><button class="ib" data-close aria-label="Cerrar">${I('x')}</button></div>
+    <div class="mu">${esc(s.sub)} · ${s.min} min · ${s.nEj} ejercicios${s.rondas > 1 ? ' × ' + s.rondas + ' rondas' : ''}${des ? ` · Descansos de ${des.s} s` : ''}</div>
+    <div class="entz">${s.g.map(entChipG).join('')}</div>${entMatHTML(s.mat)}
+    <ul class="entejs">${L.map(p => `<li class="entejr" data-a="entej" data-i="${p.e}|||r${k}" role="button" tabindex="0">${edCaja('mini', ` data-ej="${p.e}" data-quieto`)}<div><b>${esc(entEj(p.e).n)}</b><small>${entValTxt(p)}</small></div>${I('chevron-right', 'sm')}</li>`).join('')}</ul>
+    <div class="acts"><span class="sp"></span><button class="btn ghost" data-close>Cerrar</button><button class="btn" data-a="entrapgo" data-i="${k}">${I('play', 'fill')} Empezar</button></div>`);
+  o.querySelector('.dlg').classList.add('entdlg');
+  edVivos(o);
+}
 // Ficha de un ejercicio: dibujo en movimiento, cómo se hace, zonas, «Cambiar» (solo en ese entreno) y «Quitar siempre».
 // «x» es el entreno del que viene ({tipo, d, lista}), si lo hay.
 let entFichaX = null;
@@ -494,6 +514,7 @@ function entFicha(idE, x = entFichaX) {
     modal(`<div class="entfig entfigm">${edCaja('', ` data-ej="${e.id}"`)}<button class="entfx" data-close aria-label="Cerrar" title="Cerrar">${I('x')}</button></div>
     <h3>${esc(e.n)}</h3><p>${esc(e.c)}</p>
     <div class="entz">${e.g.map(entChipG).join('')}<span class="chip">${ENT_NIV[e.niv - 1]}</span>${e.mat ? `<span class="chip">${e.mat === 'manc' ? 'Mancuernas' : 'Banda elástica'}</span>` : ''}${e.imp ? '<span class="chip">Con saltos</span>' : ''}</div>
+    ${entMusHTML(e.id)}
     ${e.f === 'l' || e.f === 'lt' ? `<p class="mu">${I('repeat', 'sm')} Primero ${e.f === 'l' ? 'todas las repeticiones' : 'todo el tiempo'} con un lado y luego con el otro: el entreno te avisa cuando toca cambiar.</p>` : ''}
     ${alt ? `<p class="mu">Sin saltos, se cambia por <b>${esc(alt.n)}</b>.</p>` : ''}
     ${
@@ -505,7 +526,7 @@ function entFicha(idE, x = entFichaX) {
     }
     ${entUltimasHTML(idE)}
     <p class="mu entnota">${x && x.tipo && !q ? '«Cambiar» lo sustituye solo en este entreno; «Quitar siempre» hace que no vuelva a salir. ' : ''}Si notas dolor o molestias, para. Si tienes alguna lesión o duda, consulta antes con un profesional.</p>
-    <div class="acts">${x && x.lista ? `<button class="btn ghost" data-a="entver" data-i="${x.tipo}|${x.d}">${I('chevron-left', 'sm')} Volver</button>` : x && x.bib ? `<button class="btn ghost" data-a="entbib">${I('chevron-left', 'sm')} Volver</button>` : ''}<span class="sp"></span><button class="btn ghost" data-a="entquita" data-i="${e.id}">${q ? 'Volver a incluirlo' : 'Quitar siempre'}</button>${x && x.tipo && !q ? `<button class="btn" data-a="entotros" data-i="${ctx}">${I('shuffle', 'sm')} Cambiar</button>` : ''}</div>`);
+    <div class="acts">${x && x.lista ? `<button class="btn ghost" data-a="entver" data-i="${x.tipo}|${x.d}">${I('chevron-left', 'sm')} Volver</button>` : x && x.rap ? `<button class="btn ghost" data-a="entrap" data-i="${x.rap}">${I('chevron-left', 'sm')} Volver</button>` : x && x.bib ? `<button class="btn ghost" data-a="entbib">${I('chevron-left', 'sm')} Volver</button>` : ''}<span class="sp"></span><button class="btn ghost" data-a="entquita" data-i="${e.id}">${q ? 'Volver a incluirlo' : 'Quitar siempre'}</button>${x && x.tipo && !q ? `<button class="btn" data-a="entotros" data-i="${ctx}">${I('shuffle', 'sm')} Cambiar</button>` : ''}</div>`);
   o.querySelector('.dlg').classList.add('entdlg');
   edVivos(o);
 }
@@ -736,10 +757,16 @@ Object.assign(A, {
   },
   entej: i => {
     const [idE, tipo, d, l] = String(i).split('|');
-    entFicha(idE, tipo ? { tipo, d, lista: !!l } : l === 'b' ? { bib: 1 } : null);
+    entFicha(idE, tipo ? { tipo, d, lista: !!l } : l === 'b' ? { bib: 1 } : l && l[0] === 'r' ? { rap: l.slice(1) } : null);
   },
   entotros: i => entOtrosVentana(i),
   entbib: () => entBiblioteca(),
+  entrap: k => entRapVer(k),
+  entrapgo: k => {
+    const go = () => entEmpezar('RAP', TD(), { rap: k });
+    if (entRunLeer()) return CF('Tienes otro entreno a medias. ¿Lo descartas y empiezas este?', () => (entRunBorrar(), go()));
+    go();
+  },
   entlib: () => entLibre(),
   entlibg: g => {
     entLibG = ENT_G[g] ? g : '';
