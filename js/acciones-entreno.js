@@ -252,7 +252,12 @@ function entVivo() {
     sub = 'Cambia de lado';
   } else if (entEsEj(p) && (p.f === 'r' || p.f === 'l')) {
     big = `${F.rep}<small>/${p.v}</small>`;
-    sub = p.f === 'l' ? `Lado ${F.lado} de 2 · Todas con el mismo lado` : 'Sigue el ritmo del dibujo';
+    sub =
+      p.f === 'l'
+        ? `Lado ${F.lado} de 2 · Todas con el mismo lado`
+        : p.k === 'pri' && p.r > 1
+          ? 'Acaba notando que solo podrías hacer 1-3 más'
+          : 'Sigue el ritmo del dibujo';
   } else {
     big = entReloj((F.lado ? F.qL : F.queda) / 1000);
     sub = F.lado ? `Lado ${F.lado} de 2` : '';
@@ -481,7 +486,7 @@ function entVer(tipo, d) {
     <div class="mu">${plan ? cap(entCuando(d)) + ' · ' : ''}${s.min} min · ${s.nEj} ejercicios${s.rondas > 1 ? ' × ' + s.rondas + ' rondas' : ''} · ${ENT_NIV[c.niv - 1]}</div>
     <div class="entz">${s.g.map(entChipG).join('')}</div>${entMatHTML(s.mat)}
     ${grupo('Calentamiento', cal)}${grupo('Ejercicios' + (s.rondas > 1 ? ' · ' + s.rondas + ' rondas' : ''), pri)}${grupo('Estiramientos', est)}
-    <div class="mu entnota">Descansos de ${ENT_SERIE[c.niv - 1].d} s entre ejercicios${s.rondas > 1 ? ' y de ' + ENT_SERIE[c.niv - 1].dr + ' s entre rondas' : ''}. Toca un ejercicio para ver cómo se hace.</div>
+    <div class="mu entnota">Descansos de ${ENT_SERIE[c.niv - 1].d} s entre ejercicios${s.rondas > 1 ? ' y de ' + ENT_SERIE[c.niv - 1].dr + ' s entre rondas' : ''}. Toca un ejercicio para ver cómo se hace.</div>${R.suave ? '' : `<div class="enttips"><b>El esfuerzo es lo que más cuenta</b><p>Acaba cada serie notando que solo podrías hacer 1-3 repeticiones más. Si te sobran muchas, cambia a una versión más difícil desde la ficha del ejercicio o, si llevas mancuerna, sube el peso.</p></div>`}
     ${cambiar}<div class="acts"><span class="sp"></span><button class="btn ghost" data-close>Cerrar</button><button class="btn" data-a="entgo" data-i="${tipo}|${d}">${I('play', 'fill')} Empezar</button></div>`);
   o.querySelector('.dlg').classList.add('entdlg');
   edVivos(o);
@@ -540,6 +545,7 @@ function entFicha(idE, x = entFichaX) {
   if (!e) return;
   entFichaX = x;
   const alt = e.alt ? entEj(e.alt) : null,
+    dif = entMasDificil(idE, c),
     ctx = x ? `${idE}|${x.tipo}|${x.d}|${x.lista ? 'l' : ''}` : '';
   const o =
     modal(`<div class="entfig entfigm">${edCaja('', ` data-ej="${e.id}"`)}<button class="entfx" data-close aria-label="Cerrar" title="Cerrar">${I('x')}</button></div>
@@ -555,6 +561,7 @@ function entFicha(idE, x = entFichaX) {
             .join('')}</ul></div>`
         : ''
     }
+    ${dif && !q ? `<div class="entdif2"><span>¿Se te queda corto? Prueba <b>${esc(dif.n.toLowerCase())}</b>.</span>${x && x.tipo ? `<button class="btn ghost" data-a="entpon" data-i="${idE}|${dif.id}|${x.tipo}|${x.d}|${x.lista ? 'l' : ''}">Usar hoy</button>` : `<button class="btn ghost" data-a="entej" data-i="${dif.id}|||${x && x.bib ? 'b' : ''}">Ver</button>`}</div>` : ''}
     ${entUltimasHTML(idE)}
     <p class="mu entnota">${x && x.tipo && !q ? '«Cambiar» lo sustituye solo en este entreno; «Quitar siempre» hace que no vuelva a salir. ' : ''}Si notas dolor o molestias, para. Si tienes alguna lesión o duda, consulta antes con un profesional.</p>
     <div class="acts">${x && x.lista ? `<button class="btn ghost" data-a="entver" data-i="${x.tipo}|${x.d}">${I('chevron-left', 'sm')} Volver</button>` : x && x.rap ? `<button class="btn ghost" data-a="entrap" data-i="${x.rap}">${I('chevron-left', 'sm')} Volver</button>` : x && x.bib ? `<button class="btn ghost" data-a="entbib">${I('chevron-left', 'sm')} Volver</button>` : ''}<span class="sp"></span><button class="btn ghost" data-a="entquita" data-i="${e.id}">${q ? 'Volver a incluirlo' : 'Quitar siempre'}</button>${x && x.tipo && !q ? `<button class="btn" data-a="entotros" data-i="${ctx}">${I('shuffle', 'sm')} Cambiar</button>` : ''}</div>`);

@@ -2497,3 +2497,4 @@ body.kb .dlg:not(.wxdlg,.ckdlg,.ckdlgf,.nudlg){padding-bottom:12px}
 .entmas:focus-visible,.entdet summary:focus-visible{outline:2px solid var(--ac);border-radius:10px}
 .entdet summary{cursor:pointer;display:flex;align-items:center;justify-content:space-between;min-height:50px;padding:0 4px;list-style:none}.entdet summary::-webkit-details-marker{display:none}
 .entdet[open]>summary .i{transform:rotate(180deg)}.entdet>div{padding:0 0 14px}
+.enttips p{margin:4px 0 0}.entdif2{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:10px 0;font-size:14px;line-height:1.4}.entdif2 .btn{flex:0 0 auto}

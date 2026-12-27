@@ -750,7 +750,7 @@ const ENT_EJ = [
     n: 'Remo con mancuernas',
     c: 'Inclinada hacia delante con la espalda recta. Lleva las mancuernas hacia la cadera juntando las escápulas y baja.',
     g: ['esp', 'bra'],
-    pat: ['tir'],
+    pat: ['tir', 'rem'],
     fase: ['pri'],
     f: 'r',
     niv: 1,
@@ -784,7 +784,7 @@ const ENT_EJ = [
     n: 'Curl de bíceps',
     c: 'De pie con los codos pegados al cuerpo. Sube las mancuernas doblando los codos y baja despacio.',
     g: ['bra'],
-    pat: ['bra'],
+    pat: ['bra', 'bic'],
     fase: ['pri'],
     f: 'r',
     niv: 1,
@@ -821,7 +821,7 @@ const ENT_EJ = [
     n: 'Remo con banda',
     c: 'Sentada con las piernas estiradas y la banda en los pies. Tira hacia ti llevando los codos atrás y vuelve despacio.',
     g: ['esp', 'bra'],
-    pat: ['tir'],
+    pat: ['tir', 'rem'],
     fase: ['pri'],
     f: 'r',
     niv: 1,
@@ -990,7 +990,7 @@ const ENT_EJ = [
     n: 'Curl de bíceps con banda',
     c: 'Pisa la banda con los pies y sujeta los extremos. Con los codos pegados al cuerpo, sube las manos doblando los codos y baja despacio.',
     g: ['bra'],
-    pat: ['bra'],
+    pat: ['bra', 'bic'],
     fase: ['pri'],
     f: 'r',
     niv: 1,
@@ -2032,6 +2032,20 @@ ENT_EJ.push(
       edS({ x: 118, y: EP - 50, t: 150, h: 18, ln: [150, EP, -1], lf: [144, EP, -1], an: [30, 176], af: [28, 174] })
     ],
     { mat: 'manc', op: { manc: 1 }, rm: 0.8 }
+  ),
+
+  EN(
+    'martillo',
+    'Curl martillo',
+    'De pie, mancuernas con las palmas mirándose. Dobla los codos sin moverlos del cuerpo hasta subir las manos y baja despacio.',
+    ['bra'],
+    ['bra', 'bic'],
+    ['pri'],
+    'r',
+    1,
+    2600,
+    [0],
+    { mat: 'manc', op: { manc: 1 } }
   )
 );
 /* Los que se dibujan a partir de otros */
@@ -2041,6 +2055,7 @@ ENT_EJ.push(
     fl = E('flexion').k,
     PA = ED_PLANALTA,
     dePie = edS({ x: 146, y: EP - 88, t: 180, h: 0, ln: [150, EP, -1], lf: [144, EP, -1], an: [170, 174], af: [166, 170] });
+  E('martillo').k = E('curl').k;
   E('flexneg').k = [fr[0], fr[1]];
   E('flextoque').k = [fl[0], fl[1], fl[0], { ...fl[0], an: [fl[0].x + 62, 158, 1] }];
   const pose = a => {
@@ -2086,37 +2101,37 @@ const ENT_G = {
   mov: ['Movilidad', '#a3e635']
 };
 /* Rutinas de un día: huecos por tipo de movimiento (sent sentadilla, zanc zancada, cad cadera/puente, glu glúteo,
-   gemelo, emp empujar, tir espalda, hom hombros, bra brazos, core abdomen, corel abdomen lateral, card cardio suave, mov movilidad). */
+   gemelo, emp empujar, tir espalda, rem remo con peso, hom hombros, bra brazos, bic bíceps, core abdomen, corel abdomen lateral, card cardio suave, mov movilidad). */
 const ENT_R = {
   FA: {
     n: 'Full body A',
-    s: 'Más piernas',
+    s: 'Más piernas y espalda',
     ic: 'dumbbell',
-    sl: ['sent', 'emp', 'cad', 'core', 'tir', 'zanc', 'hom', 'corel', 'glu', 'bra', 'sent', 'card']
+    sl: ['sent', 'emp', 'rem', 'cad', 'core', 'bic', 'hom', 'corel', 'tir', 'zanc', 'bra', 'card']
   },
   FB: {
     n: 'Full body B',
-    s: 'Más glúteos y espalda',
+    s: 'Más espalda y hombros',
     ic: 'dumbbell',
-    sl: ['cad', 'tir', 'zanc', 'core', 'emp', 'glu', 'hom', 'corel', 'tir', 'sent', 'bra', 'card']
+    sl: ['zanc', 'rem', 'hom', 'cad', 'corel', 'emp', 'tir', 'core', 'sent', 'bra', 'glu', 'card']
   },
   FC: {
     n: 'Full body C',
-    s: 'Más abdomen y brazos',
+    s: 'Más brazos y abdomen',
     ic: 'dumbbell',
-    sl: ['core', 'emp', 'sent', 'bra', 'corel', 'tir', 'glu', 'hom', 'zanc', 'core', 'cad', 'card']
+    sl: ['sent', 'bic', 'emp', 'tir', 'core', 'zanc', 'hom', 'corel', 'cad', 'bra', 'tir', 'card']
   },
   FD: {
     n: 'Full body D',
     s: 'Más hombros y piernas',
     ic: 'dumbbell',
-    sl: ['zanc', 'hom', 'sent', 'tir', 'glu', 'emp', 'core', 'bra', 'cad', 'corel', 'hom', 'card']
+    sl: ['zanc', 'hom', 'rem', 'emp', 'core', 'bic', 'cad', 'corel', 'sent', 'tir', 'bra', 'card']
   },
   PG: {
     n: 'Piernas y glúteos',
     s: 'Piernas y glúteos',
     ic: 'footprints',
-    sl: ['sent', 'cad', 'zanc', 'glu', 'sent', 'gemelo', 'glu', 'zanc', 'cad', 'sent', 'glu', 'card']
+    sl: ['sent', 'cad', 'zanc', 'glu', 'sent', 'cad', 'zanc', 'glu', 'sent', 'cad', 'glu', 'card']
   },
   AB: {
     n: 'Abdomen y core',
@@ -2128,7 +2143,7 @@ const ENT_R = {
     n: 'Parte de arriba',
     s: 'Brazos, hombros, pecho y espalda',
     ic: 'dumbbell',
-    sl: ['emp', 'tir', 'hom', 'bra', 'emp', 'tir', 'hom', 'bra', 'core', 'emp', 'tir', 'hom']
+    sl: ['emp', 'rem', 'hom', 'bic', 'tir', 'emp', 'core', 'bra', 'tir', 'hom', 'emp', 'bra']
   },
   MO: {
     n: 'Movilidad suave',
@@ -2388,13 +2403,25 @@ function entVale(e, c) {
   return true;
 }
 const ENT_NMAT = 2; // ejercicios con material por entreno, como mucho: el resto, con el propio peso
+// Quita los que llevan material si ya se ha llegado al tope (los huecos de remo y bíceps tienen su sitio reservado).
+function entSinMat(L, pat, R, ids) {
+  if (ENT_PATALT[pat] || !L.some(e => !e.mat)) return L;
+  const res = R.sl.filter(p => ENT_PATALT[p]).length,
+    otros = [...ids].map(entEj).filter(e => e.mat && !e.pat.some(p => ENT_PATALT[p])).length;
+  // El remo y el bíceps, solo en su hueco (si lo hay), para no gastarlos en otro.
+  L = L.filter(e => !res || !e.mat || !e.pat.some(p => ENT_PATALT[p]));
+  return otros >= ENT_NMAT - res ? L.filter(e => !e.mat) : L;
+}
 // Ejercicios posibles para un hueco: los del nivel (y uno por debajo); si un ejercicio con saltos no vale, su alternativa.
+// Tipos que necesitan material y por cuál se cambian si no lo hay.
+const ENT_PATALT = { rem: 'tir', bic: 'bra' };
 function entCands(pat, fase, c, suave) {
   // En la rutina suave, los de movilidad pueden ser también de calentamiento o estiramiento.
   const fOk = e => e.fase.includes(fase) || (suave && pat === 'mov');
   let L = ENT_EJ.filter(e => e.pat.includes(pat) && fOk(e) && entVale(e, c) && e.niv <= c.niv && (!suave || !e.imp));
   const cerca = L.filter(e => e.niv >= c.niv - 1);
   if (cerca.length) L = cerca;
+  if (!L.length && ENT_PATALT[pat]) return entCands(ENT_PATALT[pat], fase, c, suave);
   // Con material, primero los ejercicios con ese material (para que se note), sin quitar los demás.
   return L.sort((a, b) => (b.mat ? 1 : 0) - (a.mat ? 1 : 0) || a.id.localeCompare(b.id));
 }
@@ -2468,7 +2495,7 @@ function entMaterial(ids) {
 }
 // Ejercicios fijos («base») de cada rutina durante un bloque de 4 semanas: los primeros huecos de cada rutina no
 // cambian en todo el bloque, para poder ver si se progresa en ellos; el resto va variando cada semana.
-const ENT_NFIJOS = 3,
+const ENT_NFIJOS = 5,
   ENT_ANC = new Map();
 function entAnclas(c, blq) {
   const k = blq + '|' + c.niv + '|' + (c.ini || '') + '|' + JSON.stringify(c.mat || null),
@@ -2484,8 +2511,7 @@ function entAnclas(c, blq) {
     const mios = new Set();
     res[tipo] = R.sl.slice(0, ENT_NFIJOS).map((pat, j) => {
       let L = entCands(pat, 'pri', c, false).filter(esta);
-      // Un solo base con material en cada rutina.
-      if ([...mios].some(x => entEj(x).mat) && L.some(e => !e.mat)) L = L.filter(e => !e.mat);
+      L = entSinMat(L, pat, R, mios);
       if (!L.length) return null;
       const orden = L.map((_, i) => L[(entHash(tipo) + blq * 13 + j * 5 + i) % L.length]),
         // Mejor uno que no sea fijo en otra rutina (para no repetirlo en la semana); si no queda, uno que no esté ya en esta.
@@ -2594,8 +2620,7 @@ function entSesion(tipo, o = {}) {
   // Para cada hueco, el primero libre de su lista (que va rotando con la semana): mejor uno que no haya salido esta semana.
   const elegir = (pat, j) => {
     let L = entCands(pat, 'pri', c, suave);
-    // Con el tope de ejercicios con material ya cubierto, solo los del propio peso (si los hay).
-    if ([...usados].filter(x => entEj(x).mat).length >= ENT_NMAT && L.some(e => !e.mat)) L = L.filter(e => !e.mat);
+    L = entSinMat(L, pat, R, usados);
     if (!L.length) return null;
     const orden = L.map((_, k) => L[(semilla + j * 5 + k) % L.length]),
       libre = e => !usados.has(e.id);
@@ -2631,16 +2656,16 @@ function entSesion(tipo, o = {}) {
   const d = suave ? 10 : S0.d + (semB === 4 ? 5 : 0),
     dr = suave ? 20 : S0.dr,
     M = dur * 60 - 10;
-  // Se elige cuántos ejercicios (k) y cuántas rondas (r) llenan mejor el tiempo, premiando la variedad (más ejercicios)
-  // y que trabajen todas las zonas; y, como recomiendan las guías de fuerza, 2 o 3 series de cada ejercicio (rondas)
-  // mejor que una sola.
+  // Se elige cuántos ejercicios (k) y cuántas rondas (r) llenan mejor el tiempo y trabajan todas las zonas.
   const tDe = (r, k) => r * pri.slice(0, k).reduce((a, p) => a + p.s + d, 0) - d + (r - 1) * (dr - d);
   const zonas = k => new Set(pri.slice(0, k).flatMap(p => entEj(p.e).g)).size;
   let mejor = { r: 1, k: Math.min(4, pri.length), p: -1e9 };
-  for (let r = 1; r <= (dur >= 40 ? 5 : 3); r++)
+  for (let r = 1; r <= (dur >= 40 ? 5 : dur >= 30 ? 4 : 3); r++)
     for (let k = Math.min(4, pri.length); k <= pri.length; k++) {
       const t = tDe(r, k),
-        p = t <= M * 1.08 ? -Math.abs(M - t) + k * 30 + (r >= 2 && !suave ? 400 : 0) + zonas(k) * 60 : -1e6 - t;
+        // Para ganar músculo: pocos ejercicios (hasta 8) y al menos 3 series de cada uno.
+        gusto = suave ? k * 30 : (r >= 3 ? 700 : r === 2 ? 300 : 0) - Math.max(0, k - 8) * 200,
+        p = t <= M * 1.08 ? -Math.abs(M - t) + gusto + zonas(k) * 60 : -1e6 - t;
       if (p > mejor.p) mejor = { r, k, p };
     }
   if (libre) mejor = { r: Math.min(5, Math.max(1, +o.rondas || 2)), k: pri.length };
@@ -2675,4 +2700,15 @@ function entSesion(tipo, o = {}) {
     mat,
     foto: ronda[0] && ronda[0].e
   };
+}
+
+// Versión más difícil de un ejercicio: del mismo tipo, un nivel más y con algún músculo principal en común.
+function entMasDificil(idE, c = entCfg()) {
+  const e = entEj(idE);
+  if (!e || !e.fase.includes('pri') || e.pat[0] === 'mov') return null;
+  return (
+    ENT_EJ.filter(
+      x => x.id !== idE && x.pat[0] === e.pat[0] && x.niv === e.niv + 1 && x.g[0] === e.g[0] && x.fase.includes('pri') && entVale(x, c)
+    )[0] || null
+  );
 }

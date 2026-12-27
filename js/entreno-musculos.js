@@ -32,6 +32,7 @@ const ENT_MUS = {
   gatovaca: 'lum abd|tra',
   sentadilla: 'cua glu|isq add',
   sentcopa: 'cua glu|isq abd',
+  martillo: 'bic|',
   zancmanc: 'cua glu|isq glm',
   puentemanc: 'glu|isq',
   pressuelo: 'pec tri|del',
@@ -228,7 +229,7 @@ function entMusSemHTML(hoy = TD()) {
     L = Object.entries(V).sort((a, b) => b[1] - a[1]);
   if (!L.length) return '';
   const mx = Math.max(6, L[0][1]),
-    falta = ['cua', 'glu', 'isq', 'gem', 'pec', 'tra', 'dor', 'del', 'abd', 'lum', 'bic', 'tri'].filter(k => !V[k]);
+    falta = ['cua', 'glu', 'isq', 'pec', 'tra', 'dor', 'del', 'abd', 'lum', 'bic', 'tri'].filter(k => !V[k]);
   return `<div class="entsec">Músculos trabajados · Últimos 7 días</div><div class="entmusc">${entMapa(Object.fromEntries(L.map(([k, v]) => [k, v / mx])))}<div><small>Los que más</small><b>${entMusN(L.slice(0, 3).map(x => x[0]))}</b>${falta.length ? `<small>Sin trabajar aún</small><span>${entMusN(falta.slice(0, 5))}${falta.length > 5 ? '…' : ''}</span>` : '<small>Equilibrio</small><span>Has trabajado todo el cuerpo</span>'}</div></div>`;
 }
 

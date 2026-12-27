@@ -111,14 +111,14 @@ test('sin saltos, quitando ejercicios y con material', () => {
 
 test('la rutina varía de una semana a otra y no repite ejercicios dentro de la semana', () => {
   const x = carga({ entreno: { cfg: { desde: '2026-01-01' } } });
-  const ids = (t, d) =>
+  const ids = (t, d, dur) =>
     x
-      .entSesion(t, { d })
+      .entSesion(t, { d, dur })
       .pasos.filter(p => p.k === 'pri')
       .map(p => p.e);
   assert.equal(ids('FB', '2026-12-23').join(), ids('FB', '2026-12-23').join(), 'el mismo día debe salir lo mismo');
-  const semanas = new Set(['2026-11-30', '2026-12-07', '2026-12-14', '2026-12-21'].map(d => ids('FA', d).join()));
-  assert.ok(semanas.size >= 3, 'siempre los mismos ejercicios');
+  const semanas = new Set(['2026-11-30', '2026-12-07', '2026-12-14', '2026-12-21'].map(d => ids('FA', d, 30).join()));
+  assert.ok(semanas.size >= 2, 'siempre los mismos ejercicios');
   // Plan de 3 días (L, X, V) de cuerpo entero: casi sin repetir en la semana.
   for (const lun of ['2026-12-07', '2026-12-14', '2026-12-21']) {
     const todos = x.entPlan(lun).flatMap(p => [...new Set(ids(p.tipo, p.d))]);
@@ -184,7 +184,7 @@ test('los ejercicios base no cambian en el bloque de 4 semanas y la 4.ª semana 
   };
   const w = [0, 1, 2, 3].map(i => base('FA', ['2027-01-04', '2027-01-11', '2027-01-18', '2027-01-25'][i]));
   const ids = w.map(o => o.fijos.map(f => f.split('=')[0]).join());
-  assert.equal(w[0].fijos.length, 3);
+  assert.equal(w[0].fijos.length, 5);
   assert.ok(
     ids.every(v => v === ids[0]),
     'los base cambian dentro del bloque'
@@ -339,4 +339,30 @@ test('HIIT: trabajo y descanso de cada circuito, y aviso si se junta demasiado',
   assert.match(av(), /Ayer/);
   S.entreno.hechos = ['2026-12-18', '2026-12-20'].map(d => ({ id: d, d, tipo: 'RAP', rap: 'hiit1', ok: true }));
   assert.match(av(), /2 días/);
+});
+
+test('pocos ejercicios y varias series, con espalda y bíceps cada semana', () => {
+  for (const dur of [15, 20, 30, 40]) {
+    const x = carga({ entreno: { cfg: { dsem: [0, 2, 4], foco: 'full', niv: 1, dur, mat: { manc: true }, desde: '2026-12-01', ini: '2027-01-04' }, hechos: [] } }, '2027-01-04'),
+      V = {};
+    x.entPlan('2027-01-04').forEach(p => {
+      const s = x.entSesion(p.tipo, { d: p.d });
+      assert.ok(s.rondas >= 3 && s.nEj <= 9, `${p.tipo} ${dur}: ${s.nEj} x ${s.rondas}`);
+      s.pasos.filter(q => q.k === 'pri').forEach(q => x.__ctx.__m.entMus(q.e)[0].forEach(m => (V[m] = (V[m] || 0) + 1)));
+    });
+    for (const m of ['cua', 'glu', 'abd', 'pec', 'del', 'dor', 'bic']) assert.ok(V[m] >= 3, `${dur} min: poco ${m} (${V[m] || 0})`);
+  }
+});
+
+test('la versión más difícil es del mismo tipo y un nivel más', () => {
+  const x = carga(),
+    dif = x.__ctx.entMasDificil;
+  let n = 0;
+  for (const e of x.ENT_EJ) {
+    const y = dif(e.id);
+    if (!y) continue;
+    n++;
+    assert.ok(y.niv === e.niv + 1 && y.pat[0] === e.pat[0] && !y.mat, e.id + ' → ' + y.id);
+  }
+  assert.ok(n > 25, 'pocas: ' + n);
 });
