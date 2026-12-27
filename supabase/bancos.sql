@@ -155,7 +155,6 @@ language plpgsql security definer set search_path = public as $$
 declare
   h json := coalesce(nullif(current_setting('request.headers', true), ''), '{}')::json;
   ip text;
-  prev timestamptz;
 begin
   if auth.uid() is null then raise exception 'Sin sesión'; end if;
   if not exists (select 1 from bank_connections where user_id = auth.uid() and purpose = 'ahorro' and session_id is not null) then
@@ -163,11 +162,12 @@ begin
   end if;
   ip := nullif(trim(coalesce(h->>'cf-connecting-ip', h->>'x-real-ip', split_part(h->>'x-forwarded-for', ',', 1))), '');
   if ip is null then return 'sin-ip'; end if;
-  select asked_at into prev from sav_psu where user_id = auth.uid();
-  if prev is not null and prev > now() - interval '3 minutes' then return 'espera'; end if;
+  -- En un solo paso, como bank_sync_now: si dos dispositivos lo piden a la vez, solo cuenta el primero.
   insert into sav_psu (user_id, ip, ua, asked_at, used_at)
     values (auth.uid(), ip, left(h->>'user-agent', 300), now(), null)
-    on conflict (user_id) do update set ip = excluded.ip, ua = excluded.ua, asked_at = now(), used_at = null;
+    on conflict (user_id) do update set ip = excluded.ip, ua = excluded.ua, asked_at = now(), used_at = null
+      where sav_psu.asked_at <= now() - interval '3 minutes';
+  if not found then return 'espera'; end if;
   perform net.http_post(
     url := 'https://api.github.com/repos/RoWW4/life-dashboard/actions/workflows/savings-sync.yml/dispatches',
     body := '{"ref":"main","inputs":{"delante":"true"}}'::jsonb,
