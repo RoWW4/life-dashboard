@@ -18,13 +18,14 @@ Object.assign(A, {
   nugrupos: () => nuGrLista(),
   nugput: i => nuPutGrupo(i),
   // Quita del día que se está viendo los alimentos de un grupo apuntado en una comida; el grupo guardado no se toca.
-  nugquit: m => {
-    const s = NU(),
+  nugquit: i => {
+    const [m, k] = i.split('|'),
+      s = NU(),
       d = nuDay,
-      gi = nuGrIn(
+      gi = nuGrsIn(
         m,
         nuDayL(d).filter(x => x.m === m)
-      );
+      ).G[k];
     if (!gi) return;
     const ids = new Set(gi.en.map(x => x.id));
     s.dia[d] = s.dia[d].filter(x => !ids.has(x.id));

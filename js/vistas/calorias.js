@@ -520,22 +520,20 @@ function nuMealCard([m, l, e, , col]) {
   const L = nuDayL(nuDay).filter(x => x.m === m),
     T = nuSum(L),
     ayer = !L.length && nuDayL(addD(nuDay, -1)).filter(x => x.m === m),
-    gi = nuGrIn(m, L),
-    xk = `nug-${nuDay}-${m}`,
+    { G, resto } = nuGrsIn(m, L),
     fila = x =>
       `<button class="nuit" data-a="nued" data-i="${x.id}"><span class="e">${x.e || '🍽️'}</span><span class="g"><b>${esc(x.n)}</b>${nuMacs(x)}</span><span class="k nukq">${x.kcal} kcal<small>${nuQtyC(x)}</small></span></button>`;
   return `<div class="card numeal${L.length ? '' : ' vac'}" style="--c:${col}"><div class="numh"><span class="nume">${e}</span><span class="g"><b>${l}</b><span class="mu">${L.length ? `${L.length} alimento${L.length === 1 ? '' : 's'}` : 'Sin apuntar'}</span></span>${L.length ? `<span class="nuk">${T.kcal.toLocaleString('es-ES')} <small>kcal</small></span>` : ''}<button class="nuadd" data-a="nuadd" data-i="${m}" aria-label="Añadir a ${l}">${I('plus')}</button></div>
   ${
     L.length
-      ? `<div class="nuits">${
-          gi
-            ? `<button class="nuit nugrow" data-a="xp" data-i="${xk}" aria-expanded="${!!exp[xk]}"><span class="e nuge n${Math.min(3, new Set(gi.g.it.map(x => x.e)).size)}">${nuGrE(gi.g)}</span><span class="g"><b>${esc(gi.g.n)}</b>${nuMacs(nuSum(gi.en))}</span><span class="k">${nuSum(gi.en).kcal} kcal</span>${I(exp[xk] ? 'chevron-up' : 'chevron-down', 'sm')}</button>${exp[xk] ? `<div class="nugin">${gi.en.map(fila).join('')}<div class="nugacs"><button class="nuged" data-a="nugedit" data-i="${esc(gi.g.id)}">${I('pencil', 'sm')} Editar grupo</button><button class="nuged del" data-a="nugquit" data-i="${m}">${I('trash-2', 'sm')} Quitar de ${l}</button></div></div>` : ''}`
-            : ''
-        }${(gi ? gi.resto : L)
+      ? `<div class="nuits">${G.map(({ g, en }, k) => {
+          const xk = `nug-${nuDay}-${m}-${g.id}-${k}`;
+          return `<button class="nuit nugrow" data-a="xp" data-i="${xk}" aria-expanded="${!!exp[xk]}"><span class="e nuge n${Math.min(3, new Set(g.it.map(x => x.e)).size)}">${nuGrE(g)}</span><span class="g"><b>${esc(g.n)}</b>${nuMacs(nuSum(en))}</span><span class="k">${nuSum(en).kcal} kcal</span>${I(exp[xk] ? 'chevron-up' : 'chevron-down', 'sm')}</button>${exp[xk] ? `<div class="nugin">${en.map(fila).join('')}<div class="nugacs"><button class="nuged" data-a="nugedit" data-i="${esc(g.id)}">${I('pencil', 'sm')} Editar grupo</button><button class="nuged del" data-a="nugquit" data-i="${m}|${k}">${I('trash-2', 'sm')} Quitar de ${l}</button></div></div>` : ''}`;
+        }).join('')}${resto
           .map(fila)
           .join(
             ''
-          )}<div class="numf"><span style="--m:${NU_COL.c}">Hidratos <b>${Math.round(T.c)} g</b></span><span style="--m:${NU_COL.p}">Proteínas <b>${Math.round(T.p)} g</b></span><span style="--m:${NU_COL.g}">Grasas <b>${Math.round(T.g)} g</b></span></div>${gi && !gi.resto.length ? '' : `<button class="nugsv" data-a="nugsave" data-i="${m}">${I('layers', 'sm')} Guardar como grupo</button>`}</div>`
+          )}<div class="numf"><span style="--m:${NU_COL.c}">Hidratos <b>${Math.round(T.c)} g</b></span><span style="--m:${NU_COL.p}">Proteínas <b>${Math.round(T.p)} g</b></span><span style="--m:${NU_COL.g}">Grasas <b>${Math.round(T.g)} g</b></span></div>${!resto.length ? '' : `<button class="nugsv" data-a="nugsave" data-i="${m}">${I('layers', 'sm')} Guardar como grupo</button>`}</div>`
       : (ayer && ayer.length
           ? `<button class="nucopy" data-a="nucopy" data-i="${m}">${I('repeat', 'sm')} Repetir lo de ayer · ${nuSum(ayer).kcal} kcal</button>`
           : '') +

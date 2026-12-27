@@ -429,20 +429,26 @@ const nuGrE = g =>
     .join('');
 /* Bajo el nombre de un grupo: sus kcal y los gramos de hidratos, proteínas y grasas con su puntito de color. */
 const nuGrSub = g => (T => nuMacs(T, `<b>${T.kcal.toLocaleString('es-ES')} kcal</b>`))(nuSum(g.it));
-/* Grupo guardado cuyos alimentos están todos apuntados en una comida (el que más lleva): {g, en (sus apuntes), resto}. */
-function nuGrIn(m, L) {
-  for (const g of nuGrupos(m).sort((a, b) => b.it.length - a.it.length)) {
-    const libre = [...L],
-      en = [];
-    if (
-      g.it.every(x => {
-        const i = libre.findIndex(y => nt(y.n) === nt(x.n));
-        return i >= 0 && en.push(libre.splice(i, 1)[0]);
-      })
-    )
-      return { g, en, resto: libre };
-  }
-  return null;
+/* Grupos guardados cuyos alimentos están todos apuntados en una comida, primero los que más llevan (cada apunte va solo
+   en uno, y un grupo apuntado dos veces sale dos veces): {G: [{g, en (sus apuntes)}], resto (lo que no es de ninguno)}. */
+function nuGrsIn(m, L) {
+  const G = [];
+  let resto = [...L];
+  for (const g of nuGrupos(m).sort((a, b) => b.it.length - a.it.length))
+    for (;;) {
+      const libre = [...resto],
+        en = [];
+      if (
+        !g.it.every(x => {
+          const i = libre.findIndex(y => nt(y.n) === nt(x.n));
+          return i >= 0 && en.push(libre.splice(i, 1)[0]);
+        })
+      )
+        break;
+      G.push({ g, en });
+      resto = libre;
+    }
+  return { G, resto };
 }
 const nuGrRow = g =>
   `<div class="nugr"><button class="nuit" data-g="${esc(g.id)}"><span class="e nuge n${Math.min(3, new Set(g.it.map(x => x.e)).size)}">${nuGrE(g)}</span><span class="g"><b>${esc(g.n)}</b>${nuGrSub(g)}</span><span class="nuplus">${I('plus', 'sm')}</span></button><button class="ib" data-ge="${esc(g.id)}" aria-label="Editar ${esc(g.n)}">${I('pencil', 'sm')}</button></div>`;
@@ -451,10 +457,15 @@ function nuPutGrupo(gid) {
   const g = nuGrupos().find(x => x.id === gid);
   if (g) nuPutMany(g.it.map(x => ({ ...x, id: id(), m: g.m })));
 }
-/* Guardar lo apuntado en una comida como grupo (m = comida) o editar un grupo (gid). back = qué abrir al terminar. */
+/* Guardar como grupo lo apuntado en una comida que aún no es de ninguno (m = comida) o editar un grupo (gid). back = qué abrir al terminar. */
 function nuGrupoForm(m, gid, back) {
   const g = gid && nuGrupos().find(x => x.id === gid),
-    L = g ? g.it : nuDayL(nuDay).filter(x => x.m === m);
+    L = g
+      ? g.it
+      : nuGrsIn(
+          m,
+          nuDayL(nuDay).filter(x => x.m === m)
+        ).resto;
   if (!g && !L.length) return;
   nuGrEd({ n: g ? g.n : '', m: g ? g.m : m, it: L.map(({ m: _m, ...x }) => ({ ...x, id: id() })) }, g ? g.id : '', back);
 }
