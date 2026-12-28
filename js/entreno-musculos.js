@@ -33,6 +33,7 @@ const ENT_MUS = {
   sentadilla: 'cua glu|isq add',
   sentcopa: 'cua glu|isq abd',
   martillo: 'bic|',
+  pullover: 'dor|pec tri',
   zancmanc: 'cua glu|isq glm',
   puentemanc: 'glu|isq',
   pressuelo: 'pec tri|del',

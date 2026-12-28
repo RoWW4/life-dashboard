@@ -318,7 +318,7 @@ test('con mancuernas, salen algunos ejercicios con ellas pero la mayoría son co
       ['FA', 'FB', 'FC', 'FD', 'PG', 'AR'].forEach((t, i) => {
         const x = carga({ entreno: { cfg: { dsem: [0, 2, 4], foco: 'full', niv, dur: 30, mat: { manc: true }, desde: '2026-12-01', ini: '2026-12-07' }, hechos: [] } }, lun),
           L = x.entSesion(t, { d: lun }).pasos.filter(p => p.k === 'pri' && p.r === 1 && x.entEj(p.e).mat).map(p => p.e);
-        assert.ok(L.length <= 2, `${t} ${lun}: ${L}`);
+        assert.ok(L.length <= (t === 'AR' ? 3 : 2), `${t} ${lun}: ${L}`);
         L.forEach(e => vistos.add(e));
       });
   assert.ok(vistos.size >= 6, [...vistos].join());
@@ -365,4 +365,17 @@ test('la versión más difícil es del mismo tipo y un nivel más', () => {
     assert.ok(y.niv === e.niv + 1 && y.pat[0] === e.pat[0] && !y.mat, e.id + ' → ' + y.id);
   }
   assert.ok(n > 25, 'pocas: ' + n);
+});
+
+test('los ejercicios con mancuerna van rotando: no son base y hay hombro cada semana', () => {
+  const vistos = new Set();
+  for (const lun of ['2027-01-04', '2027-01-11', '2027-01-18']) {
+    const x = carga({ entreno: { cfg: { dsem: [0, 2, 4], foco: 'full', niv: 1, dur: 20, mat: { manc: true }, desde: '2026-12-01', ini: '2027-01-04' }, hechos: [] } }, lun),
+      L = x.entPlan(lun).flatMap(p => x.entSesion(p.tipo, { d: p.d }).pasos.filter(q => q.k === 'pri' && q.r === 1));
+    assert.ok(L.every(q => !(q.fijo && x.entEj(q.e).mat)), 'un base lleva material');
+    const M = L.map(q => q.e).filter(e => x.entEj(e).mat);
+    assert.ok(M.some(e => x.entEj(e).pat.includes('hop')), lun + ': sin hombro con mancuerna');
+    M.forEach(e => vistos.add(e));
+  }
+  assert.ok(vistos.size >= 7, [...vistos].join());
 });

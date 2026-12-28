@@ -767,7 +767,7 @@ const ENT_EJ = [
     n: 'Press de hombros',
     c: 'De pie, mancuernas a la altura de los hombros. Súbelas por encima de la cabeza estirando los brazos y baja.',
     g: ['hom', 'bra'],
-    pat: ['hom'],
+    pat: ['hom', 'hop'],
     fase: ['pri'],
     f: 'r',
     niv: 1,
@@ -939,7 +939,7 @@ const ENT_EJ = [
     n: 'Elevaciones laterales con mancuernas',
     c: 'De pie con una mancuerna en cada mano. Sube los brazos hacia los lados hasta la altura de los hombros y baja despacio.',
     g: ['hom'],
-    pat: ['hom'],
+    pat: ['hom', 'hop'],
     fase: ['pri'],
     f: 'r',
     niv: 1,
@@ -956,7 +956,7 @@ const ENT_EJ = [
     n: 'Elevación frontal con mancuernas',
     c: 'De pie, mancuernas delante de los muslos. Sube los brazos estirados por delante hasta la altura de los hombros y baja.',
     g: ['hom'],
-    pat: ['hom'],
+    pat: ['hom', 'hop'],
     fase: ['pri'],
     f: 'r',
     niv: 1,
@@ -2046,6 +2046,22 @@ ENT_EJ.push(
     2600,
     [0],
     { mat: 'manc', op: { manc: 1 } }
+  ),
+  EN(
+    'pullover',
+    'Pullover con mancuerna',
+    'Boca arriba, sujeta una mancuerna con las dos manos encima del pecho. Llévala hacia atrás por encima de la cabeza con los brazos casi estirados y vuelve.',
+    ['esp', 'pecho'],
+    ['tir', 'rem'],
+    ['pri'],
+    'r',
+    1,
+    3200,
+    [
+      edS({ ...ED_BOCARRIBA, ln: [192, EP, -1], lf: [186, EP, -1], an: [178, 180], af: [176, 178] }),
+      edS({ ...ED_BOCARRIBA, ln: [192, EP, -1], lf: [186, EP, -1], an: [246, 250], af: [244, 248] })
+    ],
+    { mat: 'manc', op: { manc: 1 } }
   )
 );
 /* Los que se dibujan a partir de otros */
@@ -2101,7 +2117,7 @@ const ENT_G = {
   mov: ['Movilidad', '#a3e635']
 };
 /* Rutinas de un día: huecos por tipo de movimiento (sent sentadilla, zanc zancada, cad cadera/puente, glu glúteo,
-   gemelo, emp empujar, tir espalda, rem remo con peso, hom hombros, bra brazos, bic bíceps, core abdomen, corel abdomen lateral, card cardio suave, mov movilidad). */
+   gemelo, emp empujar, tir espalda, rem remo con peso, hom hombros, bra brazos, bic bíceps, hop hombro con peso, core abdomen, corel abdomen lateral, card cardio suave, mov movilidad). */
 const ENT_R = {
   FA: {
     n: 'Full body A',
@@ -2113,7 +2129,7 @@ const ENT_R = {
     n: 'Full body B',
     s: 'Más espalda y hombros',
     ic: 'dumbbell',
-    sl: ['zanc', 'rem', 'hom', 'cad', 'corel', 'emp', 'tir', 'core', 'sent', 'bra', 'glu', 'card']
+    sl: ['zanc', 'rem', 'hop', 'cad', 'corel', 'emp', 'tir', 'core', 'sent', 'bra', 'glu', 'card']
   },
   FC: {
     n: 'Full body C',
@@ -2125,7 +2141,7 @@ const ENT_R = {
     n: 'Full body D',
     s: 'Más hombros y piernas',
     ic: 'dumbbell',
-    sl: ['zanc', 'hom', 'rem', 'emp', 'core', 'bic', 'cad', 'corel', 'sent', 'tir', 'bra', 'card']
+    sl: ['zanc', 'hop', 'rem', 'emp', 'core', 'bra', 'cad', 'corel', 'sent', 'tir', 'bra', 'card']
   },
   PG: {
     n: 'Piernas y glúteos',
@@ -2143,7 +2159,7 @@ const ENT_R = {
     n: 'Parte de arriba',
     s: 'Brazos, hombros, pecho y espalda',
     ic: 'dumbbell',
-    sl: ['emp', 'rem', 'hom', 'bic', 'tir', 'emp', 'core', 'bra', 'tir', 'hom', 'emp', 'bra']
+    sl: ['emp', 'rem', 'hop', 'bic', 'tir', 'emp', 'core', 'bra', 'tir', 'hom', 'emp', 'bra']
   },
   MO: {
     n: 'Movilidad suave',
@@ -2403,18 +2419,18 @@ function entVale(e, c) {
   return true;
 }
 const ENT_NMAT = 2; // ejercicios con material por entreno, como mucho: el resto, con el propio peso
-// Quita los que llevan material si ya se ha llegado al tope (los huecos de remo y bíceps tienen su sitio reservado).
+// Quita los que llevan material si ya se ha llegado al tope (los huecos de remo, bíceps y hombro con peso tienen su sitio reservado).
 function entSinMat(L, pat, R, ids) {
   if (ENT_PATALT[pat] || !L.some(e => !e.mat)) return L;
   const res = R.sl.filter(p => ENT_PATALT[p]).length,
     otros = [...ids].map(entEj).filter(e => e.mat && !e.pat.some(p => ENT_PATALT[p])).length;
-  // El remo y el bíceps, solo en su hueco (si lo hay), para no gastarlos en otro.
+  // Esos, solo en su hueco (si lo hay), para no gastarlos en otro.
   L = L.filter(e => !res || !e.mat || !e.pat.some(p => ENT_PATALT[p]));
   return otros >= ENT_NMAT - res ? L.filter(e => !e.mat) : L;
 }
 // Ejercicios posibles para un hueco: los del nivel (y uno por debajo); si un ejercicio con saltos no vale, su alternativa.
 // Tipos que necesitan material y por cuál se cambian si no lo hay.
-const ENT_PATALT = { rem: 'tir', bic: 'bra' };
+const ENT_PATALT = { rem: 'tir', bic: 'bra', hop: 'hom' };
 function entCands(pat, fase, c, suave) {
   // En la rutina suave, los de movilidad pueden ser también de calentamiento o estiramiento.
   const fOk = e => e.fase.includes(fase) || (suave && pat === 'mov');
@@ -2511,7 +2527,9 @@ function entAnclas(c, blq) {
     const mios = new Set();
     res[tipo] = R.sl.slice(0, ENT_NFIJOS).map((pat, j) => {
       let L = entCands(pat, 'pri', c, false).filter(esta);
-      L = entSinMat(L, pat, R, mios);
+      // Los que llevan material no son base: van cambiando cada semana.
+      if (L.some(e => e.mat) && ENT_PATALT[pat]) return null;
+      L = L.filter(e => !e.mat);
       if (!L.length) return null;
       const orden = L.map((_, i) => L[(entHash(tipo) + blq * 13 + j * 5 + i) % L.length]),
         // Mejor uno que no sea fijo en otra rutina (para no repetirlo en la semana); si no queda, uno que no esté ya en esta.
