@@ -614,7 +614,7 @@ function nuPesoGraf(meta, dir, tono) {
     return `<circle cx="${X}" cy="${f(Y)}" r="${i === P.length - 1 ? 5.5 : 4}"/><text class="k" x="${X}" y="${f(Y + (abajo ? 19 : -11))}">${fmtKg(z.kg)}</text><text class="d" x="${X}" y="134">${fdc(z.d).split(' ').slice(0, 2).join(' ')}</text>${z.c === null ? '' : `<g class="c${tono(z.c)}"><rect x="${f(x(i) - 20)}" y="143" width="40" height="19" rx="9.5"/><text x="${X}" y="156.5">${nuKgDif(z.c).replace(' kg', '')}</text></g>`}`;
   }).join('')}</svg>`;
 }
-/* Fecha de la próxima pesada, solo a la vista en la tarjeta (no manda avisos): S.nutri.pesoCada = días entre pesadas
+/* Fecha de la próxima pesada, a la vista en la tarjeta y, cuando toca, en «Lo próximo» de Mi día (no manda avisos): S.nutri.pesoCada = días entre pesadas
    (sin elegir, 14; 0 = no enseñarla), contados desde la última. */
 const NU_CADA = [
   [7, 'Cada semana'],

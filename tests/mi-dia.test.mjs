@@ -1,10 +1,10 @@
-// «Lo más importante» de Mi día: solo lo de las dos próximas semanas (documentos, un mes), lo atrasado y los mantenimientos pasados de km.
+// «Lo próximo» de Mi día: solo lo de las dos próximas semanas (documentos, un mes), lo atrasado y los mantenimientos pasados de km.
 // Datos inventados. Necesita Playwright.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { pw, cloud, startApp } from './harness.mjs';
 
-test('Lo más importante: solo las dos próximas semanas', { skip: !pw && 'Playwright no está instalado', timeout: 60000 }, async () => {
+test('Lo próximo: solo las dos próximas semanas', { skip: !pw && 'Playwright no está instalado', timeout: 60000 }, async () => {
   const app = await startApp(cloud());
   try {
     const pg = await app.open();
@@ -86,7 +86,7 @@ test('Mascotas: al apuntar algo a una, pregunta por las demás de su pestaña', 
   }
 });
 
-test('Lo más importante: en grupos, con lo próximo recortado', { skip: !pw && 'Playwright no está instalado', timeout: 60000 }, async () => {
+test('Lo próximo: en grupos, con lo próximo recortado', { skip: !pw && 'Playwright no está instalado', timeout: 60000 }, async () => {
   const app = await startApp(cloud());
   try {
     const pg = await app.open();
@@ -113,7 +113,7 @@ test('Lo más importante: en grupos, con lo próximo recortado', { skip: !pw && 
   }
 });
 
-test('Lo más importante: el entreno que toca hoy, hasta que se hace', { skip: !pw && 'Playwright no está instalado', timeout: 60000 }, async () => {
+test('Lo próximo: el entreno que toca hoy, hasta que se hace', { skip: !pw && 'Playwright no está instalado', timeout: 60000 }, async () => {
   const app = await startApp(cloud());
   try {
     const pg = await app.open();
@@ -137,6 +137,39 @@ test('Lo más importante: el entreno que toca hoy, hasta que se hace', { skip: !
     await ver([0]);
     await pg.click('.dimp [data-a="entgo"]');
     await pg.waitForFunction(() => !!entRunLeer(), null, { timeout: 5000 });
+    assert.deepEqual(app.errs, []);
+  } finally {
+    await app.close();
+  }
+});
+
+test('La pesada sale en Mi día cuando toca y se quita al apuntarla', { skip: !pw && 'Playwright no está instalado', timeout: 60000 }, async () => {
+  const app = await startApp(cloud());
+  try {
+    const pg = await app.open();
+    const ver = (dias, cada) =>
+      pg.evaluate(
+        ([n, c]) => {
+          S.nutri = { peso: n === null ? [] : [{ id: 'a', d: addD(TD(), -n), kg: 60 }], pesoCada: c };
+          view = 'dia';
+          render();
+          return document.querySelectorAll('.dimp [data-a="nupeso"]').length;
+        },
+        [dias, cada]
+      );
+    assert.equal(await ver(6, 7), 0); // toca mañana
+    assert.equal(await ver(30, 0), 0); // sin fecha
+    assert.equal(await ver(null, 7), 0); // sin pesadas
+    assert.equal(await ver(9, 7), 1); // atrasada
+    assert.equal(await ver(7, 7), 1); // toca hoy
+    if (process.env.CAPTURA) await pg.screenshot({ path: process.env.CAPTURA });
+    await pg.click('.dimp [data-a="nupesoir"]');
+    assert.equal(await pg.evaluate(() => view + ckTab), 'comidaskcal');
+    await pg.evaluate(() => A.go('dia'));
+    await pg.click('.dimp [data-a="nupeso"]');
+    await pg.fill('#pk', '61');
+    await pg.click('.dlg #ok');
+    assert.equal(await pg.locator('.dimp [data-a="nupeso"]').count(), 0);
     assert.deepEqual(app.errs, []);
   } finally {
     await app.close();

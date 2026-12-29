@@ -1,5 +1,5 @@
 'use strict';
-/* Sección «Mi día»: versión mínima. Portada (fecha, saludo y tiempo), «Lo más importante», el calendario
+/* Sección «Mi día»: versión mínima. Portada (fecha, saludo y tiempo), «Lo próximo», el calendario
    con los próximos días y accesos a las secciones. Facturas y gasto se ven en su sección. */
 /* ---------- vistas ---------- */
 let gOff = 0; // meses hacia atrás en «Gasto del mes» (acción 'gm'; no se guarda)
@@ -209,7 +209,7 @@ function vDia() {
     g = h < 6 ? 'Buenas noches' : h < 13 ? 'Buenos días' : h < 21 ? 'Buenas tardes' : 'Buenas noches',
     td = TD(),
     open = S.tasks.filter(t => !t.done);
-  // Calendario: los próximos 7 días agrupados por día. Las tareas de mañana (y los cumpleaños de las dos próximas semanas) ya salen en «Lo más importante», así que aquí empiezan pasado mañana.
+  // Calendario: los próximos 7 días agrupados por día. Las tareas de mañana (y los cumpleaños de las dos próximas semanas) ya salen en «Lo próximo», así que aquí empiezan pasado mañana.
   const up = [
     ...open
       .filter(t => t.due && t.area !== 'Cumpleaños' && dayDiff(t.due) >= 2 && dayDiff(t.due) <= 7)
@@ -314,7 +314,14 @@ function vDia() {
     entRow = entHoy
       ? `<div class="row">${tile('dumbbell', '#38bdf8')}<button class="link" data-a="entirse" title="Abrir Entreno"><span class="tt">${esc(entHoy[0])}</span><span class="dsub">${entHoy[1]}</span></button><button class="btn sm" data-a="${entHoy[2]}" data-i="${entHoy[3]}">${entHoy[4]}</button></div>`
       : '',
-    nImp = imp.length + (entRow ? 1 : 0);
+    // La pesada que toca (Menú → Calorías, tarjeta de Peso): sale el día que toca y se queda hasta apuntarla.
+    pesoD = (S.nutri || {}).peso ? nuPesoProx() : '',
+    pesoRow =
+      pesoD && pesoD <= td
+        ? `<div class="row">${tile('scale', '#34c77b')}<button class="link" data-a="nupesoir" title="Abrir Calorías"><span class="tt">Pesarte</span><span class="dsub">${pesoD < td ? `Tocaba el ${fdc(pesoD)}` : 'Toca hoy'} · Calorías</span></button><button class="btn sm" data-a="nupeso">Apuntar</button></div>`
+        : '',
+    hoyRows = [pesoRow, entRow].filter(Boolean),
+    nImp = imp.length + hoyRows.length;
   // En tres grupos: lo atrasado y lo de hoy, entero; de lo próximo, lo primero (el resto, en «Ver más»).
   const late = imp.filter(x => x[0] < td),
     lateT = late.filter(x => x[4]).length, // las que son tareas: solo esas se pueden pasar a hoy
@@ -323,7 +330,7 @@ function vDia() {
       ['Hoy', imp.filter(x => x[0] === td)],
       ['Próximamente', imp.filter(x => !(x[0] <= td))]
     ]
-      .map(([n, L]) => [n, n === 'Hoy' && entRow ? [...L.map(impRow), entRow] : L.map(impRow)])
+      .map(([n, L]) => [n, n === 'Hoy' ? [...L.map(impRow), ...hoyRows] : L.map(impRow)])
       .filter(([, R]) => R.length)
       .map(([n, R]) => {
         const at = n === 'Atrasado';
@@ -337,7 +344,7 @@ function vDia() {
     imp: panel(
       'dia',
       'imp',
-      `${I('sparkles')} Lo más importante${nImp ? ` <span class="cnt">· ${nImp}</span>` : ''}`,
+      `${I('sparkles')} Lo próximo${nImp ? ` <span class="cnt">· ${nImp}</span>` : ''}`,
       nImp ? impGr : empty('Nada urgente en las próximas dos semanas.'),
       'hl dimp'
     ),
@@ -350,7 +357,7 @@ function vDia() {
     )
   };
   VIS.dia = ord('dia', DIA);
-  // «Lo más importante» va primero mientras no se haya movido a mano (en un orden guardado antes de existir quedaría al final).
+  // «Lo próximo» va primero mientras no se haya movido a mano (en un orden guardado antes de existir quedaría al final).
   if (!(S.order.dia || []).includes('imp') && VIS.dia.includes('imp')) VIS.dia = ['imp', ...VIS.dia.filter(k => k !== 'imp')];
   // Accesos a todas las secciones (en el orden del menú): cuadrícula de iconos con su color, de 4 en 4; Menú lleva
   // cuántos productos faltan por comprar (la Compra es una de sus pestañas).

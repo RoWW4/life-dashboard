@@ -146,7 +146,7 @@ h2{margin:0;font-size:26px;font-weight:650;letter-spacing:-.025em;line-height:1.
 .szb{opacity:0;transition:opacity .15s}
 .card:hover .szb,.szb:focus-visible{opacity:.7}.szb:hover{opacity:1}
 body.solo .card .pa{display:none}
-/* «Lo más importante»: tarjeta principal con borde de acento */
+/* «Lo próximo»: tarjeta principal con borde de acento */
 .card.hl{border-color:color-mix(in srgb,var(--ac) 32%,var(--bd))}
 .hd{cursor:grab;color:var(--mu);opacity:.45;user-select:none;display:grid;place-items:center;padding:5px;border-radius:8px;transition:opacity .15s,background .15s}.card:hover .hd{opacity:.75}.hd:hover{opacity:1!important;background:var(--hov)}
 .hact{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
@@ -722,7 +722,7 @@ input[type=checkbox].ck:focus-visible{outline:2px solid var(--ac);outline-offset
 .hero h2{font-size:36px;font-weight:600;letter-spacing:-.035em;line-height:1.1}
 
 /* ---------- Rejilla de paneles ---------- */
-/* Ordenador: 12 columnas. Por defecto .grid pone los paneles a 1/3 y .grid2 a 1/2; .wide y «Lo más importante» ocupan más.
+/* Ordenador: 12 columnas. Por defecto .grid pone los paneles a 1/3 y .grid2 a 1/2; .wide y «Lo próximo» ocupan más.
    Cada panel puede tener su ancho elegido (.sz4 = 1/3, .sz6 = 1/2, .sz8 = 2/3, .sz12 = completo; ver panel() en interfaz.js).
    Las tarjetas se encajan solas en los huecos (dense) respetando el orden elegido. Hasta 1180 px, 1/3 pasa a 1/2 y 2/3 a completo. */
 @media(min-width:761px){
@@ -755,13 +755,13 @@ input[type=checkbox].ck:focus-visible{outline:2px solid var(--ac);outline-offset
 .card[data-k=reglas],.card[data-k=det]{--mod:#9b87f5}
 .card[data-v=salud]{--mod:var(--rose)}
 .card[data-k=hecho]{--mod:var(--mu)}
-/* «Lo más importante»: tarjeta principal, título más grande */
+/* «Lo próximo»: tarjeta principal, título más grande */
 .dimp h3{font-size:17px}
-/* «Lo más importante»: título en negrita y debajo el detalle en gris (importe, tipo…) */
+/* «Lo próximo»: título en negrita y debajo el detalle en gris (importe, tipo…) */
 .dimp .row .link,.dimp .row>.g{flex-direction:column;align-items:flex-start;gap:1px;flex-wrap:nowrap}
 .dimp .row .tt{font-weight:600}
 .dimp .dsub{font-size:12.5px;color:var(--mu);font-variant-numeric:tabular-nums}
-/* Tarea en «Lo más importante»: el icono es el botón de completar; el cuadradito de la esquina lo indica */
+/* Tarea en «Lo próximo»: el icono es el botón de completar; el cuadradito de la esquina lo indica */
 .imk{all:unset;position:relative;cursor:pointer;flex-shrink:0;border-radius:9px;display:grid}
 .imk:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
 .imq{position:absolute;right:-4px;bottom:-4px;width:13px;height:13px;box-sizing:border-box;border-radius:4px;background:var(--card);border:1.5px solid var(--dis);transition:border-color .15s,background .15s}
@@ -1124,7 +1124,7 @@ body.bg-all.bg-stars::before{background-image:var(--stars);background-size:var(-
 .shtx{padding:10px 12px;border-radius:12px;background:var(--card2);font-size:14px;max-height:160px;overflow:auto;overflow-wrap:anywhere}
 .shseg{flex-wrap:wrap}
 .shck{display:flex;align-items:center;gap:10px;font-size:14px;padding:4px 0}
-/* ---------- Paneles destacados (.card.hl: «Lo más importante», Coche → «Lo próximo», carpetas de Documentos) ----------
+/* ---------- Paneles destacados (.card.hl: «Lo próximo», Coche → «Lo próximo», carpetas de Documentos) ----------
    Fondo teñido suavemente del color de la sección (--mod), borde fino del mismo tono y sombra con un poco de color.
    (Antes: borde azul de 2 px; antes aún, un degradado arcoíris que giraba y gastaba batería.) */
 .card.hl{border:1px solid color-mix(in srgb,var(--mod) 28%,var(--bd));background:linear-gradient(165deg,color-mix(in srgb,var(--mod) 13%,var(--card)) 0%,var(--card) 55%);box-shadow:0 12px 30px -16px color-mix(in srgb,var(--mod) 55%,transparent),var(--sh)}

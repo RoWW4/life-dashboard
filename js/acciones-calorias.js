@@ -38,6 +38,11 @@ Object.assign(A, {
   },
   nuobj: () => nuObjForm(),
   nupesos: () => nuPesoLista(),
+  // Desde «Mi día»: abre Menú en la pestaña Calorías.
+  nupesoir: () => {
+    A.go('comidas');
+    A.cktab('kcal');
+  },
   nupesoc: () => nuPesoCadaForm(),
   nupeso: i => nuPesoForm(i ? (NU().peso || []).find(x => x.id === i) : null),
   nued: i => {
