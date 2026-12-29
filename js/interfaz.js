@@ -163,6 +163,44 @@ const SRE = {
   'network': 'El dictado necesita conexión a internet. Usa el micrófono del teclado.',
   'language-not-supported': 'El dictado en español no está disponible. Usa el micrófono del teclado.'
 };
+SRE['app-permiso'] =
+  'La app no tiene permiso para usar el micrófono. Actívalo en el móvil: Ajustes → Aplicaciones → Panel → Permisos → Micrófono.';
+SRE['app-vieja'] = 'Esta versión de la app no puede usar el micrófono: instala la versión nueva. Mientras, usa el micrófono del teclado.';
+/* En la app de Android el dictado del navegador no funciona: se usa el del móvil (complemento SpeechRecognition de
+   Capacitor) con la misma forma que el del navegador. Sin texto en vivo: con él, el complemento no avisa de los errores. */
+const DICT_ERR = [
+  [/no match|no speech|didn't understand/i, 'no-speech'],
+  [/permission/i, 'app-permiso'],
+  [/network|server/i, 'network'],
+  [/audio|busy/i, 'audio-capture'],
+  [/not available/i, 'service-not-allowed']
+];
+class DictadoApp {
+  start() {
+    this.onstart();
+    this.oir()
+      .catch(e => {
+        const c = DICT_ERR.find(([x]) => x.test(e.message));
+        this.onerror({ error: c ? c[1] : this.fin ? 'aborted' : e.message });
+      })
+      .then(() => this.onend());
+  }
+  async oir() {
+    if (!Capacitor.isPluginAvailable('SpeechRecognition')) return this.onerror({ error: 'app-vieja' });
+    const P = Capacitor.Plugins.SpeechRecognition;
+    let p = await P.checkPermissions();
+    if (p.speechRecognition !== 'granted') p = await P.requestPermissions();
+    if (p.speechRecognition !== 'granted') return this.onerror({ error: 'app-permiso' });
+    if (this.fin) return; // se soltó el botón (p. ej. para aceptar el permiso)
+    this.P = P;
+    const { matches } = await P.start({ language: this.lang, maxResults: 1, partialResults: false, popup: false });
+    if (matches && matches[0]) this.onresult({ results: [[{ transcript: matches[0] }]] });
+  }
+  stop() {
+    this.fin = true;
+    if (this.P) this.P.stop();
+  }
+}
 function listen(cb, hint, pv) {
   const o = modal(
     `<h3>Dictar</h3><p>${hint}</p><div class="vz"><button class="vbtn" id="vb" aria-label="Mantén pulsado para hablar">${I('mic')}</button><div id="vs">Mantén pulsado el micrófono mientras hablas y suéltalo al acabar.</div></div><input id="vt" class="in" style="width:100%;margin-bottom:10px" placeholder="Aquí aparece lo que digas (puedes corregirlo)"><div class="vprev" id="vp" aria-live="polite"></div><div class="acts"><span class="sp"></span><button class="btn ghost" data-close>Cancelar</button><button class="btn" id="ok">Añadir</button></div>`
@@ -170,7 +208,7 @@ function listen(cb, hint, pv) {
   const vt = o.querySelector('#vt'),
     vs = o.querySelector('#vs'),
     vb = o.querySelector('#vb'),
-    R = window.SpeechRecognition || window.webkitSpeechRecognition;
+    R = rutNativo() ? DictadoApp : window.SpeechRecognition || window.webkitSpeechRecognition;
   let r = null,
     on = false,
     want = false;
@@ -254,6 +292,7 @@ function listen(cb, hint, pv) {
       }
     };
     try {
+      on = true; // desde ya: si se suelta y se vuelve a pulsar enseguida, no se arranca dos veces
       r.start();
     } catch (x) {
       want = false;
