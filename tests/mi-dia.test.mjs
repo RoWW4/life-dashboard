@@ -143,6 +143,43 @@ test('Lo próximo: el entreno que toca hoy, hasta que se hace', { skip: !pw && '
   }
 });
 
+test('Lo próximo: posponer el entreno de hoy a otro día de la semana', { skip: !pw && 'Playwright no está instalado', timeout: 60000 }, async () => {
+  const app = await startApp(cloud());
+  try {
+    const pg = await app.open();
+    await pg.waitForFunction(() => !pushT && !pushing && /Sincronizado/.test(syncTxt), null, { timeout: 20000 }); // que termine de abrir
+    // Martes, con plan de martes y sábado.
+    await pg.clock.setFixedTime(new Date('2026-12-29T10:00:00'));
+    await pg.evaluate(() => {
+      S.entreno = { cfg: { dsem: [1, 5], dur: 20, desde: '2026-12-01' }, hechos: [], cej: { '2026-12-29': { sentadilla: 'puente' } } };
+      view = 'dia';
+      render();
+    });
+    const n = () => pg.locator('.dimp [data-a="entgo"]').count();
+    await pg.click('.dimp [data-a="entmov"]');
+    assert.deepEqual(await pg.$$eval('.twhen .btn', L => L.map(b => b.firstChild.textContent)), ['Mañana', 'Jueves', 'Viernes', 'Domingo']);
+    await pg.click('.twhen [data-d="2026-12-31"]');
+    assert.equal(await n(), 0);
+    assert.deepEqual(await pg.evaluate(() => [S.entreno.mov, S.entreno.cej, S.entreno.cfg.dsem]), [{ '2026-12-29': '2026-12-31' }, { '2026-12-31': { sentadilla: 'puente' } }, [1, 5]]);
+    await pg.click('#toast button');
+    assert.equal(await n(), 1);
+    assert.deepEqual(await pg.evaluate(() => S.entreno.mov), {});
+    // Movido al jueves, ese día vuelve a salir; y desde Entreno se puede mover otra vez.
+    await pg.evaluate(() => entMover('2026-12-29', '2026-12-29', '2026-12-31'));
+    await pg.evaluate(() => A.entirse());
+    assert.equal(await pg.locator('.enthero [data-a="entmov"]').getAttribute('data-i'), '2026-12-31');
+    await pg.clock.setFixedTime(new Date('2026-12-31T10:00:00'));
+    await pg.evaluate(() => A.go('dia'));
+    assert.equal(await n(), 1);
+    // Cambiar la rutina de un entreno pospuesto se guarda en su día del plan.
+    await pg.evaluate(() => A.entcam('2026-12-31', { value: 'FC' }));
+    assert.deepEqual(await pg.evaluate(() => S.entreno.cam), { '2026-12-29': 'FC' });
+    assert.deepEqual(app.errs, []);
+  } finally {
+    await app.close();
+  }
+});
+
 test('La pesada sale en Mi día cuando toca y se quita al apuntarla', { skip: !pw && 'Playwright no está instalado', timeout: 60000 }, async () => {
   const app = await startApp(cloud());
   try {

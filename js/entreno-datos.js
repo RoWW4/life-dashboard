@@ -2264,7 +2264,7 @@ const entTips = e => (e && ENT_TIPS[ENT_TIPS_EJ[e.id] || e.pat.find(p => p !== '
 /* ---------- Lo guardado: S.entreno ----------
    cfg: {dsem: [días 0-6], foco, niv (1-3), dur (min), mat: {manc, banda}, bajo (sin saltos), quitar: [ids], son (sonidos), ini (lunes en que empezó el bloque de 4 semanas), desde (día en que se creó el plan), aj (ajuste de intensidad -2 a 2), ajd (cuándo se ajustó o se respondió a la propuesta)}
    hechos: [{id, d (día), at, fin, tipo, n, seg (segundos entrenando), ej (ejercicios hechos), g: [zonas], niv, dur, ok (completo), det: {ejercicio: [forma, cantidad, series hechas, series previstas]} (desde 12/2026), sen (cómo le pareció: f fácil, b bien, d duro), mol (tuvo alguna molestia)}]
-   cam: {día: tipo} (rutina cambiada para ese día), cej: {día: {ejercicio: el que lo sustituye}} (cambios de un día),
+   cam: {día del plan: tipo} (rutina cambiada para ese día), mov: {día del plan: día al que se ha pospuesto} (solo esa semana), cej: {día: {ejercicio: el que lo sustituye}} (cambios de un día),
    lib: {ids, r} (último entreno libre: ejercicios elegidos y rondas; sus hechos llevan tipo «LIB»).
    Las sesiones rápidas (entreno-musculos.js) llevan tipo «RAP» y rap: su clave. */
 const ENT_CFG0 = { dsem: [0, 2, 4], foco: 'full', niv: 1, dur: 15, mat: {}, bajo: false, quitar: [], son: true, ini: null };
@@ -2273,6 +2273,7 @@ function entDatos() {
   if (!e.cfg || typeof e.cfg !== 'object') e.cfg = {};
   if (!Array.isArray(e.hechos)) e.hechos = [];
   if (!e.cam || typeof e.cam !== 'object' || Array.isArray(e.cam)) e.cam = {};
+  if (!e.mov || typeof e.mov !== 'object' || Array.isArray(e.mov)) e.mov = {};
   if (!e.cej || typeof e.cej !== 'object' || Array.isArray(e.cej)) e.cej = {};
   return e;
 }
@@ -2335,7 +2336,7 @@ const ENT_FASE = ['Adaptación', 'Progresión', 'Progresión', 'Semana suave'],
   ENT_FASE_PLUS = [0, 1, 2, 0];
 
 /* ---------- Plan de una semana ----------
-   Lista de entrenos previstos [{d, tipo, i}] y su estado: hecho (con qué entreno), pendiente o perdido.
+   Lista de entrenos previstos [{d, o, tipo, i}] (d: día en que toca; o: su día según el plan, distinto si se ha pospuesto) y su estado: hecho (con qué entreno), pendiente o perdido.
    Un entreno hecho cuenta para el previsto de la misma rutina de esa semana (aunque sea otro día); si no hay, para el primero pendiente. */
 // Día desde el que cuenta el plan (los anteriores no salen como pendientes): el guardado al crear el plan o, si no, el
 // primer entreno hecho; sin ninguno de los dos, hoy.
@@ -2349,14 +2350,36 @@ function entPlan(lun, c = entCfg()) {
     n = c.dsem.length,
     seq = q[Math.min(5, Math.max(2, n))] || q[3],
     cam = (S.entreno || {}).cam || {},
+    mov = (S.entreno || {}).mov || {},
     desde = entDesde(c);
-  return c.dsem
+  const L = c.dsem
     .map((w, i) => {
       const d = entMas(lun, w),
         tipo = ENT_R[cam[d]] ? cam[d] : seq[i % seq.length];
-      return { d, tipo, i };
+      return { d, o: d, tipo, i };
     })
     .filter(p => p.d >= desde);
+  // Los pospuestos, a su nuevo día: solo dentro de la misma semana y si ese día no tiene ya otro entreno.
+  // Se repite mientras cambie algo, por si uno deja libre el día al que va otro.
+  for (let k = true; k;) {
+    k = false;
+    L.forEach(p => {
+      const a = mov[p.o];
+      if (p.d === p.o && a && a !== p.o && entLun(a) === lun && !L.some(x => x.d === a)) {
+        p.d = a;
+        k = true;
+      }
+    });
+  }
+  return L.sort((a, b) => (a.d < b.d ? -1 : 1));
+}
+// Días a los que se puede mover el entreno previsto el día «d»: de hoy al domingo de su semana, sin otro entreno.
+// Vacío si ese día no hay entreno previsto, ya está hecho o no quedan días.
+function entDiasMov(d, hoy = TD()) {
+  const lun = entLun(d),
+    plan = entSemana(lun, hoy).plan;
+  if (!plan.some(p => p.d === d && !p.h)) return [];
+  return [0, 1, 2, 3, 4, 5, 6].map(n => entMas(lun, n)).filter(x => x >= hoy && !plan.some(p => p.d === x));
 }
 function entSemana(lun, hoy = TD()) {
   const plan = entPlan(lun),
@@ -2467,9 +2490,15 @@ const ENT_USC = new Map();
 function entSemUsados(d, c, dur) {
   const lun = entLun(d),
     plan = entPlan(lun, c),
-    k = [lun, d, dur, JSON.stringify(c), JSON.stringify((S.entreno || {}).cam || {}), JSON.stringify((S.entreno || {}).cej || {})].join(
-      '|'
-    );
+    k = [
+      lun,
+      d,
+      dur,
+      JSON.stringify(c),
+      JSON.stringify((S.entreno || {}).cam || {}),
+      JSON.stringify((S.entreno || {}).mov || {}),
+      JSON.stringify((S.entreno || {}).cej || {})
+    ].join('|');
   if (ENT_USC.has(k)) return ENT_USC.get(k);
   const enPlan = plan.some(p => p.d === d),
     usados = new Set();

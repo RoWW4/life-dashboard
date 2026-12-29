@@ -13,7 +13,7 @@ function carga(S = {}, hoy = '2026-12-23') {
   vm.createContext(ctx);
   for (const f of ['js/entreno-dibujo.js', 'js/entreno-datos.js', 'js/entreno-musculos.js']) vm.runInContext(readFileSync(f, 'utf8'), ctx, { filename: f });
   vm.runInContext(
-    'globalThis.__m = { ENT_M, ENT_MUS, ENT_RAP, entMus, entRapida, entMusSeries }; globalThis.__x = { __ctx: globalThis, ENT_EJ, ENT_R, ENT_FOCO, entEj, entCfg, entSesion, entSemana, entToca, entRacha, entNumEj, entPlan, edPose, edEn, edSvg };',
+    'globalThis.__m = { ENT_M, ENT_MUS, ENT_RAP, entMus, entRapida, entMusSeries }; globalThis.__x = { __ctx: globalThis, ENT_EJ, ENT_R, ENT_FOCO, entEj, entCfg, entSesion, entSemana, entToca, entRacha, entNumEj, entPlan, entDiasMov, edPose, edEn, edSvg };',
     ctx
   );
   return ctx.__x;
@@ -152,6 +152,36 @@ test('plan semanal: días propuestos, entrenos hechos y atrasados', () => {
   S.entreno.hechos.push({ id: 'h4', d: '2026-12-25', tipo: 'FC', ok: true });
   assert.equal(x.entToca('2026-12-25').modo, 'hecha');
   assert.equal(x.entRacha('2026-12-25'), 1);
+});
+
+test('posponer un entreno: solo esa semana y a un día libre', () => {
+  const S = { entreno: { cfg: { dsem: [1, 5], foco: 'full', desde: '2026-12-01' }, hechos: [] } };
+  const x = carga(S, '2026-12-22'); // martes
+  const dias = l => j(x.entPlan(l).map(p => p.d.slice(8) + p.tipo));
+  const [a, b] = dias('2026-12-21').map(s => s.slice(2));
+  assert.deepEqual(j(x.entDiasMov('2026-12-22')), ['2026-12-23', '2026-12-24', '2026-12-25', '2026-12-27']);
+  assert.deepEqual(j(x.entDiasMov('2026-12-23')), [], 'ese día no hay entreno');
+  S.entreno.mov = { '2026-12-22': '2026-12-24' };
+  assert.deepEqual(dias('2026-12-21'), ['24' + a, '26' + b]);
+  assert.deepEqual(dias('2026-12-28'), ['29' + a, '02' + b], 'la semana siguiente, sus días de siempre');
+  assert.equal(x.entToca('2026-12-22').modo, 'descanso');
+  assert.equal(x.entToca('2026-12-24').modo, 'hoy');
+  assert.equal(x.entToca('2026-12-25').modo, 'atras');
+  // Más allá del sábado: conserva su rutina. A un día ocupado o de otra semana, no se mueve.
+  S.entreno.mov = { '2026-12-22': '2026-12-27' };
+  assert.deepEqual(dias('2026-12-21'), ['26' + b, '27' + a]);
+  for (const d of ['2026-12-26', '2026-12-30']) {
+    S.entreno.mov = { '2026-12-22': d };
+    assert.deepEqual(dias('2026-12-21'), ['22' + a, '26' + b]);
+  }
+  // Uno deja libre el día al que va el otro.
+  S.entreno.mov = { '2026-12-22': '2026-12-26', '2026-12-26': '2026-12-27' };
+  assert.deepEqual(dias('2026-12-21'), ['26' + a, '27' + b]);
+  // Hecho en su nuevo día: cuenta y ya no se puede mover.
+  S.entreno.mov = { '2026-12-22': '2026-12-24' };
+  S.entreno.hechos.push({ id: 'h', d: '2026-12-24', tipo: a, ok: true });
+  assert.equal(x.entSemana('2026-12-21', '2026-12-24').hechos, 1);
+  assert.deepEqual(j(x.entDiasMov('2026-12-24', '2026-12-24')), []);
 });
 
 test('los días de antes de crear el plan no cuentan como pendientes', () => {

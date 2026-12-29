@@ -22,6 +22,11 @@ const entZonasHTML = h =>
     .map(entChipG)
     .join('')}</div>`;
 const entDiaN = d => ENT_DN[entDow(d)];
+// Botón para mover un entreno previsto a otro día de esa semana (nada si ya está hecho o no quedan días).
+const entMovBtn = (d, cls, t) =>
+  entDiasMov(d).length
+    ? `<button class="${cls}" data-a="entmov" data-i="${d}" aria-label="Mover el entreno a otro día" title="Mover a otro día">${I('redo-2', 'sm')}${t ? ' ' + t : ''}</button>`
+    : '';
 // Texto de un día respecto a hoy: «Hoy», «Mañana», «El viernes», «El lunes 21».
 function entCuando(d, hoy = TD()) {
   const k = dd(d, hoy);
@@ -105,7 +110,7 @@ function entHeroHTML() {
     })()}${entMatHTML(s.mat)}${s.semB === 4 && s.fase ? '<div class="entnota">Semana suave: algo menos de esfuerzo para recuperar y empezar el siguiente bloque con más fuerza.</div>' : ''}${nota}
     <div class="seg entdur" role="group" aria-label="Duración">${durs}</div>
     <button class="entgo" data-a="entgo" data-i="${tipo}|${d}">${I('play', 'fill')} ${t.modo === 'descanso' ? 'ENTRENAR HOY' : 'EMPEZAR'}</button>
-    <button class="link entver" data-a="entver" data-i="${tipo}|${d}">Ver los ${s.nEj} ejercicios</button></div></div>
+    <button class="link entver" data-a="entver" data-i="${tipo}|${d}">Ver los ${s.nEj} ejercicios</button>${extra ? '' : entMovBtn(d, 'link entver mu', 'Mover a otro día')}</div></div>
     ${entMasHTML()}`;
 }
 

@@ -309,10 +309,10 @@ function vDia() {
       if (run) return [run.n, 'Entreno a medias', 'entsigue', '', 'Continuar'];
       if (!(e.hechos || []).length && !Object.keys(e.cfg || {}).length) return null; // aún no ha creado su plan
       const { p, modo } = entToca(td);
-      return modo === 'hoy' ? [ENT_R[p.tipo].n, `${entCfg().dur} min · Entreno de hoy`, 'entgo', p.tipo + '|' + p.d, 'Empezar'] : null;
+      return modo === 'hoy' ? [ENT_R[p.tipo].n, `${entCfg().dur} min · Entreno de hoy`, 'entgo', p.tipo + '|' + p.d, 'Empezar', p.d] : null;
     })(),
     entRow = entHoy
-      ? `<div class="row">${tile('dumbbell', '#38bdf8')}<button class="link" data-a="entirse" title="Abrir Entreno"><span class="tt">${esc(entHoy[0])}</span><span class="dsub">${entHoy[1]}</span></button><button class="btn sm" data-a="${entHoy[2]}" data-i="${entHoy[3]}">${entHoy[4]}</button></div>`
+      ? `<div class="row">${tile('dumbbell', '#38bdf8')}<button class="link" data-a="entirse" title="Abrir Entreno"><span class="tt">${esc(entHoy[0])}</span><span class="dsub">${entHoy[1]}</span></button><button class="btn sm" data-a="${entHoy[2]}" data-i="${entHoy[3]}">${entHoy[4]}</button>${entHoy[5] ? entMovBtn(entHoy[5], 'ib tpp', '') : ''}</div>`
       : '',
     // La pesada que toca (Menú → Calorías, tarjeta de Peso): sale el día que toca y se queda hasta apuntarla.
     pesoD = (S.nutri || {}).peso ? nuPesoProx() : '',

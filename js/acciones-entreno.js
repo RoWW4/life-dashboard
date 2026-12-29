@@ -487,7 +487,7 @@ function entVer(tipo, d) {
     <div class="entz">${s.g.map(entChipG).join('')}</div>${entMatHTML(s.mat)}
     ${grupo('Calentamiento', cal)}${grupo('Ejercicios' + (s.rondas > 1 ? ' · ' + s.rondas + ' rondas' : ''), pri)}${grupo('Estiramientos', est)}
     <div class="mu entnota">Descansos de ${ENT_SERIE[c.niv - 1].d} s entre ejercicios${s.rondas > 1 ? ' y de ' + ENT_SERIE[c.niv - 1].dr + ' s entre rondas' : ''}. Toca un ejercicio para ver cómo se hace.</div>${R.suave ? '' : `<div class="enttips"><b>El esfuerzo es lo que más cuenta</b><p>Acaba cada serie notando que solo podrías hacer 1-3 repeticiones más. Si te sobran muchas, cambia a una versión más difícil desde la ficha del ejercicio o, si llevas mancuerna, sube el peso.</p></div>`}
-    ${cambiar}<div class="acts"><span class="sp"></span><button class="btn ghost" data-close>Cerrar</button><button class="btn" data-a="entgo" data-i="${tipo}|${d}">${I('play', 'fill')} Empezar</button></div>`);
+    ${cambiar}<div class="acts">${plan ? entMovBtn(d, 'btn ghost', 'Mover') : ''}<span class="sp"></span><button class="btn ghost" data-close>Cerrar</button><button class="btn" data-a="entgo" data-i="${tipo}|${d}">${I('play', 'fill')} Empezar</button></div>`);
   o.querySelector('.dlg').classList.add('entdlg');
   edVivos(o);
 }
@@ -757,6 +757,38 @@ function entPlanVentana() {
   });
 }
 
+// «¿Cuándo lo haces?»: mueve un entreno a otro día de esa semana, sin cambiar los días fijos del plan.
+function entMovVentana(d) {
+  const p = entPlan(entLun(d)).find(x => x.d === d),
+    L = entDiasMov(d);
+  if (!p || !L.length) return toast('No quedan días libres esta semana');
+  const n = x => (dd(x, TD()) === 0 ? 'Hoy' : dd(x, TD()) === 1 ? 'Mañana' : cap(entDiaN(x)));
+  const o = modal(
+    `<h3>¿Cuándo lo haces?</h3><p class="mu">${esc(ENT_R[p.tipo].n)} · Solo cambia esta vez: tus días fijos siguen igual.</p><div class="dmn twhen">${L.map(
+      x => `<button class="btn ghost" data-d="${x}">${n(x)}<small>${fdc(x)}</small></button>`
+    ).join('')}</div><div class="acts"><span class="sp"></span><button class="btn ghost" data-close>Cancelar</button></div>`
+  );
+  o.querySelectorAll('[data-d]').forEach(
+    b =>
+      (b.onclick = () => {
+        document.querySelectorAll('.ov').forEach(x => x.remove());
+        entMover(p.o, d, b.dataset.d);
+        toast('Entreno movido · ' + entCuando(b.dataset.d), () => entMover(p.o, b.dataset.d, d));
+      })
+  );
+}
+// Pasa el entreno del día «o» del plan del día «de» al día «a», con los ejercicios que tuviera cambiados.
+function entMover(o, de, a) {
+  const e = entDatos();
+  if (a === o) delete e.mov[o];
+  else e.mov[o] = a;
+  const m = e.cej[de];
+  delete e.cej[de];
+  delete e.cej[a];
+  if (m) e.cej[a] = m;
+  ch();
+}
+
 // Ficha de un entreno hecho (al tocarlo en Actividad).
 function entFichaHecho(h) {
   const hora = h.at ? new Date(h.at).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' }) : '';
@@ -791,6 +823,7 @@ Object.assign(A, {
   entnada: () => toast('Día de descanso'),
   entirse: () => {
     document.querySelectorAll('.ov').forEach(x => x.remove());
+    if (view !== 'salud') A.go('salud'); // también se abre desde Mi día
     A.sls('ent');
   },
   entej: i => {
@@ -893,12 +926,15 @@ Object.assign(A, {
       t = el && el.value;
     if (!ENT_R[t]) return;
     // Si se vuelve a la que tocaba, se quita el cambio.
-    delete e.cam[d];
-    const deSerie = (entPlan(entLun(d)).find(p => p.d === d) || {}).tipo;
-    if (deSerie !== t) e.cam[d] = t;
+    // Si está pospuesto, el cambio se guarda en su día del plan.
+    const deDia = () => entPlan(entLun(d)).find(p => p.d === d) || {},
+      o = deDia().o || d;
+    delete e.cam[o];
+    if (deDia().tipo !== t) e.cam[o] = t;
     ch();
     entVer(t, d);
   },
+  entmov: d => entMovVentana(d),
   entcfg: () => entPlanVentana(),
   entmes: k => {
     const [y, m] = (entMesV || TD().slice(0, 7)).split('-').map(Number),
