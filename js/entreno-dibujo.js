@@ -310,13 +310,43 @@ function edLoop(now) {
   });
   if (ED_ANIM.size) edRaf = requestAnimationFrame(edLoop);
 }
+// Encuadre ajustado al cuerpo (cabeza incluida) en todas las posturas del ejercicio, con la proporción r (ancho/alto).
+function edEncuadre(ej, r = 1.13) {
+  const L = [];
+  ej.k.forEach(P => {
+    const p = edPose(P),
+      c = edAdd(p.sh, edMul(p.hd, 20));
+    L.push(p.hip, p.sh, ...p.ln, ...p.lf, ...p.an, ...p.af, [c[0] - 14, c[1]], [c[0] + 14, c[1]], [c[0], c[1] - 17]);
+  });
+  const X = L.map(a => a[0]),
+    y1 = EG + 20;
+  let x0 = Math.min(...X) - 10,
+    y0 = Math.min(...L.map(a => a[1])) - 9,
+    w = Math.max(...X) + 10 - x0,
+    h = y1 - y0;
+  if (w / h < r) {
+    x0 -= (h * r - w) / 2;
+    w = h * r;
+  } else {
+    h = w / r;
+    y0 = y1 - h;
+  }
+  return [x0, y0, w, h].map(n => Math.round(n)).join(' ');
+}
 // Pone en marcha los dibujos que haya en la página (data-ej = id del ejercicio; data-quieto = solo la primera postura).
+// Los pequeños (mini) y los de fondo liso (data-plano) se acercan al cuerpo.
 function edVivos(root = document) {
-  root.querySelectorAll('svg.edsvg[data-ej]').forEach(s => {
+  // Primero se miden todos y luego se pintan (mezclarlo obliga al navegador a recolocar la página en cada uno).
+  const L = [...root.querySelectorAll('svg.edsvg[data-ej]')].map(s => [s, s.clientWidth / s.clientHeight]);
+  L.forEach(([s, r]) => {
     if (s._ej && s._ej.id === s.dataset.ej) return;
     const ej = typeof entEj === 'function' ? entEj(s.dataset.ej) : null;
     if (!ej) return;
-    const op = { mini: s.classList.contains('mini'), ...(ej.op || {}) };
+    const op = { mini: s.classList.contains('mini') || s.dataset.plano != null, ...(ej.op || {}) };
+    if (op.mini) {
+      s.setAttribute('viewBox', edEncuadre(ej, r > 0 && isFinite(r) ? r : undefined));
+      s.setAttribute('preserveAspectRatio', 'xMidYMax slice');
+    }
     if (s.dataset.quieto != null) {
       s._ej = ej;
       edPinta(s, ej.k[ej.kq || 0], op);

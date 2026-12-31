@@ -6,10 +6,10 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 
 function carga(S = {}, hoy = '2026-12-23') {
-  const ctx = { S, TD: () => hoy, console };
+  const ctx = { S, TD: () => hoy, console, I: () => '' };
   vm.createContext(ctx);
   for (const f of ['dibujo', 'datos', 'musculos', 'fibra']) vm.runInContext(readFileSync(`js/entreno-${f}.js`, 'utf8'), ctx, { filename: f });
-  vm.runInContext('globalThis.__x = { ENT_EJ, ENT_FIB, ENT_FR, ENT_MON, ENT_M, entMus, entEj, entGom, entGomTxt, entKgTxt, entFibOn, entFibSesion, entSemana, entSesion, entMaterial, entZonasDe, edPose, edEn, edSvg };', ctx);
+  vm.runInContext('globalThis.__x = { ENT_EJ, ENT_FIB, ENT_FR, ENT_MON, ENT_M, entMus, entEj, entGom, entGomTxt, entKgTxt, entFibOn, entFibSesion, entSemana, entSesion, entMaterial, entZonasDe, ENT_MOVI, ENT_MZ, entRutHTML, edEncuadre, edPose, edEn, edSvg };', ctx);
   return ctx.__x;
 }
 
@@ -103,4 +103,27 @@ test('entreno libre con Fibra: ejercicios elegidos en su orden y zonas que falta
   assert.equal(x.entZonasDe(ids).falta.join(), 'esp,pecho,hom,core');
   assert.equal(x.entZonasDe(x.entFibSesion('FFA', 40).L.map(y => y.e.id)).falta.length, 0);
   assert.equal(x.entZonasDe(['sentadilla']).si.join(), 'pier,glu');
+});
+
+test('cada ejercicio dice qué movimiento es y su miniatura enseña el cuerpo entero', () => {
+  const x = carga();
+  for (const m of Object.keys(x.ENT_M)) assert.ok(x.ENT_MZ[m], 'zona de ' + m);
+  for (const e of [...x.ENT_EJ.filter(e => e.fase.includes('pri')), ...x.ENT_FIB]) {
+    assert.ok(x.ENT_MOVI[e.id], 'movimiento de ' + e.id);
+    const [x0, y0, w, h] = x.edEncuadre(e, 1.13).split(' ').map(Number);
+    assert.ok(Math.abs(w / h - 1.13) < 0.05, e.id);
+    for (const P of e.k) {
+      const p = x.edPose(P);
+      for (const [a, b] of [p.sh, p.hip, ...p.ln, ...p.lf, ...p.an, ...p.af]) assert.ok(a > x0 && a < x0 + w && b > y0, e.id);
+    }
+  }
+});
+
+test('mapa de la rutina: series por zona y todos sus ejercicios', () => {
+  const x = carga(),
+    s = x.entFibSesion('FFA', 30),
+    h = x.entRutHTML(s.L.map(y => ({ e: y.e.id, n: y.ns, t: '', i: y.e.id })));
+  assert.equal(h.split('class="entejr"').length - 1, s.nEj);
+  assert.ok(!/undefined|NaN/.test(h));
+  assert.equal(h.split('data-a="entzona"').length - 1, 7);
 });

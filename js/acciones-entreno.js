@@ -489,7 +489,7 @@ function entVer(tipo, d) {
     lun = entLun(TD()),
     plan = d >= lun ? entPlan(entLun(d)).find(p => p.d === d) : null;
   const fila = p =>
-    `<li class="entejr" data-a="entej" data-i="${p.e}|${tipo}|${d}|l" role="button" tabindex="0">${edCaja('mini', ` data-ej="${p.e}" data-quieto`)}<div><b>${esc(entEj(p.e).n)}${p.fijo ? ' <span class="chip" title="Se repite las 4 semanas del bloque para ver cómo progresas">Base</span>' : ''}</b><small>${entValTxt(p)}</small></div>${I('chevron-right', 'sm')}</li>`;
+    `<li class="entejr" data-a="entej" data-i="${p.e}|${tipo}|${d}|l" role="button" tabindex="0">${entThumb(p.e)}<div><b>${esc(entEj(p.e).n)}${p.fijo ? ' <span class="chip" title="Se repite las 4 semanas del bloque para ver cómo progresas">Base</span>' : ''}</b>${entQueHTML(p.e)}<small>${entValTxt(p)}</small></div>${I('chevron-right', 'sm')}</li>`;
   const grupo = (t, L) => (L.length ? `<div class="entsec">${t}</div><ul class="entejs">${L.map(fila).join('')}</ul>` : '');
   const cal = s.pasos.filter(p => p.k === 'cal'),
     pri = s.pasos.filter(p => p.k === 'pri' && p.r === 1),
@@ -548,7 +548,7 @@ function entRapVer(k) {
         : ''
     }
     <div class="entz">${s.g.map(entChipG).join('')}</div>${entMatHTML(s.mat)}
-    <ul class="entejs">${L.map(p => `<li class="entejr" data-a="entej" data-i="${p.e}|||r${k}" role="button" tabindex="0">${edCaja('mini', ` data-ej="${p.e}" data-quieto`)}<div><b>${esc(entEj(p.e).n)}</b><small>${entValTxt(p)}</small></div>${I('chevron-right', 'sm')}</li>`).join('')}</ul>
+    <ul class="entejs">${L.map(p => `<li class="entejr" data-a="entej" data-i="${p.e}|||r${k}" role="button" tabindex="0">${entThumb(p.e)}<div><b>${esc(entEj(p.e).n)}</b>${entQueHTML(p.e)}<small>${entValTxt(p)}</small></div>${I('chevron-right', 'sm')}</li>`).join('')}</ul>
     <div class="acts"><span class="sp"></span><button class="btn ghost" data-a="entrapl" data-i="${R.hi ? 'hi' : 'ra'}">${I('chevron-left', 'sm')} Volver</button><button class="btn" data-a="entrapgo" data-i="${k}">${I('play', 'fill')} Empezar</button></div>`);
   o.querySelector('.dlg').classList.add('entdlg');
   edVivos(o);
@@ -613,7 +613,7 @@ function entFibFicha(e) {
 // Todos los ejercicios con Fibra: primero los de la plataforma y después los que necesitan una puerta.
 function entFibLista() {
   const fila = e =>
-      `<li class="entejr" data-a="entej" data-i="${e.id}" role="button" tabindex="0">${edCaja('mini', ` data-ej="${e.id}" data-quieto`)}<div><b>${esc(e.n)}${e.niv === 3 ? ' <span class="chip">Avanzado</span>' : ''}</b><small>${e.g.map(g => ENT_G[g][0]).join(' · ')}</small></div>${I('chevron-right', 'sm')}</li>`,
+      `<li class="entejr" data-a="entej" data-i="${e.id}" role="button" tabindex="0">${entThumb(e.id)}<div><b>${esc(e.n)}${e.niv === 3 ? ' <span class="chip">Avanzado</span>' : ''}</b>${entQueHTML(e.id)}</div>${I('chevron-right', 'sm')}</li>`,
     grupo = (t, L) =>
       `<div class="entsec">${t} · ${L.length}</div><ul class="entejs">${L.sort((a, b) => a.n.localeCompare(b.n, 'es'))
         .map(fila)
@@ -649,7 +649,7 @@ function entBibLista() {
         !(e.fase.includes('est') && !e.fase.includes('pri') && entBibF.g !== 'mov')
     ).sort((a, b) => a.niv - b.niv || a.n.localeCompare(b.n, 'es'));
   const fila = x =>
-    `<li class="entejr" data-a="entej" data-i="${x.id}|||b" role="button" tabindex="0">${edCaja('mini', ` data-ej="${x.id}" data-quieto`)}<div><b>${esc(x.n)}${c.quitar.includes(x.id) ? ' <span class="chip">Quitado</span>' : ''}</b><small>${x.g.map(g => ENT_G[g][0]).join(' · ')} · ${ENT_NIV[x.niv - 1]}${x.mat ? ' · ' + (x.mat === 'manc' ? 'Mancuernas' : 'Banda') : ''}</small></div>${I('chevron-right', 'sm')}</li>`;
+    `<li class="entejr" data-a="entej" data-i="${x.id}|||b" role="button" tabindex="0">${entThumb(x.id)}<div><b>${esc(x.n)}${c.quitar.includes(x.id) ? ' <span class="chip">Quitado</span>' : ''}</b>${entQueHTML(x.id)}<small>${ENT_NIV[x.niv - 1]}${x.mat ? ' · ' + (x.mat === 'manc' ? 'Mancuernas' : 'Banda') : ''}</small></div>${I('chevron-right', 'sm')}</li>`;
   return L.length
     ? `<p class="mu entbibn">${L.length} ${L.length === 1 ? 'ejercicio' : 'ejercicios'}</p><ul class="entejs">${L.map(fila).join('')}</ul>`
     : '<p class="mu">No hay ejercicios con estos filtros.</p>';
@@ -694,7 +694,7 @@ function entLibre() {
     ch = (a, i, on, t) => `<button class="chip${on ? ' on' : ''}" data-a="${a}" data-i="${i}" aria-pressed="${on}">${t}</button>`;
   const fila = x => {
     const k = sel.indexOf(x.id);
-    return `<li class="entejr entlibr${k >= 0 ? ' on' : ''}" data-a="entlibt" data-i="${x.id}" role="button" tabindex="0" aria-pressed="${k >= 0}">${edCaja('mini', ` data-ej="${x.id}" data-quieto`)}<div><b>${esc(x.n)}</b><small>${x.g.map(g => ENT_G[g][0]).join(' · ')} · ${entLibF ? (puerta(x) ? 'Con puerta' : entGomTxt(x)) : ENT_NIV[x.niv - 1]}</small></div><span class="entlibk">${k >= 0 ? k + 1 : I('plus', 'sm')}</span></li>`;
+    return `<li class="entejr entlibr${k >= 0 ? ' on' : ''}" data-a="entlibt" data-i="${x.id}" role="button" tabindex="0" aria-pressed="${k >= 0}">${entThumb(x.id)}<div><b>${esc(x.n)}</b>${entQueHTML(x.id)}<small>${entLibF ? (puerta(x) ? 'Con puerta' : entGomTxt(x)) : ENT_NIV[x.niv - 1]}</small></div><span class="entlibk">${k >= 0 ? k + 1 : I('plus', 'sm')}</span></li>`;
   };
   const o =
     modal(`<div class="entverh"><h3>${I('list-checks')} Entreno libre${entLibF ? ' con Fibra' : ''}</h3><button class="ib" data-close aria-label="Cerrar">${I('x')}</button></div>
@@ -721,7 +721,7 @@ function entOtrosVentana(i) {
     e = entEj(idE),
     L = entOtros(idE, tipo, d, entDurV || entCfg().dur);
   const fila = x =>
-    `<li class="entejr" data-a="entpon" data-i="${idE}|${x.id}|${tipo}|${d}|${l}" role="button" tabindex="0">${edCaja('mini', ` data-ej="${x.id}" data-quieto`)}<div><b>${esc(x.n)}</b><small>${x.g.map(g => ENT_G[g][0]).join(' · ')}</small></div>${I('chevron-right', 'sm')}</li>`;
+    `<li class="entejr" data-a="entpon" data-i="${idE}|${x.id}|${tipo}|${d}|${l}" role="button" tabindex="0">${entThumb(x.id)}<div><b>${esc(x.n)}</b>${entQueHTML(x.id)}</div>${I('chevron-right', 'sm')}</li>`;
   const o =
     modal(`<div class="entverh"><h3>Cambiar ${esc(e.n.toLowerCase())}</h3><button class="ib" data-close aria-label="Cerrar">${I('x')}</button></div>
     <p class="mu">Ejercicios del mismo tipo que no están ya en este entreno. El cambio es solo para este día.</p>
@@ -890,15 +890,40 @@ Object.assign(A, {
   },
   /* Con Fibra */
   entmodo: v => {
+    if (!!v === entFibModo()) return;
     entDatos().fibu = { ...entFibu(), m: v ? 1 : 0 };
     save();
-    entRepintaHoy();
+    // La pastilla se desliza y después cambia el resto.
+    const sw = document.querySelector('.entsw');
+    if (!sw || matchMedia('(prefers-reduced-motion:reduce)').matches) return entRepintaHoy();
+    sw.classList.toggle('fib', !!v);
+    sw.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.i === v));
+    setTimeout(entRepintaHoy, 200);
   },
   entfibr: k => {
     if (!ENT_FR[k]) return;
     entDatos().fibu = { ...entFibu(), r: k };
     save();
     entRepintaHoy();
+  },
+  entzona: g => {
+    entZona = entZona === g ? '' : g;
+    const el = document.getElementById('entrut');
+    if (!el) return;
+    el.innerHTML = entRutHTML();
+    edVivos(el);
+    el.querySelector(`.entrz[data-i="${g}"]`)?.focus({ preventScroll: true });
+  },
+  // Miniatura: se mueve ahí mismo; al tocarla otra vez se para.
+  entplay: (idE, b) => {
+    const s = b.querySelector('svg'),
+      e = entEj(idE),
+      on = !b.classList.contains('on');
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-pressed', on);
+    if (on) return edAnima(s, e, { mini: true });
+    ED_ANIM.delete(s);
+    edPinta(s, e.k[e.kq || 0], { mini: true, ...(e.op || {}) });
   },
   entfibl: () => entFibLista(),
   entfibgo: () => {
@@ -1224,7 +1249,10 @@ Object.assign(A, {
 function entRepintaHoy() {
   const e = document.getElementById('entho');
   if (e) {
+    const x = e.querySelector('.entruts')?.scrollLeft || 0;
     e.innerHTML = entHeroHTML();
+    const R = e.querySelector('.entruts');
+    if (R) R.scrollLeft = x;
     edVivos(e);
   }
 }

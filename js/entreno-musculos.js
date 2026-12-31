@@ -238,6 +238,101 @@ function entVistazoHTML(ids) {
     ''
   )}</div>${n >= 5 && R.mus.length ? `<small>Sin trabajar: ${entMusN(R.mus.slice(0, 4))}${R.mus.length > 4 ? '…' : ''}</small>` : ids.length && n < 7 ? '<small>En gris, lo que falta: tócalo para ver ejercicios</small>' : ''}</div></div>`;
 }
+// Qué movimiento es cada ejercicio, en pocas palabras (se ve en las listas, junto a los músculos). Obligatorio al añadir uno.
+const ENT_MOVI = {};
+Object.entries({
+  'Agacharse':
+    'sentadilla sumo saltosent sentlenta pistolcaja sentpulso senttalon sentcopa sentpasos fb-sentadilla fb-frontal fb-sentlateral',
+  'Aguantar agachada': 'pared',
+  'Agacharse y empujar': 'sentpress',
+  'Dar una zancada': 'zancada zanlat bulgara zanadel zanest reverencia zancsalto zancmanc fb-zancada',
+  'Subir un escalón': 'subida',
+  'Subir la cadera': 'puente puente1 puentemarcha rana puentemanc mesainv fb-puente fb-cadera',
+  'Aguantar con la cadera arriba': 'puenteiso planinv',
+  'Levantar del suelo': 'fb-muerto',
+  'Inclinarse': 'pesomuerto buenosdias pmuerto1 fb-rumano fb-rumano1',
+  'Llevar la pierna atrás': 'patada patadapie patadarec fb-patadapie fb-patada4',
+  'Subir la pierna al lado': 'latpierna latpie',
+  'Separar las piernas': 'pasoband almeja',
+  'Subir la pierna de dentro': 'intpierna',
+  'Doblar las rodillas': 'fb-femoral',
+  'Ponerse de puntillas': 'talones talon1 fb-talones',
+  'Subir las puntas': 'puntas',
+  'Mantener el equilibrio': 'equilibrio',
+  'Empujar':
+    'flexion flexrod flexpared pike press flexinc flexdiam flexdecl flexlenta flextoque pressuelo fb-presssuelo fb-cerrado fb-presspie',
+  'Bajar despacio': 'flexneg',
+  'Tirar hacia ti': 'remo remoband fb-remoincl fb-estrecho fb-remo1 fb-remosent',
+  'Tirar hacia arriba': 'fb-menton',
+  'Tirar hacia abajo': 'fb-jalon fb-brazosrectos',
+  'Llevar los brazos atrás': 'pullover',
+  'Subir los brazos': 'elevbrazos latmanc frontal angelpared elevy fb-lateral',
+  'Girar los brazos': 'circpeq',
+  'Doblar los codos': 'curl curlband martillo fb-curlrod fb-curl fb-curlconc',
+  'Estirar los codos': 'fondos tricext tripared fb-triceps fb-tricabeza',
+  'Aguantar la postura': 'plancha planlat planlatr planalta oso hueca barca cien',
+  'Aguantar y mover los brazos': 'tocahombro planflex',
+  'Aguantar y subir la pierna': 'planpierna',
+  'Aguantar y mover la cadera': 'planlatcad',
+  'Encoger el abdomen': 'crunch talonesab vup fb-crunch',
+  'Subir las piernas': 'elevpiernas tijeras fb-piernas fb-juntas',
+  'Alternar brazo y pierna': 'deadbug birddog',
+  'Alternar las piernas': 'escalador escaladorl estunapierna',
+  'Llevar el codo a la rodilla': 'bici oblipie',
+  'Girar el tronco': 'giros',
+  'Levantar el pecho': 'superman nadador extesp cobraesp',
+  'Arquear la espalda': 'gatovaca',
+  'Moverse sin parar': 'marcha jacks jackp boxeo rodaltas talonglu pasotoque patinador burpees burpee andamanos'
+}).forEach(([m, L]) => L.split(' ').forEach(idE => (ENT_MOVI[idE] = m)));
+// Zona (y color) de cada músculo.
+const ENT_MZ = {
+  cua: 'pier',
+  isq: 'pier',
+  gem: 'pier',
+  add: 'pier',
+  tib: 'pier',
+  fle: 'pier',
+  glu: 'glu',
+  glm: 'glu',
+  abd: 'core',
+  obl: 'core',
+  lum: 'esp',
+  dor: 'esp',
+  tra: 'esp',
+  dep: 'hom',
+  del: 'hom',
+  pec: 'pecho',
+  bic: 'bra',
+  tri: 'bra'
+};
+// «Empujar ● Pecho»: movimiento y músculos principales de un ejercicio.
+const entQueHTML = idE =>
+  `<span class="entque">${ENT_MOVI[idE] ? ENT_MOVI[idE] + ' ' : ''}${entMus(idE)[0]
+    .map(k => `<i style="--c:${ENT_G[ENT_MZ[k]][1]}">${ENT_M[k]}</i>`)
+    .join(' ')}</span>`;
+// Miniatura de un ejercicio: al tocarla se mueve ahí mismo (acción «entplay»).
+const entThumb = idE =>
+  `<span class="entth" data-a="entplay" data-i="${idE}" role="button" tabindex="0" aria-pressed="false" aria-label="Ver en movimiento">${edCaja('mini', ` data-ej="${idE}" data-quieto`)}</span>`;
+/* Mapa de una rutina: cuerpo, series por zona y ejercicios. L: [{e (id), n (series), t (texto), i (data-i de la ficha)}].
+   Al tocar una zona (entzona) se marcan sus ejercicios. */
+let entRutL = [],
+  entZona = '';
+function entRutHTML(L = entRutL) {
+  entRutL = L;
+  const C = {};
+  L.forEach(x => entEj(x.e).g.forEach(g => (C[g] = (C[g] || 0) + x.n)));
+  if (!C[entZona]) entZona = '';
+  const max = Math.max(...Object.values(C)),
+    si = x => !entZona || entEj(x.e).g.includes(entZona);
+  return `<div class="entrmap">${entMapa(entZonasDe(L.filter(si).map(x => x.e)).V)}<div>${ENT_ZONAS.map(
+    g =>
+      `<button type="button" class="entrz${entZona === g ? ' on' : ''}" data-a="entzona" data-i="${g}" aria-pressed="${entZona === g}"${C[g] ? '' : ' disabled'}><span>${ENT_G[g][0]}</span><i style="--c:${ENT_G[g][1]};width:${C[g] ? Math.max(12, Math.round((C[g] / max) * 100)) : 0}%"></i><b>${C[g] || '–'}</b></button>`
+  ).join('')}</div></div><div class="entnota">Series por zona. Toca una para ver sus ejercicios.</div>
+    <ul class="entejs">${L.map(
+      x =>
+        `<li class="entejr${si(x) ? '' : ' no'}" data-a="entej" data-i="${x.i}" role="button" tabindex="0">${entThumb(x.e)}<div><b>${entEj(x.e).n}</b>${entQueHTML(x.e)}<small>${x.t}</small></div>${I('chevron-right', 'sm')}</li>`
+    ).join('')}</ul>`;
+}
 // Series por músculo en los últimos «n» días (las de ayuda cuentan la mitad). Los estiramientos no cuentan.
 function entMusSeries(hoy = TD(), n = 7) {
   const V = {},
