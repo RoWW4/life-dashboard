@@ -252,8 +252,9 @@ function edProps(p, op) {
   }
   return [ant, des];
 }
-/* Dibujo completo de una postura. op: {mini (sin habitación), pared, caja, manc, banda}. */
+/* Dibujo completo de una postura. op: {mini (sin habitación), pared, caja, manc, banda, fib}. */
 function edSvg(P, op = {}) {
+  if (op.fib) return edFibSvg(P, op); // con Fibra (entreno-fibra.js)
   const p = edPose(P),
     [ant, des] = edProps(p, op);
   const cuerpo = p.f

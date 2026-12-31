@@ -119,11 +119,13 @@ function entFase(p, el) {
 function entEmpezar(tipo, d, lib) {
   const c = entCfg(),
     s =
-      lib && lib.rap
-        ? entRapida(lib.rap, c, lib.bajo)
-        : lib
-          ? entSesion('LIB', { d: TD(), ids: lib.ids, rondas: lib.r })
-          : entSesion(tipo, { dur: entDurV || c.dur, d: d && d >= entLun(TD()) ? d : TD() });
+      lib && lib.fib
+        ? entFibSesion(lib.fib, entDurV || c.dur)
+        : lib && lib.rap
+          ? entRapida(lib.rap, c, lib.bajo)
+          : lib
+            ? entSesion('LIB', { d: TD(), ids: lib.ids, rondas: lib.r })
+            : entSesion(tipo, { dur: entDurV || c.dur, d: d && d >= entLun(TD()) ? d : TD() });
   const now = Date.now();
   ENR = {
     v: 1,
@@ -134,6 +136,7 @@ function entEmpezar(tipo, d, lib) {
     niv: s.niv,
     foto: s.foto,
     ...(s.rap ? { rap: s.rap } : {}),
+    ...(s.fib ? { fib: s.fib } : {}),
     pasos: s.pasos,
     i: 0,
     ini: now,
@@ -325,7 +328,7 @@ function entPinta() {
     sig = ENR.pasos.slice(ENR.i + 1).find(entEsEj),
     se = sig ? entEj(sig.e) : null;
   const fases = { prep: 'Prepárate', cal: 'Calentamiento', est: 'Estiramientos', des: 'Descanso' },
-    tag = p.k === 'pri' ? (p.rs > 1 ? `Ronda ${p.r} de ${p.rs}` : 'Entreno') : p.k === 'prep' ? '' : fases[p.k];
+    tag = p.k === 'pri' ? (p.rs > 1 ? `${ENR.fib ? 'Serie' : 'Ronda'} ${p.r} de ${p.rs}` : 'Entreno') : p.k === 'prep' ? '' : fases[p.k];
   const media =
     e && e.vid && esEj
       ? `<video class="entvid" src="${esc(e.vid)}" autoplay loop muted playsinline></video>`
@@ -344,15 +347,27 @@ function entPinta() {
   const nom = p.k === 'prep' ? 'Prepárate' : p.k === 'des' ? p.txt || 'Descansa' : e.n,
     como =
       p.k === 'prep' || p.k === 'des'
-        ? (e ? `A continuación: <b>${esc(e.n)}</b> · ${entValTxt(ENR.pasos.slice(ENR.i).find(entEsEj) || p)}` : '') +
+        ? (e ? `A continuación: <b>${esc(e.n)}</b> · ${entValTxt(sig || p)}${e.fib && sig && sig.suave ? ' · Serie suave' : ''}` : '') +
           (p.k === 'prep' ? entMatHTML(entMaterial(ENR.pasos.filter(entEsEj).map(x => x.e))) : '')
         : esc(e.c),
-    val = esEj ? `<div class="entpval">${entValTxt(p)}</div>` : '';
+    val = esEj ? `<div class="entpval">${entValTxt(p)}${p.suave ? ' · Serie suave para calentar' : ''}</div>` : '',
+    // Con Fibra: cómo se monta (solo antes de cada ejercicio) y cuántas gomas; se pueden cambiar en el momento.
+    suave = esEj ? p.suave : sig && sig.suave,
+    ant = ENR.pasos.slice(0, ENR.i).reverse().find(entEsEj),
+    gom =
+      e && e.fib
+        ? (!esEj && (!ant || ant.e !== e.id)
+            ? `<div class="entpmon">${I('settings', 'sm')}<span><b>Montaje:</b> ${ENT_MON[e.mon]}. ${esc(e.ini)}</span></div>`
+            : '') +
+          (suave
+            ? `<div class="entpmon"><span>${entGom(e.id) > 1 ? 'Pon solo la mitad' : 'Sin forzar'}: <b>${entGomTxt(e, Math.ceil(entGom(e.id) / 2))}</b></span></div>`
+            : entGomHTML(e))
+        : '';
   const bts = esEj
     ? `<button class="entpb1" data-a="entpant" ${pos <= 0 ? 'disabled' : ''}>ANT.</button><button class="entpb2" data-a="entppp" aria-label="${ENR.pau ? 'Seguir' : 'Pausa'}">${I(ENR.pau ? 'play' : 'pause', 'fill')}</button><button class="entpb3" data-a="entpsig">${p.f === 'r' || p.f === 'l' ? 'HECHO' : 'SIGUIENTE'}</button>`
     : `<button class="entpb1" data-a="entpmas">+20 s</button><button class="entpb2" data-a="entppp" aria-label="${ENR.pau ? 'Seguir' : 'Pausa'}">${I(ENR.pau ? 'play' : 'pause', 'fill')}</button><button class="entpb3" data-a="entpsig">SALTAR</button>`;
   pb.innerHTML = `<div class="entpbar">${barra}</div>
-    <div class="entpn">${esc(nom)}</div>${esEj ? `<div class="entz">${e.g.map(entChipG).join('')}</div>` : ''}${val}<div class="entpc">${como}</div>
+    <div class="entpn">${esc(nom)}</div>${esEj ? `<div class="entz">${e.g.map(entChipG).join('')}</div>` : ''}${val}<div class="entpc">${como}</div>${gom}
     <div class="entpt"><div><b id="entptr">0:00</b><small>Transcurrido</small></div><div class="entpbig" id="entpbig"></div><div class="r"><b>${quedan}</b><small>${quedan === 1 ? 'Queda' : 'Quedan'}</small></div></div>
     <div class="entpsub" id="entpsub"></div><div class="entpprog"><i id="entppr"></i></div>
     <div class="entpbt">${bts}</div>
@@ -417,7 +432,7 @@ function entDetalle() {
 function entGuardar(ok) {
   if (!ENR) return;
   const done = [...new Set(ENR.hechos)].map(j => ENR.pasos[j]).filter(entEsEj),
-    g = [...new Set(done.flatMap(p => (entEj(p.e) || {}).g || []))],
+    g = [...new Set(done.filter(p => !ENR.fib || p.k === 'pri').flatMap(p => (entEj(p.e) || {}).g || []))],
     fin = ENR.pau || Date.now(),
     h = {
       id: id(),
@@ -433,6 +448,9 @@ function entGuardar(ok) {
       dur: ENR.dur,
       ok: !!ok,
       ...(ENR.rap ? { rap: ENR.rap } : {}),
+      ...(ENR.fib
+        ? { fib: ENR.fib, gom: Object.fromEntries(done.filter(p => p.k === 'pri' && entEj(p.e).fib).map(p => [p.e, entGom(p.e)])) }
+        : {}),
       det: entDetalle()
     };
   entDatos().hechos.push(h);
@@ -543,6 +561,7 @@ function entFicha(idE, x = entFichaX) {
     c = entCfg(),
     q = c.quitar.includes(idE);
   if (!e) return;
+  if (e.fib) return entFibFicha(e);
   entFichaX = x;
   const alt = e.alt ? entEj(e.alt) : null,
     dif = entMasDificil(idE, c),
@@ -565,6 +584,29 @@ function entFicha(idE, x = entFichaX) {
     ${entUltimasHTML(idE)}
     <p class="mu entnota">${x && x.tipo && !q ? '«Cambiar» lo sustituye solo en este entreno; «Quitar siempre» hace que no vuelva a salir. ' : ''}Si notas dolor o molestias, para. Si tienes alguna lesión o duda, consulta antes con un profesional.</p>
     <div class="acts">${x && x.lista ? `<button class="btn ghost" data-a="entver" data-i="${x.tipo}|${x.d}">${I('chevron-left', 'sm')} Volver</button>` : x && x.rap ? `<button class="btn ghost" data-a="entrap" data-i="${x.rap}">${I('chevron-left', 'sm')} Volver</button>` : x && x.bib ? `<button class="btn ghost" data-a="entbib">${I('chevron-left', 'sm')} Volver</button>` : ''}<span class="sp"></span><button class="btn ghost" data-a="entquita" data-i="${e.id}">${q ? 'Volver a incluirlo' : 'Quitar siempre'}</button>${x && x.tipo && !q ? `<button class="btn" data-a="entotros" data-i="${ctx}">${I('shuffle', 'sm')} Cambiar</button>` : ''}</div>`);
+  o.querySelector('.dlg').classList.add('entdlg');
+  edVivos(o);
+}
+// Ficha de un ejercicio con Fibra: cómo se monta, cómo se hace, gomas (se guardan) y las últimas veces.
+function entFibFicha(e) {
+  const H = entHechos()
+    .filter(h => h.gom && h.gom[e.id] && h.det && h.det[e.id])
+    .sort((a, b) => (a.at || a.d).localeCompare(b.at || b.d))
+    .slice(-3)
+    .reverse();
+  const o =
+    modal(`<div class="entfig entfigm">${edCaja('', ` data-ej="${e.id}"`)}<button class="entfx" data-close aria-label="Cerrar" title="Cerrar">${I('x')}</button></div>
+    <h3>${esc(e.n)}</h3><p>${esc(e.c)}</p>
+    <div class="entz">${e.g.map(entChipG).join('')}<span class="chip">Con Fibra</span></div>
+    <div class="entsec">Gomas</div>${entGomHTML(e)}
+    <p class="mu entnota">Las adecuadas son con las que acabas la serie notando que podrías hacer 2 o 3 más. Los kg son aproximados, con la goma estirada del todo.</p>
+    ${H.length ? `<p class="mu entult">${I('trending-up', 'sm')} ${H.map(h => `${fdc(h.d)}: ${h.det[e.id][2]} × ${h.det[e.id][1]} con ${entGomTxt(e, h.gom[e.id])}`).join(' · ')}</p>` : ''}
+    ${entMusHTML(e.id)}
+    <div class="enttips"><b>Cómo se monta</b><p>${ENT_MON[e.mon]}. ${esc(e.ini)}</p></div>
+    <div class="enttips"><b>Fíjate en</b><p>${esc(e.ojo)}</p>${e.mon[0] === 'P' ? '<p>Antes de empezar, revisa que la puerta esté bien cerrada y prueba la correa con tirones suaves.</p>' : ''}${e.sv ? '<p>Es compatible con el equipo, pero no se ve en los vídeos de la marca.</p>' : ''}</div>
+    ${e.f === 'l' ? `<p class="mu">${I('repeat', 'sm')} Primero todas las repeticiones con un lado y luego con el otro: el entreno te avisa cuando toca cambiar.</p>` : ''}
+    <p class="mu entnota">Si notas dolor o molestias, para. Si tienes alguna lesión o duda, consulta antes con un profesional.</p>
+    <div class="acts"><span class="sp"></span><button class="btn" data-close>Listo</button></div>`);
   o.querySelector('.dlg').classList.add('entdlg');
   edVivos(o);
 }
@@ -697,7 +739,7 @@ function entPlanVentana() {
         'dur',
         [15, 20, 30, 40].map(m => [m, m + ' min'])
       )}
-      <div class="entfl">Material</div><div class="entchk"><label><input type="checkbox" checked disabled> Sin material</label><label><input type="checkbox" data-m="manc"${v.mat.manc ? ' checked' : ''}> Mancuernas</label><label><input type="checkbox" data-m="banda"${v.mat.banda ? ' checked' : ''}> Banda elástica</label></div>
+      <div class="entfl">Material</div><div class="entchk"><label><input type="checkbox" checked disabled> Sin material</label><label><input type="checkbox" data-m="manc"${v.mat.manc ? ' checked' : ''}> Mancuernas</label><label><input type="checkbox" data-m="banda"${v.mat.banda ? ' checked' : ''}> Banda elástica</label><label><input type="checkbox" data-m="fib"${v.mat.fib !== false ? ' checked' : ''}> Fibra (poder elegir «Con Fibra»)</label></div>
       <div class="entchk"><label><input type="checkbox" data-b="bajo"${v.bajo ? ' checked' : ''}> Sin saltos (menos impacto)</label><label><input type="checkbox" data-b="son"${v.son ? ' checked' : ''}> Sonidos durante el entreno</label></div>
       <div class="mu entmini">Pitidos cortos: quedan 3, 2, 1. Campana larga: para. Doble pitido que sube: empieza.</div>
       <button type="button" class="btn ghost entqb" data-k="lista">${I('eye-off', 'sm')} Ejercicios que no quiero hacer${v.quitar.length ? ` (${v.quitar.length})` : ''}</button>
@@ -796,7 +838,14 @@ function entFichaHecho(h) {
     modal(`<div class="entverh"><h3>${I('dumbbell')} ${esc(entNom(h))}</h3><button class="ib" data-close aria-label="Cerrar">${I('x')}</button></div>
     <div class="mu">${cap(entCuando(h.d))}${hora ? ' · ' + hora : ''} · ${ENT_NIV[(h.niv || 1) - 1]}${h.ok === false ? ' · A medias' : ''}${h.sen ? ' · ' + ENT_SEN[h.sen] : ''}${h.mol ? ' · Con alguna molestia' : ''}</div>
     <div class="entsts fin"><div class="entst"><b>${entMin(h.seg)}</b><span>Minutos</span></div><div class="entst"><b>${entNumEj(h)}</b><span>${entNumEj(h) === 1 ? 'Ejercicio' : 'Ejercicios'}</span></div></div>
-    ${entZonasHTML(h)}${h.d === TD() ? `<p class="mu entnota">${I('watch', 'sm')} Si llevabas el reloj, el pulso y las kcal se añaden solos al sincronizar.</p>` : ''}
+    ${entZonasHTML(h)}${
+      h.gom
+        ? `<ul class="entfibh">${Object.entries(h.gom)
+            .filter(([k]) => entEj(k) && (h.det || {})[k])
+            .map(([k, n]) => `<li><b>${esc(entEj(k).n)}</b><span>${h.det[k][2]} × ${h.det[k][1]} · ${entGomTxt(entEj(k), n)}</span></li>`)
+            .join('')}</ul>`
+        : ''
+    }${h.d === TD() ? `<p class="mu entnota">${I('watch', 'sm')} Si llevabas el reloj, el pulso y las kcal se añaden solos al sincronizar.</p>` : ''}
     <div class="acts"><span class="sp"></span><button class="btn ghost" data-a="entirse">Ir a Entreno</button><button class="btn" data-close>Cerrar</button></div>`);
   o.querySelector('.dlg').classList.add('entdlg');
 }
@@ -806,6 +855,32 @@ Object.assign(A, {
   entdur: m => {
     entDurV = +m;
     entRepintaHoy();
+  },
+  /* Con Fibra */
+  entmodo: v => {
+    entDatos().fibu = { ...entFibu(), m: v ? 1 : 0 };
+    save();
+    entRepintaHoy();
+  },
+  entfibr: k => {
+    if (!ENT_FR[k]) return;
+    entDatos().fibu = { ...entFibu(), r: k };
+    save();
+    entRepintaHoy();
+  },
+  entfibgo: () => {
+    const go = () => entEmpezar('FIB', TD(), { fib: entFibSesion(entFibu().r, 15).fib });
+    if (entRunLeer()) return CF('Tienes otro entreno a medias. ¿Lo descartas y empiezas este?', () => (entRunBorrar(), go()));
+    go();
+  },
+  entgom: i => {
+    const [k, m] = String(i).split('|'),
+      e = entEj(k),
+      d = entDatos();
+    if (!e || !e.fib) return;
+    d.gom = { ...d.gom, [k]: Math.min(ENT_GMAX, Math.max(1, entGom(k) + +m)) };
+    save();
+    document.querySelectorAll(`[data-gom="${k}"]`).forEach(x => (x.outerHTML = entGomSpan(e)));
   },
   entext: k => {
     entExtra = ENT_R[k] ? k : 'FA';

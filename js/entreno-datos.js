@@ -2266,7 +2266,8 @@ const entTips = e => (e && ENT_TIPS[ENT_TIPS_EJ[e.id] || e.pat.find(p => p !== '
    hechos: [{id, d (día), at, fin, tipo, n, seg (segundos entrenando), ej (ejercicios hechos), g: [zonas], niv, dur, ok (completo), det: {ejercicio: [forma, cantidad, series hechas, series previstas]} (desde 12/2026), sen (cómo le pareció: f fácil, b bien, d duro), mol (tuvo alguna molestia)}]
    cam: {día del plan: tipo} (rutina cambiada para ese día), mov: {día del plan: día al que se ha pospuesto} (solo esa semana), cej: {día: {ejercicio: el que lo sustituye}} (cambios de un día),
    lib: {ids, r} (último entreno libre: ejercicios elegidos y rondas; sus hechos llevan tipo «LIB»).
-   Las sesiones rápidas (entreno-musculos.js) llevan tipo «RAP» y rap: su clave. */
+   Las sesiones rápidas (entreno-musculos.js) llevan tipo «RAP» y rap: su clave.
+   Lo de Fibra (gom, fibu y los entrenos de tipo «FIB»), en entreno-fibra.js; cfg.mat.fib en false la oculta. */
 const ENT_CFG0 = { dsem: [0, 2, 4], foco: 'full', niv: 1, dur: 15, mat: {}, bajo: false, quitar: [], son: true, ini: null };
 function entDatos() {
   const e = (S.entreno = S.entreno && typeof S.entreno === 'object' && !Array.isArray(S.entreno) ? S.entreno : {});
@@ -2294,7 +2295,7 @@ const entCfg = () => {
 const ENT_SEN = { f: 'Fácil', b: 'Bien', d: 'Duro' };
 function entSugAj(c = entCfg()) {
   const U = ((S.entreno || {}).hechos || [])
-    .filter(h => h && h.sen && !h.rap && h.ok !== false && (!c.ajd || (h.fin || h.at || '') > c.ajd))
+    .filter(h => h && h.sen && !h.rap && !h.fib && h.ok !== false && (!c.ajd || (h.fin || h.at || '') > c.ajd))
     .slice(-3);
   if (U.length < 3) return 0;
   if (U.every(h => h.sen === 'f') && (c.aj < 2 || c.niv < 3)) return 1;
@@ -2399,6 +2400,7 @@ function entSemana(lun, hoy = TD()) {
   };
   hs.forEach(h => casa(h, p => p.d === h.d && p.tipo === h.tipo));
   hs.filter(h => !usados.has(h.id)).forEach(h => casa(h, p => p.tipo === h.tipo));
+  hs.filter(h => !usados.has(h.id) && h.fib).forEach(h => casa(h, p => p.d === h.d)); // con Fibra: el previsto de ese día
   hs.filter(h => !usados.has(h.id) && !h.rap).forEach(h => casa(h, () => true)); // las sesiones rápidas son un extra
   plan.forEach(p => (p.est = p.h ? 'ok' : p.d < hoy ? 'atras' : p.d === hoy ? 'hoy' : 'luego'));
   return { lun, plan, extra: hs.filter(h => !usados.has(h.id)), hechos: plan.filter(p => p.h).length };
@@ -2532,6 +2534,10 @@ function entMaterial(ids) {
   ids.forEach(id => {
     const e = entEj(id);
     if (!e) return;
+    if (e.fib) {
+      L.add('Fibra');
+      if (e.mon[0] === 'P') L.add('Una puerta cerrada');
+    }
     if (e.mat === 'manc') L.add('Mancuernas');
     if (e.mat === 'banda') L.add('Banda elástica');
     if (e.op && e.op.caja) L.add('Una silla o un cajón firme');

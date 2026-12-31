@@ -72,10 +72,11 @@ function entHeroHTML() {
       hechos = run.pasos.filter((x, j) => j < run.i && x.k === 'pri').length,
       tot = run.pasos.filter(x => x.k === 'pri').length;
     return `${entSemTira()}<div class="enthero"><div class="entfig">${edCaja('', ` data-ej="${esc(p.e || run.foto)}"`)}<span class="entbadge">${I('timer', 'sm')} A medias</span></div>
-    <div class="entb"><div class="enttit"><small>${esc(ENT_R[run.tipo] ? ENT_R[run.tipo].s : '')}</small><h3>${esc(run.n)}</h3></div><div class="entbar"><i style="width:${Math.round((hechos / Math.max(1, tot)) * 100)}%"></i></div><div class="mu">${hechos} de ${tot} ejercicios · ${entMin(run.act)} min hechos</div>
+    <div class="entb"><div class="enttit"><small>${esc(ENT_R[run.tipo] ? ENT_R[run.tipo].s : run.fib ? 'Con Fibra' : '')}</small><h3>${esc(run.n)}</h3></div><div class="entbar"><i style="width:${Math.round((hechos / Math.max(1, tot)) * 100)}%"></i></div><div class="mu">${hechos} de ${tot} ${run.fib ? 'series' : 'ejercicios'} · ${entMin(run.act)} min hechos</div>
     <button class="entgo" data-a="entsigue">${I('play', 'fill')} CONTINUAR</button>
     <button class="link entver mu" data-a="entdesc">Descartar este entreno</button></div></div>`;
   }
+  if (entFibModo()) return entSemTira() + entModoHTML() + entFibHeroHTML();
   const t = entToca(hoy),
     extra = t.modo === 'hecha',
     tipo = extra ? entExtra : t.p.tipo,
@@ -102,7 +103,7 @@ function entHeroHTML() {
   const durs = [15, 20, 30, 40]
     .map(m => `<button class="${m === dur ? 'on' : ''}" data-a="entdur" data-i="${m}" aria-pressed="${m === dur}">${m} min</button>`)
     .join('');
-  return `${entSemTira()}<div class="enthero"><div class="entfig">${edCaja('', ` data-ej="${esc(s.foto)}"`)}<span class="entbadge">${badge}</span></div>
+  return `${entSemTira()}${entModoHTML()}<div class="enthero"><div class="entfig">${edCaja('', ` data-ej="${esc(s.foto)}"`)}<span class="entbadge">${badge}</span></div>
     <div class="entb"><div class="enttit"><small>${esc(R.s)}${s.fase ? ` · Semana ${s.semB} de 4 · ${s.fase}` : ''}</small><h3>${esc(R.n)}</h3><div class="entmeta">${s.min} min · ${s.nEj} ejercicios${s.rondas > 1 ? ` · ${s.rondas} rondas` : ''}</div></div>
     ${(() => {
       const k = entCoach(hoy);
@@ -112,6 +113,45 @@ function entHeroHTML() {
     <button class="entgo" data-a="entgo" data-i="${tipo}|${d}">${I('play', 'fill')} ${t.modo === 'descanso' ? 'ENTRENAR HOY' : 'EMPEZAR'}</button>
     <button class="link entver" data-a="entver" data-i="${tipo}|${d}">Ver los ${s.nEj} ejercicios</button>${extra ? '' : entMovBtn(d, 'link entver mu', 'Mover a otro día')}</div></div>
     ${entMasHTML()}`;
+}
+
+/* ---------- Con Fibra (js/entreno-fibra.js) ---------- */
+const entFibu = () => (S.entreno || {}).fibu || {},
+  entFibModo = () => entFibOn() && !!entFibu().m;
+// «¿Cómo entrenas hoy?»: el plan de siempre o con Fibra.
+function entModoHTML() {
+  if (!entFibOn()) return '';
+  const m = entFibModo(),
+    b = (v, ej, t, s) =>
+      `<button class="entmodo${m === !!v ? ' on' : ''}" data-a="entmodo" data-i="${v}" aria-pressed="${m === !!v}">${edCaja('mini', ` data-ej="${ej}" data-quieto`)}<b>${t}</b><small>${s}</small></button>`;
+  return `<div class="entsec">¿Cómo entrenas hoy?</div><div class="entmodos">${b('', 'sentadilla', 'Mi plan', 'Sin Fibra, como siempre')}${b('1', 'fb-remoincl', 'Con Fibra', 'Plataforma, barra y gomas')}</div>`;
+}
+// Gomas y kg de un ejercicio (se actualizan solos al cambiarlas).
+const entGomSpan = e => `<span data-gom="${e.id}">${entGomTxt(e)} <b class="entkg">${entKgTxt(e)}</b></span>`;
+// Botones para poner o quitar gomas.
+const entGomHTML = e =>
+  `<div class="entgom"><button type="button" data-a="entgom" data-i="${e.id}|-1" aria-label="Quitar una goma">${I('minus')}</button><div aria-live="polite">${entGomSpan(e)}</div><button type="button" data-a="entgom" data-i="${e.id}|1" aria-label="Poner una goma más">${I('plus')}</button></div>`;
+function entFibHeroHTML() {
+  const dur = entDurV || entCfg().dur,
+    s = entFibSesion(entFibu().r, dur),
+    durs = [15, 20, 30, 40]
+      .map(m => `<button class="${m === dur ? 'on' : ''}" data-a="entdur" data-i="${m}" aria-pressed="${m === dur}">${m} min</button>`)
+      .join('');
+  return `<div class="entfl">Rutina</div><div class="entext">${Object.entries(ENT_FR)
+    .map(
+      ([k, r]) =>
+        `<button class="chip${k === s.fib ? ' on' : ''}" data-a="entfibr" data-i="${k}" aria-pressed="${k === s.fib}">${r.n}</button>`
+    )
+    .join('')}</div>
+    <div class="enthero"><div class="entfig">${edCaja('', ` data-ej="${s.foto}"`)}<span class="entbadge">${I('dumbbell', 'sm')} Con Fibra</span></div>
+    <div class="entb"><div class="enttit"><small>${s.sub}</small><h3>${s.t}</h3><div class="entmeta">Unos ${s.min} min · ${s.nEj} ejercicios · ${s.ns} series</div></div>
+    <div class="seg entdur" role="group" aria-label="Duración">${durs}</div>
+    <button class="entgo" data-a="entfibgo">${I('play', 'fill')} EMPEZAR</button>
+    <ul class="entejs">${s.L.map(
+      ({ e, v, ns }) =>
+        `<li class="entejr" data-a="entej" data-i="${e.id}" role="button" tabindex="0">${edCaja('mini', ` data-ej="${e.id}" data-quieto`)}<div><b>${esc(e.n)}</b><small>${ns} × ${v}${e.f === 'l' ? ' por lado' : ''} · ${entGomSpan(e)}</small></div>${I('chevron-right', 'sm')}</li>`
+    ).join('')}</ul>
+    <div class="entnota">Los kg son aproximados y con la goma estirada del todo: al empezar cada repetición notas más o menos la mitad. Toca un ejercicio para ver cómo se hace y cambiar las gomas.</div></div></div>`;
 }
 
 /* ---------- Más entrenos: una línea por tipo; al tocarla se abre su lista ---------- */
