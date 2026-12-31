@@ -9,7 +9,7 @@ function carga(S = {}, hoy = '2026-12-23') {
   const ctx = { S, TD: () => hoy, console };
   vm.createContext(ctx);
   for (const f of ['dibujo', 'datos', 'musculos', 'fibra']) vm.runInContext(readFileSync(`js/entreno-${f}.js`, 'utf8'), ctx, { filename: f });
-  vm.runInContext('globalThis.__x = { ENT_EJ, ENT_FIB, ENT_FR, ENT_MON, ENT_M, entMus, entEj, entGom, entGomTxt, entKgTxt, entFibOn, entFibSesion, entSemana, entSesion, entMaterial, edPose, edEn, edSvg };', ctx);
+  vm.runInContext('globalThis.__x = { ENT_EJ, ENT_FIB, ENT_FR, ENT_MON, ENT_M, entMus, entEj, entGom, entGomTxt, entKgTxt, entFibOn, entFibSesion, entSemana, entSesion, entMaterial, entZonasDe, edPose, edEn, edSvg };', ctx);
   return ctx.__x;
 }
 
@@ -59,6 +59,20 @@ test('cada rutina con Fibra se ajusta al tiempo, con las series seguidas', () =>
     }
 });
 
+test('las rutinas usan solo la plataforma, menos la de puerta, y las full body son completas', () => {
+  const x = carga(),
+    zonas = L => new Set(L.flatMap(y => y.e.g));
+  for (const k of Object.keys(x.ENT_FR)) assert.equal(x.entFibSesion(k, 40).L.some(y => y.e.mon[0] === 'P'), k === 'FPU', k);
+  for (const k of ['FFA', 'FFB', 'FFC']) {
+    for (const [dur, G] of [[15, ['pier', 'glu', 'esp', 'pecho', 'bra']], [20, ['pier', 'glu', 'esp', 'pecho', 'bra', 'core']], [30, ['pier', 'glu', 'esp', 'pecho', 'hom', 'bra', 'core']]]) {
+      const z = zonas(x.entFibSesion(k, dur).L);
+      for (const g of G) assert.ok(z.has(g), `${k} ${dur} min: falta ${g}`);
+    }
+    const mus = new Set(x.entFibSesion(k, 40).L.flatMap(y => x.entMus(y.e.id).flat()));
+    for (const m of ['cua', 'glu', 'isq', 'dor', 'tra', 'pec', 'del', 'bic', 'tri', 'abd']) assert.ok(mus.has(m), `${k}: falta ${m}`);
+  }
+});
+
 test('gomas: las de inicio, las guardadas y su equivalente en kilos', () => {
   const x = carga({ entreno: { gom: { 'fb-muerto': 5, 'fb-curl': 99 } } }),
     e = x.entEj('fb-muerto');
@@ -76,4 +90,17 @@ test('un entreno con Fibra cuenta para el previsto de ese día, y se puede ocult
   assert.ok(x.entFibOn());
   S.entreno.cfg.mat = { fib: false };
   assert.ok(!x.entFibOn());
+});
+
+test('entreno libre con Fibra: ejercicios elegidos en su orden y zonas que faltan', () => {
+  const x = carga(),
+    ids = ['fb-curlrod', 'fb-sentadilla', 'fb-rumano1'],
+    s = x.entFibSesion('LIB', 0, { ids, r: 2 });
+  assert.equal(s.fib + s.nEj + s.ns, 'LIB36');
+  assert.equal(s.mat.length, 0);
+  assert.equal(x.entFibSesion('FPU', 30).mat.join(), 'Una puerta cerrada');
+  assert.equal(JSON.stringify(s.L.map(y => y.e.id)), JSON.stringify(ids));
+  assert.equal(x.entZonasDe(ids).falta.join(), 'esp,pecho,hom,core');
+  assert.equal(x.entZonasDe(x.entFibSesion('FFA', 40).L.map(y => y.e.id)).falta.length, 0);
+  assert.equal(x.entZonasDe(['sentadilla']).si.join(), 'pier,glu');
 });

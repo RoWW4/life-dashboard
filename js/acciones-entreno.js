@@ -120,7 +120,7 @@ function entEmpezar(tipo, d, lib) {
   const c = entCfg(),
     s =
       lib && lib.fib
-        ? entFibSesion(lib.fib, entDurV || c.dur)
+        ? entFibSesion(lib.fib, entDurV || c.dur, lib.lib)
         : lib && lib.rap
           ? entRapida(lib.rap, c, lib.bajo)
           : lib
@@ -597,7 +597,7 @@ function entFibFicha(e) {
   const o =
     modal(`<div class="entfig entfigm">${edCaja('', ` data-ej="${e.id}"`)}<button class="entfx" data-close aria-label="Cerrar" title="Cerrar">${I('x')}</button></div>
     <h3>${esc(e.n)}</h3><p>${esc(e.c)}</p>
-    <div class="entz">${e.g.map(entChipG).join('')}<span class="chip">Con Fibra</span></div>
+    <div class="entz">${e.g.map(entChipG).join('')}<span class="chip">Con Fibra</span>${e.niv === 3 ? '<span class="chip">Avanzado</span>' : ''}</div>
     <div class="entsec">Gomas</div>${entGomHTML(e)}
     <p class="mu entnota">Las adecuadas son con las que acabas la serie notando que podrías hacer 2 o 3 más. Los kg son aproximados, con la goma estirada del todo.</p>
     ${H.length ? `<p class="mu entult">${I('trending-up', 'sm')} ${H.map(h => `${fdc(h.d)}: ${h.det[e.id][2]} × ${h.det[e.id][1]} con ${entGomTxt(e, h.gom[e.id])}`).join(' · ')}</p>` : ''}
@@ -607,6 +607,24 @@ function entFibFicha(e) {
     ${e.f === 'l' ? `<p class="mu">${I('repeat', 'sm')} Primero todas las repeticiones con un lado y luego con el otro: el entreno te avisa cuando toca cambiar.</p>` : ''}
     <p class="mu entnota">Si notas dolor o molestias, para. Si tienes alguna lesión o duda, consulta antes con un profesional.</p>
     <div class="acts"><span class="sp"></span><button class="btn" data-close>Listo</button></div>`);
+  o.querySelector('.dlg').classList.add('entdlg');
+  edVivos(o);
+}
+// Todos los ejercicios con Fibra: primero los de la plataforma y después los que necesitan una puerta.
+function entFibLista() {
+  const fila = e =>
+      `<li class="entejr" data-a="entej" data-i="${e.id}" role="button" tabindex="0">${edCaja('mini', ` data-ej="${e.id}" data-quieto`)}<div><b>${esc(e.n)}${e.niv === 3 ? ' <span class="chip">Avanzado</span>' : ''}</b><small>${e.g.map(g => ENT_G[g][0]).join(' · ')}</small></div>${I('chevron-right', 'sm')}</li>`,
+    grupo = (t, L) =>
+      `<div class="entsec">${t} · ${L.length}</div><ul class="entejs">${L.sort((a, b) => a.n.localeCompare(b.n, 'es'))
+        .map(fila)
+        .join('')}</ul>`,
+    puerta = e => e.mon[0] === 'P';
+  const o =
+    modal(`<div class="entverh"><h3>${I('book-open')} Ejercicios con Fibra</h3><button class="ib" data-close aria-label="Cerrar">${I('x')}</button></div>
+    ${grupo(
+      'Con la plataforma',
+      ENT_FIB.filter(e => !puerta(e))
+    )}${grupo('Con una puerta', ENT_FIB.filter(puerta))}`);
   o.querySelector('.dlg').classList.add('entdlg');
   edVivos(o);
 }
@@ -649,35 +667,49 @@ function entBiblioteca() {
   edVivos(o);
 }
 // Entreno libre: elige ella los ejercicios (en el orden en que los toca) y las rondas.
+// Con Fibra (entLibF) es la misma ventana con sus ejercicios y series en vez de rondas; cada una recuerda lo suyo.
 let entLib = null,
+  entLibF = false,
   entLibG = '';
+const entLibClave = () => (entLibF ? 'fibl' : 'lib');
 function entLibre() {
   if (!entLib) {
-    const u = (S.entreno || {}).lib;
-    entLib = { ids: (u && Array.isArray(u.ids) ? u.ids : []).filter(entEj), r: (u && +u.r) || 2 };
+    const u = (S.entreno || {})[entLibClave()];
+    entLib = {
+      ids: (u && Array.isArray(u.ids) ? u.ids : []).filter(x => entEj(x) && !!entEj(x).fib === entLibF),
+      r: (u && +u.r) || (entLibF ? 3 : 2)
+    };
   }
   const c = entCfg(),
     sel = entLib.ids,
-    L = ENT_EJ.filter(
-      e => e.fase.includes('pri') && (!entLibG || e.g.includes(entLibG)) && (!e.mat || c.mat[e.mat]) && !(c.bajo && e.imp)
-    ).sort((a, b) => a.niv - b.niv || a.n.localeCompare(b.n, 'es')),
-    s = sel.length ? entSesion('LIB', { ids: sel, rondas: entLib.r }) : null,
+    puerta = e => (entLibF && e.mon[0] === 'P' ? 1 : 0),
+    L = (
+      entLibF
+        ? ENT_FIB.filter(e => !entLibG || e.g.includes(entLibG))
+        : ENT_EJ.filter(
+            e => e.fase.includes('pri') && (!entLibG || e.g.includes(entLibG)) && (!e.mat || c.mat[e.mat]) && !(c.bajo && e.imp)
+          )
+    ).sort((a, b) => puerta(a) - puerta(b) || a.niv - b.niv || a.n.localeCompare(b.n, 'es')),
+    s = !sel.length ? null : entLibF ? entFibSesion('LIB', 0, entLib) : entSesion('LIB', { ids: sel, rondas: entLib.r }),
     ch = (a, i, on, t) => `<button class="chip${on ? ' on' : ''}" data-a="${a}" data-i="${i}" aria-pressed="${on}">${t}</button>`;
   const fila = x => {
     const k = sel.indexOf(x.id);
-    return `<li class="entejr entlibr${k >= 0 ? ' on' : ''}" data-a="entlibt" data-i="${x.id}" role="button" tabindex="0" aria-pressed="${k >= 0}">${edCaja('mini', ` data-ej="${x.id}" data-quieto`)}<div><b>${esc(x.n)}</b><small>${x.g.map(g => ENT_G[g][0]).join(' · ')} · ${ENT_NIV[x.niv - 1]}</small></div><span class="entlibk">${k >= 0 ? k + 1 : I('plus', 'sm')}</span></li>`;
+    return `<li class="entejr entlibr${k >= 0 ? ' on' : ''}" data-a="entlibt" data-i="${x.id}" role="button" tabindex="0" aria-pressed="${k >= 0}">${edCaja('mini', ` data-ej="${x.id}" data-quieto`)}<div><b>${esc(x.n)}</b><small>${x.g.map(g => ENT_G[g][0]).join(' · ')} · ${entLibF ? (puerta(x) ? 'Con puerta' : entGomTxt(x)) : ENT_NIV[x.niv - 1]}</small></div><span class="entlibk">${k >= 0 ? k + 1 : I('plus', 'sm')}</span></li>`;
   };
   const o =
-    modal(`<div class="entverh"><h3>${I('list-checks')} Entreno libre</h3><button class="ib" data-close aria-label="Cerrar">${I('x')}</button></div>
-    <p class="mu">Toca los ejercicios en el orden en que quieras hacerlos. Las cantidades van según tu nivel.</p>
+    modal(`<div class="entverh"><h3>${I('list-checks')} Entreno libre${entLibF ? ' con Fibra' : ''}</h3><button class="ib" data-close aria-label="Cerrar">${I('x')}</button></div>
+    <p class="mu">Toca los ejercicios en el orden en que quieras hacerlos. ${entLibF ? 'Si juntas los que se montan igual, cambiarás menos el equipo.' : 'Las cantidades van según tu nivel.'}</p>
     <div class="entbibf">${ch('entlibg', '', !entLibG, 'Todas las zonas')}${Object.keys(ENT_G)
       .filter(g => g !== 'mov')
       .map(g => ch('entlibg', g, entLibG === g, ENT_G[g][0]))
       .join('')}</div>
     <ul class="entejs entlibl">${L.map(fila).join('')}</ul>
-    <div class="entlibb"><div class="entfl">Rondas</div><div class="seg entseg">${[1, 2, 3]
+    <div class="entlibb">${entVistazoHTML(sel)}<div class="entlibn"><div class="entfl">${entLibF ? 'Series' : 'Rondas'}</div><div class="seg entseg">${(entLibF
+      ? [2, 3, 4]
+      : [1, 2, 3]
+    )
       .map(r => `<button type="button" class="${entLib.r === r ? 'on' : ''}" data-a="entlibr" data-i="${r}">${r}</button>`)
-      .join('')}</div>
+      .join('')}</div></div>
       <div class="mu entlibres">${s ? `${sel.length} ${sel.length === 1 ? 'ejercicio' : 'ejercicios'} · Unos ${s.min} min${s.mat.length ? ' · Necesitas: ' + esc(s.mat.join(', ').toLowerCase()) : ''}` : 'Elige al menos un ejercicio'}</div>
       <div class="acts">${sel.length ? `<button class="btn ghost" data-a="entlibx">Vaciar</button>` : ''}<span class="sp"></span><button class="btn" data-a="entlibgo"${sel.length ? '' : ' disabled'}>${I('play', 'sm')} Empezar</button></div></div>`);
   o.querySelector('.dlg').classList.add('entdlg', 'entlibd');
@@ -868,6 +900,7 @@ Object.assign(A, {
     save();
     entRepintaHoy();
   },
+  entfibl: () => entFibLista(),
   entfibgo: () => {
     const go = () => entEmpezar('FIB', TD(), { fib: entFibSesion(entFibu().r, 15).fib });
     if (entRunLeer()) return CF('Tienes otro entreno a medias. ¿Lo descartas y empiezas este?', () => (entRunBorrar(), go()));
@@ -919,7 +952,12 @@ Object.assign(A, {
     if (entRunLeer()) return CF('Tienes otro entreno a medias. ¿Lo descartas y empiezas este?', () => (entRunBorrar(), go()));
     go();
   },
-  entlib: () => entLibre(),
+  entlib: f => {
+    if (entLibF !== !!f) entLib = null;
+    entLibF = !!f;
+    entLibG = '';
+    entLibre();
+  },
   entlibg: g => {
     entLibG = ENT_G[g] ? g : '';
     entLibre();
@@ -934,7 +972,7 @@ Object.assign(A, {
     if (sc2) sc2.scrollTop = y;
   },
   entlibr: r => {
-    entLib.r = +r || 2;
+    entLib.r = +r || entLib.r;
     const sc = document.querySelector('.ov .dlg'),
       y = sc ? sc.scrollTop : 0;
     entLibre();
@@ -948,9 +986,9 @@ Object.assign(A, {
   entlibgo: () => {
     if (!entLib || !entLib.ids.length) return;
     const go = () => {
-      entDatos().lib = { ids: [...entLib.ids], r: entLib.r };
+      entDatos()[entLibClave()] = { ids: [...entLib.ids], r: entLib.r };
       save();
-      entEmpezar('LIB', TD(), entLib);
+      entLibF ? entEmpezar('FIB', TD(), { fib: 'LIB', lib: entLib }) : entEmpezar('LIB', TD(), entLib);
     };
     if (entRunLeer()) return CF('Tienes otro entreno a medias. ¿Lo descartas y empiezas este?', () => (entRunBorrar(), go()));
     go();

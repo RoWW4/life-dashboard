@@ -206,6 +206,38 @@ function entMusHTML(idE) {
   const est = e && e.fase.includes('est') && !e.fase.includes('pri');
   return `<div class="entmusc">${entMapa({ ...Object.fromEntries(s.map(k => [k, 0.15])), ...Object.fromEntries(p.map(k => [k, 1])) })}<div><small>${est ? 'Estira sobre todo' : 'Trabaja sobre todo'}</small><b>${entMusN(p)}</b>${s.length ? `<small>También</small><span>${entMusN(s)}</span>` : ''}</div></div>`;
 }
+// Vistazo de lo completa que es una selección de ejercicios (entreno libre): mapa y zonas trabajadas o que faltan.
+const ENT_ZONAS = ['pier', 'glu', 'esp', 'pecho', 'hom', 'bra', 'core'];
+function entZonasDe(ids) {
+  const V = {},
+    Z = new Set();
+  ids.forEach(idE => {
+    const e = entEj(idE),
+      [p, s] = entMus(idE);
+    if (!e) return;
+    e.g.forEach(g => ENT_ZONAS.includes(g) && Z.add(g));
+    p.forEach(k => (V[k] = 1));
+    s.forEach(k => (V[k] = Math.max(V[k] || 0, 0.15)));
+  });
+  return {
+    V,
+    si: ENT_ZONAS.filter(g => Z.has(g)),
+    falta: ENT_ZONAS.filter(g => !Z.has(g)),
+    mus: ['cua', 'glu', 'isq', 'gem', 'pec', 'tra', 'dor', 'del', 'bic', 'tri', 'abd', 'obl', 'lum'].filter(k => !V[k])
+  };
+}
+function entVistazoHTML(ids) {
+  const R = entZonasDe(ids),
+    n = R.si.length,
+    t = !ids.length ? 'Marca ejercicios para ver qué trabajas' : n === 7 ? 'Cuerpo completo' : `Trabajas ${n} de 7 zonas`;
+  return `<div class="entvis">${entMapa(R.V)}<div aria-live="polite"><b>${t}</b><div class="entz">${ENT_ZONAS.map(g =>
+    R.si.includes(g)
+      ? entChipG(g)
+      : `<button type="button" class="entzf" data-a="entlibg" data-i="${g}" title="Ver ejercicios de esta zona" aria-label="Falta ${ENT_G[g][0].toLowerCase()}: ver ejercicios">${ENT_G[g][0]}</button>`
+  ).join(
+    ''
+  )}</div>${n >= 5 && R.mus.length ? `<small>Sin trabajar: ${entMusN(R.mus.slice(0, 4))}${R.mus.length > 4 ? '…' : ''}</small>` : ids.length && n < 7 ? '<small>En gris, lo que falta: tócalo para ver ejercicios</small>' : ''}</div></div>`;
+}
 // Series por músculo en los últimos «n» días (las de ayuda cuentan la mitad). Los estiramientos no cuentan.
 function entMusSeries(hoy = TD(), n = 7) {
   const V = {},

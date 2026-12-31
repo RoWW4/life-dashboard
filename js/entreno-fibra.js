@@ -2,15 +2,16 @@
 /* ---------- Entreno con Fibra Performance: plataforma, brazos, barra y gomas (Salud → Entreno → «Con Fibra») ----------
    Va aparte del plan de siempre: estos ejercicios (ENT_FIB) no salen en sus rutinas, sesiones rápidas ni biblioteca.
    Se apuntan gomas, no kilos: los kg son una orientación (unos ENT_KG por goma, con la goma estirada del todo).
-   S.entreno.gom: {ejercicio: gomas} (las que usa en cada uno) y S.entreno.fibu: {m: 1 si lo último elegido fue Fibra, r: rutina}.
-   Sus entrenos hechos llevan tipo «FIB», fib: clave de la rutina y gom: {ejercicio: gomas con las que se hizo}. */
+   S.entreno.gom: {ejercicio: gomas} (las que usa en cada uno) S.entreno.fibu: {m: 1 si lo último elegido fue Fibra, r: rutina}
+   y S.entreno.fibl: {ids, r} (último entreno libre con Fibra: ejercicios y series).
+   Sus entrenos hechos llevan tipo «FIB», fib: clave de la rutina («LIB» si es libre) y gom: {ejercicio: gomas con las que se hizo}. */
 const ENT_KG = 5,
   ENT_GMAX = 24; // gomas que caben en cada brazo
 
 /* ---------- Dibujo del equipo ----------
-   op.fib: {m, x, y, sep, pies, atras, d, asa, mat, rod}
-   m: «suelo» (un brazo a cada lado de la plataforma), «delante» (un solo brazo delante), «ancla» (correa en una puerta) o «alto» (en lo alto);
-   x: centro de la plataforma o sitio de la puerta; y: altura de la correa; sep: una goma en cada mano (sin barra); pies: las gomas van a los pies;
+   op.fib: {m, x, y, sep, pies, una, atras, d, asa, mat, rod}
+   m: «suelo» (un brazo a cada lado de la plataforma), «delante» (un solo brazo delante), «centro» (un solo brazo cruzado en el centro), «ancla» (correa en una puerta) o «alto» (en lo alto);
+   x: centro de la plataforma o sitio de la puerta; y: altura de la correa; sep: una goma en cada mano (sin barra); pies: las gomas van a los pies; una: solo a la mano o pierna de delante;
    atras: las gomas salen solo del final de la plataforma (1 izquierda, 2 derecha); d «i»: la puerta queda detrás (a la izquierda);
    asa: gomas cogidas directamente; mat: con esterilla; rod: de rodillas y de frente. */
 const FC = {
@@ -72,8 +73,8 @@ function edFibCapas(p, f) {
         edLin(a2, b2, 3.6, FC.acero2) +
         edPto(a2, 3, FC.acero2) +
         edPto(b2, 3, FC.acero2) +
-        (f.atras === 2 ? '' : edGomas(a2, lej, FC.goma2)) +
-        (f.atras === 1 ? '' : edGomas(b2, lej, FC.goma2)),
+        (f.atras === 2 || f.una ? '' : edGomas(a2, lej, FC.goma2)) +
+        (f.atras === 1 || f.una ? '' : edGomas(b2, lej, FC.goma2)),
       medio: '',
       delante:
         (f.atras === 2 ? '' : edGomas(a, cer, FC.goma)) +
@@ -82,6 +83,16 @@ function edFibCapas(p, f) {
         edPto(a, 3.6, FC.acero) +
         edPto(b, 3.6, FC.acero) +
         (suelto ? '' : barra(cer, lej))
+    };
+  }
+  if (f.m === 'centro') {
+    // El brazo cruza la plataforma de lado a lado: de perfil se ve de punta.
+    const c1 = [f.x - 4, EG - 1],
+      c2 = [f.x + 4, EG - 8];
+    return {
+      suelo: edPlataforma(f.x) + edGomas(c2, F, FC.goma2) + edLin(c1, c2, 5, FC.acero) + edPto(c2, 3.6, FC.acero2),
+      medio: '',
+      delante: edGomas(c1, N, FC.goma) + edPto(c1, 4.6, FC.acero)
     };
   }
   if (f.m === 'delante') {
@@ -131,9 +142,10 @@ function edFibSvg(P, op) {
   const p = edPose(P),
     f = op.fib,
     c = edFibCapas(p, f),
-    fondo = op.mini
-      ? `<rect x="-400" y="-400" width="1100" height="1100" fill="#f3e6d8"/><rect x="-400" y="${EG + 6}" width="1100" height="400" fill="#cf9f7b"/>`
-      : edEscena(),
+    fondo =
+      (op.mini
+        ? `<rect x="-400" y="-400" width="1100" height="1100" fill="#f3e6d8"/><rect x="-400" y="${EG + 6}" width="1100" height="400" fill="#cf9f7b"/>`
+        : edEscena()) + edProps(p, op)[0],
     tronco = edTronco(p, -1, 2, EDC.piel) + edTronco(p, p.f ? 0.6 : 0.55, 2, EDC.ropa) + edTronco(p, -1, p.f ? 0.32 : 0.34, EDC.ropa);
   if (p.f) {
     // De rodillas y de frente, las pantorrillas quedan detrás: solo se ven los muslos.
@@ -170,6 +182,7 @@ function edFibSvg(P, op) {
 const ENT_MON = {
   S1: 'Plataforma, un brazo a cada lado y la barra',
   S2: 'Plataforma y un brazo a cada lado, sin barra',
+  S3: 'Plataforma con un solo brazo cruzado en el centro, sin barra',
   S4: 'Plataforma con un solo brazo delante y la barra',
   P1: 'Correa en la parte baja de una puerta cerrada, un brazo y la barra',
   P2: 'Correa a la altura del pecho en una puerta cerrada, un brazo y la barra',
@@ -566,39 +579,273 @@ const ENT_FIB = [
       edS({ x: 146, y: EP - 84, t: 176, ln: [172, EP, -1], lf: [122, EP, -1], an: [164, 284], af: [162, 282] }),
       edS({ x: 146, y: EP - 84, t: 176, ln: [172, EP, -1], lf: [122, EP, -1], an: [168, 180], af: [166, 178] })
     ]
+  },
+  {
+    id: 'fb-estrecho',
+    n: 'Remo inclinado con agarre estrecho',
+    g: ['esp', 'bra'],
+    mus: 'dor tra|dep bic lum',
+    mon: 'S3',
+    gom: 4,
+    br: 1,
+    ms: 2600,
+    ini: 'De pie sobre la plataforma, con las rodillas algo dobladas, el tronco inclinado y las gomas en las manos.',
+    c: 'Tira de las gomas hacia la cintura, aprieta la espalda arriba y baja despacio.',
+    ojo: 'No redondees la espalda ni subas el tronco para ayudarte.',
+    op: { fib: { m: 'centro', x: 150 } },
+    k: [
+      edS({ x: 126, y: EP - 82, t: 122, h: -14, ln: [150, EP, -1], lf: [142, EP, -1], an: [162, 154, 1], af: [159, 152, 1] }),
+      edS({ x: 126, y: EP - 82, t: 122, h: -14, ln: [150, EP, -1], lf: [142, EP, -1], an: [146, 128, 1], af: [143, 126, 1] })
+    ]
+  },
+  {
+    id: 'fb-remo1',
+    n: 'Remo a una mano',
+    g: ['esp', 'bra'],
+    mus: 'dor tra|dep bic obl',
+    mon: 'S2',
+    gom: 2,
+    br: 2,
+    en: 'mano',
+    f: 'l',
+    ms: 2400,
+    ini: 'Un pie sobre la plataforma y el otro detrás, con el tronco inclinado, la goma en una mano y la otra apoyada en el muslo.',
+    c: 'Lleva el codo hacia la cadera sin girar el tronco y baja despacio.',
+    ojo: 'No gires los hombros ni tires hacia el pecho. Carga bien el peso en el pie de la plataforma.',
+    op: { fib: { m: 'suelo', x: 156, sep: 1, una: 1 } },
+    k: [
+      edS({ x: 122, y: EP - 76, t: 120, h: -12, ln: [156, EP, -1], lf: [84, EP - 1, -1], an: [166, 158, 1], af: [150, 146, 1] }),
+      edS({ x: 122, y: EP - 76, t: 120, h: -12, ln: [156, EP, -1], lf: [84, EP - 1, -1], an: [142, 128, 1], af: [150, 146, 1] })
+    ]
+  },
+  {
+    id: 'fb-cerrado',
+    n: 'Press cerrado tumbada',
+    g: ['bra', 'pecho'],
+    mus: 'tri|pec del',
+    mon: 'S1',
+    gom: 2,
+    br: 2,
+    ms: 2800,
+    ini: 'Como el press de pecho: la parte alta de la espalda sobre la plataforma, pero con las manos al ancho de los hombros.',
+    c: 'Empuja la barra hacia el techo con los codos cerca del cuerpo y baja despacio.',
+    ojo: 'No juntes demasiado las manos ni dobles las muñecas. No despegues la espalda de la plataforma.',
+    op: { fib: { m: 'suelo', x: 100 } },
+    k: [
+      edS({ x: 150, y: EG - 18, t: 274, h: -4, ln: [192, EP, -1], lf: [186, EP, -1], an: [112, 168, 1], af: [110, 167, 1] }),
+      edS({ x: 150, y: EG - 18, t: 274, h: -4, ln: [192, EP, -1], lf: [186, EP, -1], an: [104, 135, 1], af: [102, 134, 1] })
+    ]
+  },
+  {
+    id: 'fb-curlconc',
+    n: 'Curl concentrado',
+    g: ['bra'],
+    mus: 'bic|',
+    mon: 'S2',
+    gom: 1,
+    br: 2,
+    en: 'mano',
+    f: 'l',
+    ms: 2400,
+    ini: 'Con una rodilla en el suelo, el pie de delante en la plataforma y el codo apoyado contra la rodilla.',
+    c: 'Sube la mano apretando el bíceps y baja despacio hasta casi estirar el brazo.',
+    ojo: 'El codo no se mueve de la rodilla. Si se adelanta, quita gomas.',
+    op: { fib: { m: 'suelo', x: 146, sep: 1, una: 1 } },
+    k: [
+      edS({ x: 108, y: EP - 47, t: 142, h: -8, ln: [148, EP, -1], lf: [76, EP - 1, -1], an: [14, 24], af: [146, 158, 1] }),
+      edS({ x: 108, y: EP - 47, t: 142, h: -8, ln: [148, EP, -1], lf: [76, EP - 1, -1], an: [14, 138], af: [146, 158, 1] })
+    ]
+  },
+  {
+    id: 'fb-juntas',
+    n: 'Elevación de piernas juntas',
+    g: ['core'],
+    mus: 'abd fle|obl cua',
+    mon: 'S2',
+    gom: 1,
+    br: 2,
+    en: 'pierna',
+    niv: 3,
+    ms: 3000,
+    ini: 'Recostada sobre los codos en la plataforma, con una goma en cada pie.',
+    c: 'Sube las dos piernas juntas hacia el techo y bájalas sin dejarlas caer.',
+    ojo: 'No arquees la zona lumbar. Domina antes la versión alterna; con las rodillas dobladas es más fácil.',
+    op: { fib: { m: 'suelo', x: 112, pies: 1, atras: 2 } },
+    k: [
+      edS({ x: 130, y: EG - 13, t: 238, h: -20, ln: [94, 92], lf: [93, 91], an: [-6, 84], af: [-9, 82] }),
+      edS({ x: 130, y: EG - 13, t: 238, h: -20, ln: [142, 138], lf: [141, 137], an: [-6, 84], af: [-9, 82] })
+    ]
+  },
+  {
+    id: 'fb-rumano1',
+    n: 'Peso muerto rumano a una pierna',
+    g: ['pier', 'glu'],
+    mus: 'isq glu|glm lum',
+    mon: 'S2',
+    gom: 1,
+    br: 2,
+    en: 'mano',
+    f: 'l',
+    niv: 3,
+    ms: 3400,
+    ini: 'De pie sobre una pierna en la plataforma, con una goma en cada mano y cerca de una pared por si pierdes el equilibrio.',
+    c: 'Inclina el tronco llevando la otra pierna atrás y vuelve apretando el glúteo.',
+    ojo: 'No abras la cadera ni redondees la espalda. Si te cuesta, deja apoyada la punta del otro pie.',
+    op: { fib: { m: 'suelo', x: 150, sep: 1 } },
+    k: [
+      edS({ x: 147, y: EP - 89, t: 181, h: -2, ln: [148, EP, -1], lf: [-4, -14], an: [6, 4], af: [4, 2] }),
+      edS({ x: 134, y: EP - 85, t: 108, h: -8, ln: [148, EP, -1], lf: [-66, -72], an: [-10, -12], af: [-13, -15] })
+    ],
+    kq: 1
+  },
+  {
+    id: 'fb-patadapie',
+    n: 'Patada de glúteo de pie',
+    g: ['glu'],
+    mus: 'glu|isq glm',
+    mon: 'S2',
+    gom: 1,
+    br: 2,
+    en: 'pierna',
+    f: 'l',
+    ms: 2200,
+    ini: 'De pie sobre la plataforma, con la goma alrededor de un pie y las manos en la pared.',
+    c: 'Lleva la pierna atrás apretando el glúteo, sin arquear la espalda, y vuelve despacio.',
+    ojo: 'El recorrido es corto. No te balancees.',
+    op: { pared: { x: 196 }, fib: { m: 'suelo', x: 140, pies: 1, una: 1 } },
+    k: [
+      edS({ x: 138, y: EP - 88, t: 172, h: 2, ln: [140, EP, -1], lf: [136, EP, -1], an: [192, 88, 1], af: [192, 84, 1] }),
+      edS({ x: 140, y: EP - 88, t: 164, h: 4, ln: [-34, -36], lf: [136, EP, -1], an: [192, 88, 1], af: [192, 84, 1] })
+    ],
+    kq: 1
+  },
+  {
+    id: 'fb-patada4',
+    n: 'Patada de glúteo a cuatro patas',
+    g: ['glu'],
+    mus: 'glu|glm',
+    mon: 'S2',
+    gom: 1,
+    br: 2,
+    en: 'pierna',
+    f: 'l',
+    ms: 2400,
+    ini: 'A cuatro patas, con las rodillas sobre la plataforma y la goma alrededor de una pierna.',
+    c: 'Lleva la pierna atrás y un poco hacia fuera, sin mover la espalda, y vuelve despacio.',
+    ojo: 'No gires la cadera ni arquees la espalda. Pocas gomas y recorrido corto.',
+    op: { fib: { m: 'suelo', x: 112, pies: 1, una: 1 } },
+    k: [
+      { ...ED_CUATRO, ln: [8, -80] },
+      { ...ED_CUATRO, ln: [-72, -100] }
+    ],
+    kq: 1
+  },
+  {
+    id: 'fb-sentlateral',
+    n: 'Sentadilla lateral',
+    g: ['pier', 'glu'],
+    mus: 'cua glu|add glm',
+    mon: 'S2',
+    gom: 1,
+    br: 2,
+    en: 'mano',
+    f: 'l',
+    niv: 3,
+    ms: 3200,
+    ini: 'Un pie en la plataforma, la otra pierna estirada al lado y las gomas en las manos.',
+    c: 'Baja sobre la pierna de la plataforma con la otra estirada y vuelve a subir.',
+    ojo: 'No levantes el talón ni redondees la espalda. Baja solo lo que controles.',
+    op: { fib: { m: 'suelo', x: 110, sep: 1 } },
+    k: [
+      edFr({ x: 146, y: EP - 82, ln: [110, EP, -1], lf: [190, EP, 1], an: [-10, 10], af: [-6, -24] }),
+      edFr({ x: 118, y: EP - 48, ln: [110, EP, -1], lf: [190, EP, 1], an: [-14, 12], af: [-2, -26] })
+    ],
+    kq: 1
+  },
+  {
+    id: 'fb-frontal',
+    n: 'Sentadilla frontal con barra',
+    g: ['pier', 'glu'],
+    mus: 'cua glu|add abd lum',
+    mon: 'S1',
+    gom: 2,
+    br: 2,
+    niv: 3,
+    ms: 3200,
+    ini: 'De pie en la plataforma, con la barra apoyada en los antebrazos a la altura del pecho y los brazos cruzados.',
+    c: 'Baja con el tronco erguido y sube empujando con todo el pie.',
+    ojo: 'No dejes caer los codos. Aprende antes a soltar la barra con muy pocas gomas.',
+    op: { fib: { m: 'suelo', x: 148 } },
+    k: [
+      edS({ x: 145, y: EP - 88, t: 181, h: -2, ln: [149, EP, -1], lf: [143, EP, -1], an: [92, 236], af: [90, 234] }),
+      edS({ x: 113, y: EP - 52, t: 152, h: 20, ln: [149, EP, -1], lf: [143, EP, -1], an: [92, 236], af: [90, 234] })
+    ]
+  },
+  {
+    id: 'fb-cadera',
+    n: 'Empuje de cadera con silla',
+    g: ['glu', 'pier'],
+    mus: 'glu|isq',
+    mon: 'S1',
+    gom: 4,
+    br: 2,
+    ms: 3000,
+    ini: 'La espalda en un asiento firme pegado a la pared, los pies en la plataforma y la barra en la cadera, con una toalla debajo.',
+    c: 'Sube la cadera hasta dejar el tronco recto, aprieta los glúteos y baja despacio.',
+    ojo: 'No arquees la zona lumbar ni empujes con la punta de los pies. Los pies tienen que sujetar bien la plataforma.',
+    op: { caja: [48, 104, 172], fib: { m: 'suelo', x: 200 } },
+    k: [
+      edS({ x: 144, y: EG - 24, t: 241, h: 14, ln: [200, EP - 2, -1], lf: [194, EP - 2, -1], an: [62, 70], af: [60, 68] }),
+      edS({ x: 152, y: EG - 52, t: 268, h: 0, ln: [200, EP - 2, -1], lf: [194, EP - 2, -1], an: [84, 98], af: [82, 96] })
+    ],
+    kq: 1
   }
 ];
 // Se dan de alta para dibujarlos y buscarlos por su id, pero no entran en la biblioteca del plan (ENT_EJ).
 ENT_FIB.forEach(e => {
-  Object.assign(e, { fib: 1, f: e.f || 'r', niv: 1, pat: ['fib'], fase: ['pri'] });
+  Object.assign(e, { fib: 1, f: e.f || 'r', niv: e.niv || 1, pat: ['fib'], fase: ['pri'] });
   ENT_POR_ID[e.id] = e;
   ENT_MUS[e.id] = e.mus;
 });
 
 /* ---------- Rutinas ----------
    ej: [ejercicio, repeticiones (por lado si va por lados), series con 15, 20, 30 y 40 minutos (0: no entra)].
-   Las series van seguidas y los ejercicios, agrupados por montaje para cambiar el equipo lo menos posible. */
+   Todas usan solo la plataforma, menos «Torso con puerta». Las series van seguidas y los ejercicios, agrupados por montaje para cambiar el equipo lo menos posible. */
 const ENT_FR = {
   FFA: {
     n: 'Full body A',
     ej: [
-      ['fb-muerto', 8, [2, 3, 3, 3]],
-      ['fb-remoincl', 10, [2, 3, 3, 3]],
+      ['fb-muerto', 8, [2, 2, 3, 3]],
+      ['fb-remoincl', 10, [2, 2, 2, 3]],
       ['fb-presssuelo', 10, [2, 2, 3, 3]],
-      ['fb-lateral', 12, [0, 0, 2, 3]],
-      ['fb-piernas', 10, [0, 0, 0, 2]],
-      ['fb-curlrod', 12, [0, 0, 2, 3]]
+      ['fb-lateral', 12, [0, 0, 2, 2]],
+      ['fb-zancada', 8, [0, 0, 0, 2]],
+      ['fb-piernas', 10, [0, 2, 2, 2]],
+      ['fb-curlrod', 12, [0, 0, 0, 2]]
     ]
   },
   FFB: {
     n: 'Full body B',
     ej: [
-      ['fb-sentadilla', 10, [2, 3, 3, 3]],
+      ['fb-sentadilla', 10, [2, 2, 2, 3]],
+      ['fb-piernas', 10, [0, 2, 2, 2]],
+      ['fb-estrecho', 10, [2, 2, 3, 3]],
       ['fb-rumano', 10, [0, 0, 2, 3]],
-      ['fb-presspie', 10, [2, 3, 3, 3]],
-      ['fb-jalon', 10, [2, 2, 3, 3]],
-      ['fb-triceps', 12, [0, 0, 0, 3]],
-      ['fb-crunch', 12, [0, 0, 2, 2]]
+      ['fb-cerrado', 10, [2, 2, 2, 3]],
+      ['fb-menton', 12, [0, 0, 2, 2]],
+      ['fb-curlrod', 12, [0, 0, 0, 2]]
+    ]
+  },
+  FFC: {
+    n: 'Full body C',
+    ej: [
+      ['fb-zancada', 8, [2, 2, 2, 2]],
+      ['fb-remo1', 10, [2, 2, 2, 3]],
+      ['fb-lateral', 12, [0, 0, 2, 2]],
+      ['fb-piernas', 10, [0, 2, 2, 2]],
+      ['fb-puente', 12, [0, 0, 2, 3]],
+      ['fb-presssuelo', 10, [2, 2, 2, 3]],
+      ['fb-curlrod', 12, [0, 0, 0, 2]]
     ]
   },
   FIN: {
@@ -616,31 +863,41 @@ const ENT_FR = {
     n: 'Parte superior',
     ej: [
       ['fb-presssuelo', 10, [2, 3, 3, 3]],
-      ['fb-lateral', 12, [2, 2, 2, 3]],
-      ['fb-remosent', 12, [2, 3, 3, 3]],
-      ['fb-curl', 12, [0, 0, 2, 3]],
-      ['fb-jalon', 10, [0, 0, 0, 3]],
-      ['fb-triceps', 12, [0, 0, 2, 3]]
+      ['fb-remoincl', 10, [2, 3, 3, 3]],
+      ['fb-cerrado', 10, [0, 0, 2, 3]],
+      ['fb-lateral', 12, [2, 2, 3, 3]],
+      ['fb-estrecho', 10, [0, 0, 0, 3]],
+      ['fb-curlrod', 12, [0, 0, 2, 3]]
     ]
   },
   FEB: {
     n: 'Espalda y bíceps',
     ej: [
-      ['fb-remoincl', 10, [2, 3, 3, 4]],
-      ['fb-remosent', 12, [0, 0, 2, 3]],
-      ['fb-curl', 12, [2, 3, 3, 3]],
-      ['fb-jalon', 10, [2, 2, 3, 4]],
-      ['fb-brazosrectos', 12, [0, 0, 2, 3]]
+      ['fb-remoincl', 10, [2, 3, 3, 3]],
+      ['fb-remo1', 10, [2, 2, 2, 3]],
+      ['fb-curlconc', 10, [0, 0, 2, 2]],
+      ['fb-estrecho', 10, [0, 0, 2, 4]],
+      ['fb-curlrod', 12, [2, 3, 3, 4]]
     ]
   },
   FPH: {
     n: 'Pecho, hombro y tríceps',
     ej: [
-      ['fb-presssuelo', 10, [2, 3, 3, 4]],
-      ['fb-menton', 12, [0, 0, 2, 3]],
-      ['fb-lateral', 12, [2, 3, 3, 4]],
-      ['fb-presspie', 10, [0, 0, 2, 4]],
-      ['fb-tricabeza', 12, [2, 2, 3, 3]]
+      ['fb-presssuelo', 10, [2, 3, 4, 5]],
+      ['fb-cerrado', 10, [2, 2, 3, 4]],
+      ['fb-menton', 12, [0, 0, 3, 4]],
+      ['fb-lateral', 12, [2, 3, 3, 4]]
+    ]
+  },
+  FPU: {
+    n: 'Torso con puerta',
+    ej: [
+      ['fb-remosent', 12, [2, 2, 3, 3]],
+      ['fb-curl', 12, [0, 0, 2, 3]],
+      ['fb-presspie', 10, [2, 3, 3, 3]],
+      ['fb-jalon', 10, [2, 3, 3, 3]],
+      ['fb-triceps', 12, [0, 0, 2, 3]],
+      ['fb-crunch', 12, [0, 0, 0, 2]]
     ]
   }
 };
@@ -657,13 +914,21 @@ const entGom = idE => {
 const entGomTxt = (e, n = entGom(e.id)) => `${n} ${n === 1 ? 'goma' : 'gomas'}${e.en ? ' por ' + e.en : e.br === 2 ? ' por brazo' : ''}`;
 // Con una goma en cada mano o pierna, los kg son los de cada una; con barra, los de todo el equipo.
 const entKgTxt = (e, n = entGom(e.id)) => `≈ ${n * ENT_KG * (e.en ? 1 : e.br)} kg`;
-const entFibSub = L => (L.some(e => e.mon[0] === 'P') ? 'Plataforma y puerta' : 'Solo plataforma');
+const entFibSub = L => (L.some(e => e.mon[0] === 'P') ? 'Necesitas una puerta' : 'Solo plataforma');
 
 /* ---------- Montar el entreno ---------- */
-function entFibSesion(k, dur) {
-  const R = ENT_FR[k] || ENT_FR.FFA,
+// Repeticiones de un ejercicio en el entreno libre: las de las rutinas o, si no sale en ninguna, 10.
+const entFibRep = idE =>
+  (Object.values(ENT_FR)
+    .flatMap(R => R.ej)
+    .find(x => x[0] === idE) || [0, 10])[1];
+// lib: {ids, r} para el entreno libre (ejercicios elegidos, en su orden, y series de cada uno).
+function entFibSesion(k, dur, lib) {
+  const R = lib ? { n: 'Entreno libre' } : ENT_FR[k] || ENT_FR.FFA,
     i = Math.max(0, [15, 20, 30, 40].indexOf(+dur)),
-    L = R.ej.filter(x => x[2][i]).map(([idE, v, s]) => ({ e: entEj(idE), v, ns: s[i] })),
+    L = lib
+      ? lib.ids.map(idE => ({ e: entEj(idE), v: entFibRep(idE), ns: Math.min(4, Math.max(1, +lib.r || 3)) }))
+      : R.ej.filter(x => x[2][i]).map(([idE, v, s]) => ({ e: entEj(idE), v, ns: s[i] })),
     pasos = [{ k: 'prep', s: 10, e: ENT_FCAL[0] }];
   ENT_FCAL.forEach(idE => pasos.push({ k: 'cal', e: idE, f: 't', v: 30, s: 30 }));
   L.forEach(({ e, v, ns }, j) => {
@@ -676,7 +941,7 @@ function entFibSesion(k, dur) {
     const seg = e.ms / 1000,
       p = { k: 'pri', e: e.id, f: e.f, v, s: Math.round(e.f === 'l' ? 2 * v * seg + ENT_CAMBIO : v * seg), rs: ns };
     // Una serie suave con la mitad de las gomas en el primer ejercicio (con 30 minutos o más, en los tres primeros).
-    if (j < (i > 1 ? 3 : 1) && e.gom > 1)
+    if (j < (i > 1 && !lib ? 3 : 1) && e.gom > 1)
       pasos.push({ ...p, k: 'cal', suave: 1, rs: 1, r: 1 }, { k: 'des', s: 60, e: e.id, txt: 'Pon todas las gomas' });
     for (let r = 1; r <= ns; r++) {
       pasos.push({ ...p, r });
@@ -686,11 +951,11 @@ function entFibSesion(k, dur) {
   const seg = pasos.reduce((a, p) => a + p.s, 0);
   return {
     tipo: 'FIB',
-    fib: ENT_FR[k] ? k : 'FFA',
+    fib: lib ? 'LIB' : ENT_FR[k] ? k : 'FFA',
     n: R.n + ' · Fibra',
     t: R.n,
     sub: entFibSub(L.map(x => x.e)),
-    dur: +dur || 15,
+    dur: lib ? Math.round(seg / 60) : +dur || 15,
     niv: entCfg().niv,
     pasos,
     seg,
@@ -699,6 +964,7 @@ function entFibSesion(k, dur) {
     ns: L.reduce((a, x) => a + x.ns, 0),
     L,
     g: [...new Set(L.flatMap(x => x.e.g))],
+    mat: entMaterial(L.map(x => x.e.id)).filter(m => m !== 'Fibra'),
     foto: L[0].e.id
   };
 }

@@ -151,16 +151,17 @@ function entFibHeroHTML() {
       ({ e, v, ns }) =>
         `<li class="entejr" data-a="entej" data-i="${e.id}" role="button" tabindex="0">${edCaja('mini', ` data-ej="${e.id}" data-quieto`)}<div><b>${esc(e.n)}</b><small>${ns} × ${v}${e.f === 'l' ? ' por lado' : ''} · ${entGomSpan(e)}</small></div>${I('chevron-right', 'sm')}</li>`
     ).join('')}</ul>
-    <div class="entnota">Los kg son aproximados y con la goma estirada del todo: al empezar cada repetición notas más o menos la mitad. Toca un ejercicio para ver cómo se hace y cambiar las gomas.</div></div></div>`;
+    <button class="link entver" data-a="entfibl">Ver todos los ejercicios con Fibra</button><div class="entnota">Los kg son aproximados y con la goma estirada del todo: al empezar cada repetición notas más o menos la mitad. Toca un ejercicio para ver cómo se hace y cambiar las gomas.</div></div></div>
+    <div class="entmasl">${entMasFila('list-checks', 'entlib', 'f', 'Entreno libre con Fibra', 'Elige tú los ejercicios')}</div>`;
 }
 
 /* ---------- Más entrenos: una línea por tipo; al tocarla se abre su lista ---------- */
+const entMasFila = (ic, a, i, t, n) =>
+  `<button class="entmas" data-a="${a}" data-i="${i}"><span class="entpli">${I(ic, 'sm')}</span><span><b>${t}</b><small>${n}</small></span>${I('chevron-right', 'sm')}</button>`;
 function entMasHTML() {
-  const f = (ic, a, i, t, n) =>
-    `<button class="entmas" data-a="${a}" data-i="${i}"><span class="entpli">${I(ic, 'sm')}</span><span><b>${t}</b><small>${n}</small></span>${I('chevron-right', 'sm')}</button>`;
   return `<div class="entmasl">${Object.entries(ENT_RAPG)
-    .map(([k, g]) => f(g.ic, 'entrapl', k, g.n, g.c))
-    .join('')}${f('list-checks', 'entlib', '', 'Entreno libre', 'Elige tú los ejercicios')}</div>`;
+    .map(([k, g]) => entMasFila(g.ic, 'entrapl', k, g.n, g.c))
+    .join('')}${entMasFila('list-checks', 'entlib', '', 'Entreno libre', 'Elige tú los ejercicios')}</div>`;
 }
 
 /* ---------- Mi progreso: resumen, calendario del mes y minutos por semana ---------- */
