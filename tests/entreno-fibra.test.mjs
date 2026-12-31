@@ -9,7 +9,7 @@ function carga(S = {}, hoy = '2026-12-23') {
   const ctx = { S, TD: () => hoy, console, I: () => '' };
   vm.createContext(ctx);
   for (const f of ['dibujo', 'datos', 'musculos', 'fibra']) vm.runInContext(readFileSync(`js/entreno-${f}.js`, 'utf8'), ctx, { filename: f });
-  vm.runInContext('globalThis.__x = { ENT_EJ, ENT_FIB, ENT_FR, ENT_MON, ENT_M, entMus, entEj, entGom, entGomTxt, entKgTxt, entFibOn, entFibSesion, entSemana, entSesion, entMaterial, entZonasDe, ENT_MOVI, ENT_MZ, entRutHTML, edEncuadre, edPose, edEn, edSvg };', ctx);
+  vm.runInContext('globalThis.__x = { ENT_EJ, ENT_FIB, ENT_FR, ENT_R, ENT_MON, ENT_M, entMus, entEj, entGom, entGomTxt, entKgTxt, entFibOn, entFibSesion, entSemana, entSesion, entMaterial, entZonasDe, ENT_MOVI, ENT_MZ, entRutHTML, edEncuadre, edPose, edEn, edSvg };', ctx);
   return ctx.__x;
 }
 
@@ -126,4 +126,13 @@ test('mapa de la rutina: series por zona y todos sus ejercicios', () => {
   assert.equal(h.split('class="entejr"').length - 1, s.nEj);
   assert.ok(!/undefined|NaN/.test(h));
   assert.equal(h.split('data-a="entzona"').length - 1, 7);
+});
+
+test('ni las rutinas con Fibra ni las del plan llevan calentamiento o estiramientos', () => {
+  const x = carga(),
+    sin = s => assert.ok(!s.pasos.some(p => p.k === 'cal' || p.k === 'est'), s.n);
+  for (const dur of [15, 20, 30, 40]) {
+    for (const k of Object.keys(x.ENT_FR)) sin(x.entFibSesion(k, dur));
+    for (const k of Object.keys(x.ENT_R)) sin(x.entSesion(k, { dur, d: '2026-12-23' }));
+  }
 });

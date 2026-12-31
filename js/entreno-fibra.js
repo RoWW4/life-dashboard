@@ -815,94 +815,93 @@ const ENT_FR = {
   FFA: {
     n: 'Full body A',
     ej: [
-      ['fb-muerto', 8, [2, 2, 3, 3]],
-      ['fb-remoincl', 10, [2, 2, 2, 3]],
-      ['fb-presssuelo', 10, [2, 2, 3, 3]],
-      ['fb-lateral', 12, [0, 0, 2, 2]],
+      ['fb-muerto', 8, [3, 3, 3, 3]],
+      ['fb-remoincl', 10, [2, 2, 3, 3]],
+      ['fb-presssuelo', 10, [3, 3, 3, 3]],
+      ['fb-lateral', 12, [0, 0, 2, 3]],
       ['fb-zancada', 8, [0, 0, 0, 2]],
-      ['fb-piernas', 10, [0, 2, 2, 2]],
-      ['fb-curlrod', 12, [0, 0, 0, 2]]
+      ['fb-piernas', 10, [0, 2, 2, 3]],
+      ['fb-curlrod', 12, [0, 0, 2, 3]]
     ]
   },
   FFB: {
     n: 'Full body B',
     ej: [
-      ['fb-sentadilla', 10, [2, 2, 2, 3]],
-      ['fb-piernas', 10, [0, 2, 2, 2]],
-      ['fb-estrecho', 10, [2, 2, 3, 3]],
-      ['fb-rumano', 10, [0, 0, 2, 3]],
-      ['fb-cerrado', 10, [2, 2, 2, 3]],
-      ['fb-menton', 12, [0, 0, 2, 2]],
-      ['fb-curlrod', 12, [0, 0, 0, 2]]
+      ['fb-sentadilla', 10, [2, 2, 3, 3]],
+      ['fb-piernas', 10, [0, 2, 2, 3]],
+      ['fb-estrecho', 10, [3, 3, 3, 3]],
+      ['fb-rumano', 10, [0, 0, 3, 3]],
+      ['fb-cerrado', 10, [2, 3, 3, 3]],
+      ['fb-menton', 12, [0, 0, 2, 3]],
+      ['fb-curlrod', 12, [0, 0, 0, 3]]
     ]
   },
   FFC: {
     n: 'Full body C',
     ej: [
-      ['fb-zancada', 8, [2, 2, 2, 2]],
+      ['fb-zancada', 8, [2, 2, 2, 3]],
       ['fb-remo1', 10, [2, 2, 2, 3]],
       ['fb-lateral', 12, [0, 0, 2, 2]],
       ['fb-piernas', 10, [0, 2, 2, 2]],
-      ['fb-puente', 12, [0, 0, 2, 3]],
-      ['fb-presssuelo', 10, [2, 2, 2, 3]],
-      ['fb-curlrod', 12, [0, 0, 0, 2]]
+      ['fb-puente', 12, [0, 0, 3, 3]],
+      ['fb-presssuelo', 10, [3, 3, 3, 3]],
+      ['fb-curlrod', 12, [0, 0, 0, 3]]
     ]
   },
   FIN: {
     n: 'Parte inferior',
     ej: [
-      ['fb-sentadilla', 10, [2, 3, 3, 3]],
-      ['fb-zancada', 8, [0, 0, 2, 3]],
-      ['fb-femoral', 12, [0, 0, 0, 2]],
+      ['fb-sentadilla', 10, [3, 3, 3, 4]],
+      ['fb-zancada', 8, [0, 0, 3, 3]],
+      ['fb-femoral', 12, [0, 0, 0, 3]],
       ['fb-rumano', 10, [2, 3, 3, 3]],
-      ['fb-puente', 12, [2, 2, 3, 3]],
-      ['fb-talones', 15, [0, 0, 2, 3]]
+      ['fb-puente', 12, [2, 3, 3, 3]],
+      ['fb-talones', 15, [0, 0, 3, 3]]
     ]
   },
   FSU: {
     n: 'Parte superior',
     ej: [
-      ['fb-presssuelo', 10, [2, 3, 3, 3]],
-      ['fb-remoincl', 10, [2, 3, 3, 3]],
+      ['fb-presssuelo', 10, [3, 3, 3, 4]],
+      ['fb-remoincl', 10, [2, 3, 3, 4]],
       ['fb-cerrado', 10, [0, 0, 2, 3]],
-      ['fb-lateral', 12, [2, 2, 3, 3]],
-      ['fb-estrecho', 10, [0, 0, 0, 3]],
+      ['fb-lateral', 12, [2, 3, 3, 3]],
+      ['fb-estrecho', 10, [0, 0, 2, 3]],
       ['fb-curlrod', 12, [0, 0, 2, 3]]
     ]
   },
   FEB: {
     n: 'Espalda y bíceps',
     ej: [
-      ['fb-remoincl', 10, [2, 3, 3, 3]],
+      ['fb-remoincl', 10, [3, 3, 4, 4]],
       ['fb-remo1', 10, [2, 2, 2, 3]],
-      ['fb-curlconc', 10, [0, 0, 2, 2]],
-      ['fb-estrecho', 10, [0, 0, 2, 4]],
-      ['fb-curlrod', 12, [2, 3, 3, 4]]
+      ['fb-curlconc', 10, [0, 0, 2, 3]],
+      ['fb-estrecho', 10, [0, 2, 3, 4]],
+      ['fb-curlrod', 12, [2, 2, 3, 4]]
     ]
   },
   FPH: {
     n: 'Pecho, hombro y tríceps',
     ej: [
-      ['fb-presssuelo', 10, [2, 3, 4, 5]],
-      ['fb-cerrado', 10, [2, 2, 3, 4]],
+      ['fb-presssuelo', 10, [3, 3, 4, 5]],
+      ['fb-cerrado', 10, [2, 3, 4, 5]],
       ['fb-menton', 12, [0, 0, 3, 4]],
-      ['fb-lateral', 12, [2, 3, 3, 4]]
+      ['fb-lateral', 12, [2, 3, 4, 5]]
     ]
   },
   FPU: {
     n: 'Torso con puerta',
     ej: [
-      ['fb-remosent', 12, [2, 2, 3, 3]],
-      ['fb-curl', 12, [0, 0, 2, 3]],
-      ['fb-presspie', 10, [2, 3, 3, 3]],
+      ['fb-remosent', 12, [2, 3, 3, 4]],
+      ['fb-curl', 12, [0, 0, 3, 3]],
+      ['fb-presspie', 10, [3, 3, 3, 4]],
       ['fb-jalon', 10, [2, 3, 3, 3]],
-      ['fb-triceps', 12, [0, 0, 2, 3]],
-      ['fb-crunch', 12, [0, 0, 0, 2]]
+      ['fb-triceps', 12, [0, 0, 3, 3]],
+      ['fb-crunch', 12, [0, 0, 0, 3]]
     ]
   }
 };
-const ENT_FCAL = ['marcha', 'brazos', 'gatovaca', 'sentadilla', 'buenosdias'], // calentamiento, sin material
-  ENT_FDES = 90; // descanso entre series (segundos)
+const ENT_FDES = 90; // descanso entre series (segundos)
 
 /* ---------- Gomas y kilos ---------- */
 const entFibOn = (c = entCfg()) => c.mat.fib !== false; // se puede quitar en «Mi plan» → Material
@@ -929,8 +928,7 @@ function entFibSesion(k, dur, lib) {
     L = lib
       ? lib.ids.map(idE => ({ e: entEj(idE), v: entFibRep(idE), ns: Math.min(4, Math.max(1, +lib.r || 3)) }))
       : R.ej.filter(x => x[2][i]).map(([idE, v, s]) => ({ e: entEj(idE), v, ns: s[i] })),
-    pasos = [{ k: 'prep', s: 10, e: ENT_FCAL[0] }];
-  ENT_FCAL.forEach(idE => pasos.push({ k: 'cal', e: idE, f: 't', v: 30, s: 30 }));
+    pasos = [{ k: 'prep', s: 10, e: L[0].e.id }];
   L.forEach(({ e, v, ns }, j) => {
     const ant = L[j - 1];
     pasos.push(
@@ -940,9 +938,6 @@ function entFibSesion(k, dur, lib) {
     );
     const seg = e.ms / 1000,
       p = { k: 'pri', e: e.id, f: e.f, v, s: Math.round(e.f === 'l' ? 2 * v * seg + ENT_CAMBIO : v * seg), rs: ns };
-    // Una serie suave con la mitad de las gomas en el primer ejercicio (con 30 minutos o más, en los tres primeros).
-    if (j < (i > 1 && !lib ? 3 : 1) && e.gom > 1)
-      pasos.push({ ...p, k: 'cal', suave: 1, rs: 1, r: 1 }, { k: 'des', s: 60, e: e.id, txt: 'Pon todas las gomas' });
     for (let r = 1; r <= ns; r++) {
       pasos.push({ ...p, r });
       if (r < ns) pasos.push({ k: 'des', s: ENT_FDES, e: e.id, txt: `Serie ${r} de ${ns} hecha` });

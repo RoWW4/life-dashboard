@@ -347,21 +347,17 @@ function entPinta() {
   const nom = p.k === 'prep' ? 'Prepárate' : p.k === 'des' ? p.txt || 'Descansa' : e.n,
     como =
       p.k === 'prep' || p.k === 'des'
-        ? (e ? `A continuación: <b>${esc(e.n)}</b> · ${entValTxt(sig || p)}${e.fib && sig && sig.suave ? ' · Serie suave' : ''}` : '') +
+        ? (e ? `A continuación: <b>${esc(e.n)}</b> · ${entValTxt(sig || p)}` : '') +
           (p.k === 'prep' ? entMatHTML(entMaterial(ENR.pasos.filter(entEsEj).map(x => x.e))) : '')
         : esc(e.c),
-    val = esEj ? `<div class="entpval">${entValTxt(p)}${p.suave ? ' · Serie suave para calentar' : ''}</div>` : '',
+    val = esEj ? `<div class="entpval">${entValTxt(p)}</div>` : '',
     // Con Fibra: cómo se monta (solo antes de cada ejercicio) y cuántas gomas; se pueden cambiar en el momento.
-    suave = esEj ? p.suave : sig && sig.suave,
     ant = ENR.pasos.slice(0, ENR.i).reverse().find(entEsEj),
     gom =
       e && e.fib
         ? (!esEj && (!ant || ant.e !== e.id)
             ? `<div class="entpmon">${I('settings', 'sm')}<span><b>Montaje:</b> ${ENT_MON[e.mon]}. ${esc(e.ini)}</span></div>`
-            : '') +
-          (suave
-            ? `<div class="entpmon"><span>${entGom(e.id) > 1 ? 'Pon solo la mitad' : 'Sin forzar'}: <b>${entGomTxt(e, Math.ceil(entGom(e.id) / 2))}</b></span></div>`
-            : entGomHTML(e))
+            : '') + entGomHTML(e)
         : '';
   const bts = esEj
     ? `<button class="entpb1" data-a="entpant" ${pos <= 0 ? 'disabled' : ''}>ANT.</button><button class="entpb2" data-a="entppp" aria-label="${ENR.pau ? 'Seguir' : 'Pausa'}">${I(ENR.pau ? 'play' : 'pause', 'fill')}</button><button class="entpb3" data-a="entpsig">${p.f === 'r' || p.f === 'l' ? 'HECHO' : 'SIGUIENTE'}</button>`
