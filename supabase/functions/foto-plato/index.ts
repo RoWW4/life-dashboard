@@ -1,5 +1,5 @@
 // Servicio «foto-plato» (Supabase Edge Function): recibe { img, desc } (foto en «data:image/…;base64,…» y, si se quiere,
-// qué es en pocas palabras) y devuelve los alimentos que se ven, con gramos aproximados: { plato, alimentos: [{ n, g, b }] } (ver leer.js). Lo usa Menú → Calorías → «Foto del plato».
+// qué es en pocas palabras) y devuelve los alimentos que se ven, con gramos aproximados: { plato, alimentos: [{ n, g, b, u }] } (ver leer.js). Lo usa Menú → Calorías → «Foto del plato».
 // La foto la mira Gemma 4 en Cloudflare Workers AI (plan gratuito: 10.000 «neuronas» al día, unas 8 por foto; al pasarse da
 // error hasta el día siguiente, no cobra). Aquí no se guarda nada.
 // Secretos: CF_ACCOUNT_ID y CF_AI_TOKEN (clave de Cloudflare solo con permiso de Workers AI).
@@ -19,7 +19,8 @@ const PIDE = `
 Eres nutricionista. Mira la foto y di qué alimentos se ven en el plato principal (ignora la decoración y lo que esté fuera del plato). Repasa el plato entero: incluye también frutas, salsas y guarniciones.
 Usa nombres sencillos en español de España, con los gramos aproximados de cada alimento, ya cocinado, y sus valores por 100 g: [kcal, proteínas, carbohidratos, grasas]. Si no distingues bien un alimento, usa un nombre general («pescado blanco», «legumbres»). No inventes lo que no se vea ni repitas alimentos. Si no hay comida, deja la lista vacía.
 Si es una tortilla de patatas, paella, pizza, lasaña, croquetas o hamburguesa, pon el plato entero como un solo alimento.
-Responde SOLO con JSON: {"plato":"nombre corto","alimentos":[{"n":"alimento","g":100,"b":[100,5,10,3]}]}
+Responde SOLO con JSON: {"plato":"nombre corto","alimentos":[{"n":"alimento","g":100,"b":[100,5,10,3],"u":""}]}
+"u": solo si son rebanadas, lonchas, huevos, filetes o piezas enteras, cuántas hay («2 rebanadas»); si no, vacío.
 `.trim();
 // Lo que escribe la persona va antes del formato de la respuesta. (Pedir además que apunte las cantidades lo empeoraba: eso lo hace el panel.)
 const conDesc = (d: string) =>

@@ -261,6 +261,11 @@ const NU_GUESS = [
     ]
   ],
   [/pan de molde|pan de centeno|pan integral|pan blanco|pan de espelta|rebanad|sandwich|bimbo/, [['rebanada', 35]]],
+  [/^ (tostadas? de |pan (?!rallado))/, [['rebanada', 30]]],
+  [
+    /^ (queso (en lonchas|havarti|gouda|edam|emmental|maasdam|cheddar|tierno|semi|curado|manchego)|jamon|pavo|pechuga de pavo|lacon|bacon|salchichon|mortadella)/,
+    [['loncha', 20]]
+  ],
   [
     /mantequilla|margarina|queso (crema|para untar)|untar|crema de (cacao|cacahuete|avellana)|nocilla|nutella|pate|mermelada|confitura|tahini/,
     [
