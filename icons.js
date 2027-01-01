@@ -1,5 +1,7 @@
 /* Iconos Lucide v0.460.0 (ISC) incrustados: la app no depende de ningún CDN para pintarlos. */
 const ICONS = {
+  'camera':'<path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z" /><circle cx="12" cy="13" r="3" />',
+  'image':'<rect width="18" height="18" x="3" y="3" rx="2" ry="2" /><circle cx="9" cy="9" r="2" /><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" />',
   'layers':'<path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z" /><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65" /><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65" />',
   'mountain':'<path d="m8 3 4 8 5-5 5 15H2L8 3z" />',
   'runner':'<circle cx="15" cy="4.5" r="2" /><path d="M7.5 21.5 10 16l3 2.5V23" /><path d="m4 12 3.5-3.5 4.5.5 2.5 3.5 3.5 1" /><path d="m10 16 1.8-7" />',

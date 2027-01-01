@@ -102,17 +102,18 @@ const nuRaiz = w => (w.length > 4 && /[lnrdz]es$/.test(w) ? w.slice(0, -2) : w.l
 const nuHit = (n, W) => (x => W.every(w => x.includes(nuRaiz(w))))(nt(n));
 
 /* Ventana «Añadir»: m = comida. Con «Varios» se marcan varios alimentos y se añaden juntos con su cantidad de partida.
-   pick = función: se elige un alimento para un grupo (sin comidas, grupos ni atajos) y se le pasa el apunte en vez de guardarlo. */
-function nuAdd(m = nuMealNow(), pick) {
+   pick = función: se elige un alimento para un grupo o una foto (sin comidas, grupos ni atajos) y se le pasa el apunte en vez
+   de guardarlo; tit = título de la ventana. */
+function nuAdd(m = nuMealNow(), pick, tit = 'Añadir al grupo') {
   let meal = m,
     q = '',
     multi = false;
   const sel = new Map(); // nombre → alimento marcado (en «Varios»)
   const o =
-    modal(`<div class="nuaddh"><h3>${pick ? 'Añadir al grupo' : 'Añadir'}</h3><button class="ib" data-close aria-label="Cerrar">${I('x')}</button></div>
+    modal(`<div class="nuaddh"><h3>${pick ? tit : 'Añadir'}</h3><button class="ib" data-close aria-label="Cerrar">${I('x')}</button></div>
     ${pick ? '' : `<div class="ckchs numsel">${NU_MEAL.map(([k, l, e]) => `<button class="ckch${k === meal ? ' on' : ''}" data-m="${k}">${e} ${l}</button>`).join('')}</div>`}
     <div class="cksrch2">${I('search', 'sm')}<input id="nuq" type="search" placeholder="Buscar alimento" autocomplete="off" aria-label="Buscar alimento"></div>
-    ${pick ? '' : `<div class="nuqa">${SCAN_OK ? `<button class="btn ghost sm" data-x="scan">${I('scan-barcode', 'sm')} Escanear</button>` : ''}<button class="btn ghost sm" data-x="rap">${I('flame', 'sm')} Rápido</button><button class="btn ghost sm" data-x="new">${I('plus', 'sm')} Crear alimento</button><button class="btn ghost sm nuvar" data-x="multi" aria-pressed="false">${I('list-checks', 'sm')} Varios</button><button class="btn ghost sm" data-x="grp">${I('layers', 'sm')} Grupos</button></div>`}
+    ${pick ? '' : `<div class="nuqa"><button class="btn ghost sm" data-x="foto">${I('camera', 'sm')} Foto del plato</button>${SCAN_OK ? `<button class="btn ghost sm" data-x="scan">${I('scan-barcode', 'sm')} Escanear</button>` : ''}<button class="btn ghost sm" data-x="rap">${I('flame', 'sm')} Rápido</button><button class="btn ghost sm" data-x="new">${I('plus', 'sm')} Crear alimento</button><button class="btn ghost sm nuvar" data-x="multi" aria-pressed="false">${I('list-checks', 'sm')} Varios</button><button class="btn ghost sm" data-x="grp">${I('layers', 'sm')} Grupos</button></div>`}
     <div class="nulist"></div>
     <div class="numul" hidden><span class="g"><b></b><span class="mu"></span></span><button class="btn" data-x="addmul">Añadir</button></div>`);
   o.querySelector('.dlg').classList.add('nudlg');
@@ -274,6 +275,7 @@ function nuAdd(m = nuMealNow(), pick) {
     if (x === 'grp') return nuGrLista(() => nuAdd(meal));
     if (x === 'rap') nuQuick(meal);
     if (x === 'new') nuFoodForm(meal, q);
+    if (x === 'foto') nuFoto(meal);
     if (x === 'scan') nuScan(meal);
   });
 }
