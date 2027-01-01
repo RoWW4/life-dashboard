@@ -106,6 +106,7 @@ function render() {
   if (!same) window.scrollTo(0, 0);
   else window.scrollTo(0, y);
   tabStk();
+  nuSelPinta();
 }
 /* Pestañas fijas arriba (móvil): «stk» cuando ya están pegadas, para darles fondo solo entonces. */
 function tabStk() {

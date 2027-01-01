@@ -2230,6 +2230,13 @@ body.locked{overflow:hidden}body.locked .app,body.locked .fabs{visibility:hidden
 @media (min-width:900px){.recbrj{top:auto;bottom:72px;right:420px}}
 
 .nugr{display:flex;align-items:center;gap:4px}.nugr .nuit{flex:1;min-width:0}.nugr .nuit .g .mu{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nugsvs{display:flex;justify-content:space-between;gap:12px}.nugsv .nuse1,.nuselm .nugsv .nuse0{display:none}.nuselm .nugsv .nuse1{display:inline}
+.nuits [data-sel]{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+.nuits .nuit.sel{background:color-mix(in srgb,var(--ac) 14%,transparent)}
+.nuselm .nuits [data-sel]:before{content:'';flex:none;box-sizing:border-box;width:20px;height:20px;border-radius:50%;border:2px solid var(--bd2)}
+.nuselm .nuits [data-sel].sel:before{border-color:var(--ac);background:radial-gradient(circle,var(--ac) 0 5px,transparent 5.5px)}
+#nuselb{position:fixed;z-index:46;left:50%;transform:translateX(-50%);bottom:calc(24px + env(safe-area-inset-bottom,0px));width:min(420px,calc(100vw - 24px));box-sizing:border-box;display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:18px;background:var(--el);border:1px solid var(--bd2);box-shadow:var(--sh2)}#nuselb span{flex:1;font-size:14px;font-weight:600}
+.nuselm .fabs{display:none}@media(max-width:760px){#nuselb{bottom:calc(88px + env(safe-area-inset-bottom,0px))}.nuselm #m{padding-bottom:170px}}
 .nugsv{all:unset;cursor:pointer;display:flex;align-items:center;gap:6px;margin-top:8px;padding:6px 2px 2px;font-size:13px;color:var(--ac2)}
 .nugck{display:flex;align-items:flex-start;gap:10px}.nugck>span{flex:1;min-width:0;line-height:1.35}.nucopy+.nucopy{padding-top:2px}.nugt{margin-top:4px}
 

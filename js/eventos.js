@@ -304,8 +304,15 @@ document.addEventListener('contextmenu', e => {
     if (calLp.touch) return;
     dayMenu(c.dataset.i);
   }
+  // Calorías: clic derecho en un alimento del día, igual que dejarlo pulsado en el móvil.
+  const f = e.target.closest && e.target.closest('.nuits [data-sel]');
+  if (f) {
+    e.preventDefault();
+    if (!calLp.touch) nuSelToca(f.dataset.sel.split(' '));
+  }
 });
-// Móvil: mantener pulsado un día del calendario medio segundo abre su menú (y el toque que sigue no cuenta).
+// Móvil: mantener pulsado medio segundo un día del calendario abre su menú, y un alimento de Calorías empieza a elegir
+// varios (el toque que sigue no cuenta).
 const calLp = { t: null, done: false };
 document.addEventListener(
   'touchstart',
@@ -314,7 +321,7 @@ document.addEventListener(
     clearTimeout(calLp.u);
     calLp.done = false;
     calLp.touch = true;
-    const c = e.target.closest && e.target.closest('.cal button[data-i]');
+    const c = e.target.closest && e.target.closest('.cal button[data-i], .nuits [data-sel]');
     if (!c || e.touches.length > 1) return;
     const t = e.touches[0];
     calLp.x = t.clientX;
@@ -324,7 +331,7 @@ document.addEventListener(
       try {
         navigator.vibrate && navigator.vibrate(20);
       } catch (x) {}
-      dayMenu(c.dataset.i);
+      c.dataset.sel ? nuSelToca(c.dataset.sel.split(' ')) : dayMenu(c.dataset.i);
     }, 500);
   },
   { passive: true }
@@ -381,6 +388,14 @@ document.addEventListener(
       calLp.done = false;
       e.stopPropagation();
       e.preventDefault();
+      return;
+    }
+    // Eligiendo alimentos en Calorías, tocar una fila la marca en vez de abrirla.
+    const f = nuSel && e.target.closest && e.target.closest('.nuits [data-sel]');
+    if (f) {
+      e.stopPropagation();
+      e.preventDefault();
+      nuSelToca(f.dataset.sel.split(' '));
     }
   },
   true

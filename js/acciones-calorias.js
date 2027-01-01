@@ -9,8 +9,46 @@ Object.assign(A, {
     render();
   },
   nuday: d => {
+    nuSel = null;
     nuDay = d > TD() ? TD() : d;
     render();
+  },
+  // «Seleccionar» en una comida; si ya se está eligiendo, marca (o desmarca) todo lo de esa comida.
+  nuselm: m => {
+    if (nuSel)
+      return nuSelToca(
+        nuDayL(nuDay)
+          .filter(x => x.m === m)
+          .map(x => x.id)
+      );
+    nuSel = new Set();
+    nuSelPinta();
+  },
+  nuselx: () => {
+    nuSel = null;
+    nuSelPinta();
+  },
+  nuseldel: () => {
+    const d = nuDay,
+      antes = nuDayL(d),
+      fuera = antes.filter(x => nuSel && nuSel.has(x.id)),
+      ids = new Set(fuera.map(x => x.id));
+    if (!fuera.length) return;
+    const D = NU().dia;
+    D[d] = antes.filter(x => !ids.has(x.id));
+    if (!D[d].length) delete D[d];
+    nuSel = null;
+    ch();
+    toast(fuera.length === 1 ? `Quitado: ${fuera[0].n}` : `Quitados ${fuera.length} alimentos`, () => {
+      // Vuelven a su sitio, sin tocar lo que se haya cambiado o añadido mientras tanto.
+      const A1 = new Map(nuDayL(d).map(x => [x.id, x])),
+        era = new Set(antes.map(x => x.id));
+      NU().dia[d] = [
+        ...antes.filter(x => ids.has(x.id) || A1.has(x.id)).map(x => A1.get(x.id) || x),
+        ...[...A1.values()].filter(x => !era.has(x.id))
+      ];
+      ch();
+    });
   },
   nuadd: m => nuAdd(m || undefined),
   nugsave: m => nuGrupoForm(m),

@@ -521,24 +521,59 @@ function nuHero(T, o0) {
     <div class="nust"><span class="mu">Objetivo</span><b>${o.kcal ? o.kcal.toLocaleString('es-ES') : '—'}</b>${o.ex ? `<span class="mu nuexs" title="Un día tranquilo + lo que se suma por lo que te has movido">${o.min.toLocaleString('es-ES', { useGrouping: 'always' })} + 🔥${o.ex}</span>` : ''}<button class="nuobjb" data-a="nuobj">${I('pencil', 'sm')} ${o.kcal ? 'Cambiar' : 'Poner'}</button></div>
   </div>${exTxt}<div class="numacs">${nuBar('c', 'Carbohidratos', T.c, o.c)}${nuBar('p', 'Proteínas', T.p, o.p)}${nuBar('g', 'Grasas', T.g, o.g)}</div></div>`;
 }
+/* Elegir varios alimentos del día para borrarlos juntos: se empieza dejando uno pulsado (eventos.js) o con «Seleccionar».
+   nuSel = ids elegidos, o null si no se está eligiendo. Una fila puede ser un grupo entero: lleva todos sus ids en data-sel. */
+let nuSel = null;
+const nuSelOn = ids => !!nuSel && ids.every(i => nuSel.has(i));
+function nuSelToca(ids) {
+  nuSel = nuSel || new Set();
+  const on = nuSelOn(ids);
+  ids.forEach(i => (on ? nuSel.delete(i) : nuSel.add(i)));
+  nuSelPinta();
+}
+/* Marca las filas y pone la barra de abajo sin repintar la sección (así no se corta el toque). La llama también render(). */
+function nuSelPinta() {
+  if (nuSel && !(view === 'comidas' && ckTab === 'kcal')) nuSel = null;
+  if (nuSel) {
+    // Lo que ya no esté (borrado en el otro dispositivo) deja de contar.
+    const hay = new Set(nuDayL(nuDay).map(x => x.id));
+    nuSel.forEach(i => hay.has(i) || nuSel.delete(i));
+    if (!hay.size) nuSel = null;
+  }
+  document.body.classList.toggle('nuselm', !!nuSel);
+  document.querySelectorAll('.nuits [data-sel]').forEach(b => {
+    const on = nuSelOn(b.dataset.sel.split(' '));
+    b.classList.toggle('sel', on);
+    nuSel ? b.setAttribute('aria-pressed', on) : b.removeAttribute('aria-pressed');
+  });
+  let bar = $('#nuselb');
+  if (!nuSel) return bar && bar.remove();
+  if (!bar) {
+    bar = document.createElement('div');
+    bar.id = 'nuselb';
+    document.body.append(bar);
+  }
+  const n = nuSel.size;
+  bar.innerHTML = `<button class="ib" data-a="nuselx" aria-label="Cancelar">${I('x')}</button><span role="status">${n ? `${n} seleccionado${n === 1 ? '' : 's'}` : 'Toca los que quieras'}</span><button class="btn" data-a="nuseldel" ${n ? '' : 'disabled'}>${I('trash-2', 'sm')} Borrar</button>`;
+}
 function nuMealCard([m, l, e, , col]) {
   const L = nuDayL(nuDay).filter(x => x.m === m),
     T = nuSum(L),
     ayer = !L.length && nuDayL(addD(nuDay, -1)).filter(x => x.m === m),
     { G, resto } = nuGrsIn(m, L),
     fila = x =>
-      `<button class="nuit" data-a="nued" data-i="${x.id}"><span class="e">${x.e || '🍽️'}</span><span class="g"><b>${esc(x.n)}</b>${nuMacs(x)}</span><span class="k nukq">${x.kcal} kcal<small>${nuQtyC(x)}</small></span></button>`;
+      `<button class="nuit" data-a="nued" data-i="${x.id}" data-sel="${x.id}"><span class="e">${x.e || '🍽️'}</span><span class="g"><b>${esc(x.n)}</b>${nuMacs(x)}</span><span class="k nukq">${x.kcal} kcal<small>${nuQtyC(x)}</small></span></button>`;
   return `<div class="card numeal${L.length ? '' : ' vac'}" style="--c:${col}"><div class="numh"><span class="nume">${e}</span><span class="g"><b>${l}</b><span class="mu">${L.length ? `${L.length} alimento${L.length === 1 ? '' : 's'}` : 'Sin apuntar'}</span></span>${L.length ? `<span class="nuk">${T.kcal.toLocaleString('es-ES')} <small>kcal</small></span>` : ''}<button class="nuadd" data-a="nuadd" data-i="${m}" aria-label="Añadir a ${l}">${I('plus')}</button></div>
   ${
     L.length
       ? `<div class="nuits">${G.map(({ g, en }, k) => {
           const xk = `nug-${nuDay}-${m}-${g.id}-${k}`;
-          return `<button class="nuit nugrow" data-a="xp" data-i="${xk}" aria-expanded="${!!exp[xk]}"><span class="e nuge n${Math.min(3, new Set(g.it.map(x => x.e)).size)}">${nuGrE(g)}</span><span class="g"><b>${esc(g.n)}</b>${nuMacs(nuSum(en))}</span><span class="k">${nuSum(en).kcal} kcal</span>${I(exp[xk] ? 'chevron-up' : 'chevron-down', 'sm')}</button>${exp[xk] ? `<div class="nugin">${en.map(fila).join('')}<div class="nugacs"><button class="nuged" data-a="nugedit" data-i="${esc(g.id)}">${I('pencil', 'sm')} Editar grupo</button><button class="nuged del" data-a="nugquit" data-i="${m}|${k}">${I('trash-2', 'sm')} Quitar de ${l}</button></div></div>` : ''}`;
+          return `<button class="nuit nugrow" data-a="xp" data-i="${xk}" data-sel="${en.map(x => x.id).join(' ')}" aria-expanded="${!!exp[xk]}"><span class="e nuge n${Math.min(3, new Set(g.it.map(x => x.e)).size)}">${nuGrE(g)}</span><span class="g"><b>${esc(g.n)}</b>${nuMacs(nuSum(en))}</span><span class="k">${nuSum(en).kcal} kcal</span>${I(exp[xk] ? 'chevron-up' : 'chevron-down', 'sm')}</button>${exp[xk] ? `<div class="nugin">${en.map(fila).join('')}<div class="nugacs"><button class="nuged" data-a="nugedit" data-i="${esc(g.id)}">${I('pencil', 'sm')} Editar grupo</button><button class="nuged del" data-a="nugquit" data-i="${m}|${k}">${I('trash-2', 'sm')} Quitar de ${l}</button></div></div>` : ''}`;
         }).join('')}${resto
           .map(fila)
           .join(
             ''
-          )}<div class="numf"><span style="--m:${NU_COL.c}">Hidratos <b>${Math.round(T.c)} g</b></span><span style="--m:${NU_COL.p}">Proteínas <b>${Math.round(T.p)} g</b></span><span style="--m:${NU_COL.g}">Grasas <b>${Math.round(T.g)} g</b></span></div>${!resto.length ? '' : `<button class="nugsv" data-a="nugsave" data-i="${m}">${I('layers', 'sm')} Guardar como grupo</button>`}</div>`
+          )}<div class="numf"><span style="--m:${NU_COL.c}">Hidratos <b>${Math.round(T.c)} g</b></span><span style="--m:${NU_COL.p}">Proteínas <b>${Math.round(T.p)} g</b></span><span style="--m:${NU_COL.g}">Grasas <b>${Math.round(T.g)} g</b></span></div><div class="nugsvs">${!resto.length ? '' : `<button class="nugsv" data-a="nugsave" data-i="${m}">${I('layers', 'sm')} Guardar como grupo</button>`}${L.length < 2 ? '' : `<button class="nugsv" data-a="nuselm" data-i="${m}">${I('check', 'sm')} <span class="nuse0">Seleccionar</span><span class="nuse1">Todo</span></button>`}</div></div>`
       : (ayer && ayer.length
           ? `<button class="nucopy" data-a="nucopy" data-i="${m}">${I('repeat', 'sm')} Repetir lo de ayer · ${nuSum(ayer).kcal} kcal</button>`
           : '') +
